@@ -2,14 +2,15 @@
 
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { DollarSign, Archive, Users, PieChart, LineChart } from "lucide-react";
+import { DollarSign, Archive, Users, PieChart, LineChart, Landmark } from "lucide-react";
 
 const navItems = [
   { href: '/sales', label: 'Ventes & Commandes', icon: DollarSign, description: "Suivre les revenus et gérer les commandes." },
   { href: '/inventory', label: 'Inventaire', icon: Archive, description: "Gérer les ingrédients et les produits finis." },
-  { href: '/staff', label: 'Personnel', icon: Users, description: "Planifier les horaires et gérer la paie." },
+  { href: '/staff', label: 'Personnel', icon: Users, description: "Gérer la liste des employés et leurs horaires." },
   { href: '/expenses', label: 'Dépenses', icon: PieChart, description: "Enregistrer et suivre les dépenses de l'entreprise." },
   { href: '/reports', label: 'Rapports', icon: LineChart, description: "Visualiser les données financières." },
+  { href: '/payroll', label: 'Paie', icon: Landmark, description: "Gérer la paie et les salaires des employés." },
 ];
 
 export default function DashboardPage() {

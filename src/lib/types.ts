@@ -34,6 +34,7 @@ export type StaffMember = {
   email: string;
   phone: string;
   hourlyRate: number;
+  monthlySalary?: number;
 };
 
 export type Shift = {

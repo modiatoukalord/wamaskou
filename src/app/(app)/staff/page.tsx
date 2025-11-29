@@ -22,7 +22,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 
 
 export default function StaffPage() {
-  const nextPayroll = staffData.reduce((sum, staff) => sum + staff.hourlyRate * 40, 0); // Assuming 40hr week
 
   return (
     <div className="space-y-6">
@@ -104,8 +103,7 @@ export default function StaffPage() {
         </Dialog>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card>
           <CardHeader>
             <CardTitle className="font-headline">Liste des employés</CardTitle>
           </CardHeader>
@@ -136,21 +134,6 @@ export default function StaffPage() {
           </CardContent>
         </Card>
         
-        <div className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-headline">Paie</CardTitle>
-              <CardDescription>Résumé pour la prochaine période de paie.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{nextPayroll.toLocaleString()} Fcfa</div>
-              <p className="text-xs text-muted-foreground">Estimé pour un cycle de paie hebdomadaire</p>
-              <Button className="mt-4 w-full">Lancer la paie</Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-
       <Card>
           <CardHeader>
             <CardTitle className="font-headline">Planning à venir</CardTitle>

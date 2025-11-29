@@ -29,8 +29,8 @@ export const expensesData: Expense[] = [
 ];
 
 export const staffData: StaffMember[] = [
-  { id: 'STF001', name: 'Jane Doe', role: 'Manager', email: 'jane.doe@sweetspot.com', phone: '123-456-7890', hourlyRate: 25 },
-  { id: 'STF002', name: 'John Smith', role: 'Baker', email: 'john.smith@sweetspot.com', phone: '123-456-7891', hourlyRate: 20 },
+  { id: 'STF001', name: 'Jane Doe', role: 'Manager', email: 'jane.doe@sweetspot.com', phone: '123-456-7890', hourlyRate: 25, monthlySalary: 4000 },
+  { id: 'STF002', name: 'John Smith', role: 'Baker', email: 'john.smith@sweetspot.com', phone: '123-456-7891', hourlyRate: 20, monthlySalary: 3200 },
   { id: 'STF003', name: 'Emily White', role: 'Cashier', email: 'emily.white@sweetspot.com', phone: '123-456-7892', hourlyRate: 16 },
 ];
 

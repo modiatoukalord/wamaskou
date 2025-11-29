@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { salesData } from "@/lib/data";
 import { DollarSign, PlusCircle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import React from "react";
 
 export default function SalesPage() {
     const todayRevenue = salesData
@@ -58,33 +59,51 @@ export default function SalesPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="font-headline">Toutes les commandes</CardTitle>
+                    <CardTitle className="font-headline">Détail des commandes</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Table>
                         <TableHeader>
                             <TableRow>
                                 <TableHead>ID Commande</TableHead>
-                                <TableHead>Client</TableHead>
                                 <TableHead>Date</TableHead>
-                                <TableHead className="text-right">Total</TableHead>
+                                <TableHead>Article</TableHead>
+                                <TableHead className="text-right">PU</TableHead>
+                                <TableHead className="text-right">Quantité</TableHead>
+                                <TableHead className="text-right">Total Article</TableHead>
                                 <TableHead className="text-center">Statut</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {salesData.map((sale) => (
-                                <TableRow key={sale.id}>
-                                    <TableCell className="font-medium">{sale.id}</TableCell>
-                                    <TableCell>{sale.customerName}</TableCell>
-                                    <TableCell>{new Date(sale.date).toLocaleDateString()}</TableCell>
-                                    <TableCell className="text-right">{sale.total.toFixed(2)} Fcfa</TableCell>
-                                    <TableCell className="text-center">
-                                    <Badge variant={sale.status === 'Paid' ? 'default' : sale.status === 'Pending' ? 'secondary' : 'destructive'} 
-                                        className="capitalize">
-                                        {sale.status === 'Paid' ? 'Payé' : sale.status === 'Pending' ? 'En attente' : 'Annulé'}
-                                        </Badge>
-                                    </TableCell>
-                                </TableRow>
+                                <React.Fragment key={sale.id}>
+                                    {sale.items.map((item, itemIndex) => (
+                                        <TableRow key={`${sale.id}-${itemIndex}`}>
+                                            {itemIndex === 0 && (
+                                                <>
+                                                    <TableCell rowSpan={sale.items.length} className="font-medium align-top">{sale.id}</TableCell>
+                                                    <TableCell rowSpan={sale.items.length} className="align-top">{new Date(sale.date).toLocaleDateString()}</TableCell>
+                                                </>
+                                            )}
+                                            <TableCell>{item.name}</TableCell>
+                                            <TableCell className="text-right">{item.unitPrice.toFixed(2)} Fcfa</TableCell>
+                                            <TableCell className="text-right">{item.quantity}</TableCell>
+                                            <TableCell className="text-right">{(item.quantity * item.unitPrice).toFixed(2)} Fcfa</TableCell>
+                                            {itemIndex === 0 && (
+                                                <TableCell rowSpan={sale.items.length} className="text-center align-top">
+                                                    <Badge variant={sale.status === 'Paid' ? 'default' : sale.status === 'Pending' ? 'secondary' : 'destructive'}
+                                                        className="capitalize">
+                                                        {sale.status === 'Paid' ? 'Payé' : sale.status === 'Pending' ? 'En attente' : 'Annulé'}
+                                                    </Badge>
+                                                </TableCell>
+                                            )}
+                                        </TableRow>
+                                    ))}
+                                    <TableRow className="border-t-2 border-primary/50">
+                                         <TableCell colSpan={5} className="text-right font-bold">Total Commande {sale.id}</TableCell>
+                                         <TableCell colSpan={2} className="text-right font-bold">{sale.total.toFixed(2)} Fcfa</TableCell>
+                                    </TableRow>
+                                 </React.Fragment>
                             ))}
                         </TableBody>
                     </Table>

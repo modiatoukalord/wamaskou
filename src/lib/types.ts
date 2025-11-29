@@ -7,6 +7,7 @@ export type Sale = {
   items: {
     name: string;
     quantity: number;
+    unitPrice: number;
   }[];
 };
 

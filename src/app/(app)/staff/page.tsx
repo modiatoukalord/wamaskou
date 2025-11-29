@@ -1,9 +1,12 @@
+'use client';
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { staffData, scheduleData } from "@/lib/data";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, ArrowLeft } from "lucide-react";
+import Link from "next/link";
 
 export default function StaffPage() {
   const nextPayroll = staffData.reduce((sum, staff) => sum + staff.hourlyRate * 40, 0); // Assuming 40hr week
@@ -11,7 +14,15 @@ export default function StaffPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-headline font-bold tracking-tight">Gestion du Personnel</h1>
+         <div className="flex items-center gap-4">
+            <Button asChild variant="outline" size="icon">
+                <Link href="/">
+                    <ArrowLeft className="h-4 w-4" />
+                    <span className="sr-only">Retour</span>
+                </Link>
+            </Button>
+            <h1 className="text-3xl font-headline font-bold tracking-tight">Gestion du Personnel</h1>
+        </div>
         <Button>
           <PlusCircle className="mr-2 h-4 w-4" />
           Ajouter un employé

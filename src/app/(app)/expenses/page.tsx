@@ -1,9 +1,11 @@
+'use client';
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { expensesData } from "@/lib/data";
-import { DollarSign, PlusCircle } from "lucide-react";
+import { DollarSign, PlusCircle, ArrowLeft } from "lucide-react";
 import {
     Dialog,
     DialogContent,
@@ -15,6 +17,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import Link from "next/link";
 
 export default function ExpensesPage() {
     const monthExpenses = expensesData
@@ -24,7 +27,15 @@ export default function ExpensesPage() {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <h1 className="text-3xl font-headline font-bold tracking-tight">Dépenses</h1>
+                <div className="flex items-center gap-4">
+                    <Button asChild variant="outline" size="icon">
+                        <Link href="/">
+                            <ArrowLeft className="h-4 w-4" />
+                            <span className="sr-only">Retour</span>
+                        </Link>
+                    </Button>
+                    <h1 className="text-3xl font-headline font-bold tracking-tight">Dépenses</h1>
+                </div>
                 <Dialog>
                     <DialogTrigger asChild>
                         <Button>

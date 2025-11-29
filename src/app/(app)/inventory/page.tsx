@@ -1,3 +1,4 @@
+'use client';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -5,8 +6,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { inventoryData } from "@/lib/data";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, ArrowLeft } from "lucide-react";
 import type { InventoryItem } from "@/lib/types";
+import Link from "next/link";
 
 function InventoryTable({ items }: { items: InventoryItem[] }) {
     const stockLevelText = {
@@ -51,7 +53,15 @@ export default function InventoryPage() {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <h1 className="text-3xl font-headline font-bold tracking-tight">Inventaire</h1>
+                <div className="flex items-center gap-4">
+                    <Button asChild variant="outline" size="icon">
+                        <Link href="/">
+                            <ArrowLeft className="h-4 w-4" />
+                            <span className="sr-only">Retour</span>
+                        </Link>
+                    </Button>
+                    <h1 className="text-3xl font-headline font-bold tracking-tight">Inventaire</h1>
+                </div>
                 <Button>
                     <PlusCircle className="mr-2 h-4 w-4" />
                     Ajouter un article

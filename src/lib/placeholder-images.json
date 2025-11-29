@@ -1,3 +1,10 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "bakery-interior",
+      "description": "A warm and inviting interior of a modern bakery.",
+      "imageUrl": "https://images.unsplash.com/photo-1651449815979-97e7e02444f8?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxiYWtlcnklMjBpbnRlcmlvcnxlbnwwfHx8fDE3NjQzNDcwNTl8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "bakery interior"
+    }
+  ]
 }

@@ -1,0 +1,85 @@
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { salesData } from "@/lib/data";
+import { DollarSign, PlusCircle } from "lucide-react";
+
+export default function SalesPage() {
+    const todayRevenue = salesData
+        .filter(sale => new Date(sale.date).toDateString() === new Date().toDateString() && sale.status === 'Paid')
+        .reduce((sum, sale) => sum + sale.total, 0);
+
+    const monthRevenue = salesData
+        .filter(sale => new Date(sale.date).getMonth() === new Date().getMonth() && sale.status === 'Paid')
+        .reduce((sum, sale) => sum + sale.total, 0);
+
+    return (
+        <div className="space-y-6">
+            <div className="flex items-center justify-between">
+                <h1 className="text-3xl font-headline font-bold tracking-tight">Sales & Orders</h1>
+                <Button>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Add Sale
+                </Button>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Today's Revenue</CardTitle>
+                        <DollarSign className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">${todayRevenue.toFixed(2)}</div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">This Month's Revenue</CardTitle>
+                        <DollarSign className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">${monthRevenue.toFixed(2)}</div>
+                    </CardContent>
+                </Card>
+            </div>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle className="font-headline">All Orders</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Order ID</TableHead>
+                                <TableHead>Customer</TableHead>
+                                <TableHead>Date</TableHead>
+                                <TableHead className="text-right">Total</TableHead>
+                                <TableHead className="text-center">Status</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {salesData.map((sale) => (
+                                <TableRow key={sale.id}>
+                                    <TableCell className="font-medium">{sale.id}</TableCell>
+                                    <TableCell>{sale.customerName}</TableCell>
+                                    <TableCell>{new Date(sale.date).toLocaleDateString()}</TableCell>
+                                    <TableCell className="text-right">${sale.total.toFixed(2)}</TableCell>
+                                    <TableCell className="text-center">
+                                    <Badge variant={sale.status === 'Paid' ? 'default' : sale.status === 'Pending' ? 'secondary' : 'destructive'} 
+                                        className="capitalize">
+                                        {sale.status}
+                                        </Badge>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+        </div>
+    );
+}

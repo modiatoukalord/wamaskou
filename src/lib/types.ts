@@ -1,0 +1,46 @@
+export type Sale = {
+  id: string;
+  customerName: string;
+  date: string;
+  total: number;
+  status: 'Paid' | 'Pending' | 'Cancelled';
+  items: {
+    name: string;
+    quantity: number;
+  }[];
+};
+
+export type InventoryItem = {
+  id: string;
+  name: string;
+  type: 'Ingredient' | 'Finished Good';
+  quantity: number;
+  unit: string;
+  stockLevel: 'In Stock' | 'Low Stock' | 'Out of Stock';
+};
+
+export type Expense = {
+  id: string;
+  date: string;
+  category: 'Ingredients' | 'Utilities' | 'Wages' | 'Marketing' | 'Other';
+  description: string;
+  amount: number;
+};
+
+export type StaffMember = {
+  id: string;
+  name:string;
+  role: 'Baker' | 'Cashier' | 'Manager';
+  email: string;
+  phone: string;
+  hourlyRate: number;
+};
+
+export type Shift = {
+  id: string;
+  staffId: string;
+  staffName: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+};

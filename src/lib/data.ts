@@ -1,0 +1,43 @@
+import { Sale, InventoryItem, Expense, StaffMember, Shift } from '@/lib/types';
+
+export const salesData: Sale[] = [
+  { id: 'ORD001', customerName: 'Alice Johnson', date: '2023-10-26', total: 45.5, status: 'Paid', items: [{ name: 'Sourdough Loaf', quantity: 2 }, { name: 'Croissant', quantity: 5 }] },
+  { id: 'ORD002', customerName: 'Bob Williams', date: '2023-10-26', total: 22.0, status: 'Paid', items: [{ name: 'Chocolate Chip Cookies', quantity: 12 }] },
+  { id: 'ORD003', customerName: 'Charlie Brown', date: '2023-10-25', total: 15.75, status: 'Pending', items: [{ name: 'Blueberry Muffin', quantity: 3 }, { name: 'Coffee', quantity: 1 }] },
+  { id: 'ORD004', customerName: 'Diana Prince', date: '2023-10-24', total: 8.5, status: 'Paid', items: [{ name: 'Baguette', quantity: 1 }, { name: 'Butter', quantity: 1 }] },
+  { id: 'ORD005', customerName: 'Ethan Hunt', date: '2023-10-23', total: 32.0, status: 'Cancelled', items: [{ name: 'Custom Birthday Cake', quantity: 1 }] },
+];
+
+export const inventoryData: InventoryItem[] = [
+  { id: 'INV001', name: 'All-Purpose Flour', type: 'Ingredient', quantity: 50, unit: 'kg', stockLevel: 'In Stock' },
+  { id: 'INV002', name: 'Granulated Sugar', type: 'Ingredient', quantity: 25, unit: 'kg', stockLevel: 'In Stock' },
+  { id: 'INV003', name: 'Unsalted Butter', type: 'Ingredient', quantity: 5, unit: 'kg', stockLevel: 'Low Stock' },
+  { id: 'INV004', name: 'Yeast', type: 'Ingredient', quantity: 0.5, unit: 'kg', stockLevel: 'Low Stock' },
+  { id: 'INV005', name: 'Sourdough Loaf', type: 'Finished Good', quantity: 15, unit: 'pcs', stockLevel: 'In Stock' },
+  { id: 'INV006', name: 'Croissant', type: 'Finished Good', quantity: 8, unit: 'pcs', stockLevel: 'Low Stock' },
+  { id: 'INV007', name: 'Baguette', type: 'Finished Good', quantity: 20, unit: 'pcs', stockLevel: 'In Stock' },
+  { id: 'INV008', name: 'Chocolate Chips', type: 'Ingredient', quantity: 10, unit: 'kg', stockLevel: 'In Stock' },
+  { id: 'INV009', name: 'Vanilla Extract', type: 'Ingredient', quantity: 0, unit: 'liters', stockLevel: 'Out of Stock' },
+];
+
+export const expensesData: Expense[] = [
+  { id: 'EXP001', date: '2023-10-25', category: 'Ingredients', description: 'Flour and sugar order', amount: 350.0 },
+  { id: 'EXP002', date: '2023-10-24', category: 'Utilities', description: 'Electricity Bill', amount: 150.0 },
+  { id: 'EXP003', date: '2023-10-22', category: 'Wages', description: 'Weekly payroll', amount: 1200.0 },
+  { id: 'EXP004', date: '2023-10-20', category: 'Marketing', description: 'Social media ads', amount: 75.0 },
+  { id: 'EXP005', date: '2023-10-19', category: 'Other', description: 'New baking trays', amount: 200.0 },
+];
+
+export const staffData: StaffMember[] = [
+  { id: 'STF001', name: 'Jane Doe', role: 'Manager', email: 'jane.doe@sweetspot.com', phone: '123-456-7890', hourlyRate: 25 },
+  { id: 'STF002', name: 'John Smith', role: 'Baker', email: 'john.smith@sweetspot.com', phone: '123-456-7891', hourlyRate: 20 },
+  { id: 'STF003', name: 'Emily White', role: 'Cashier', email: 'emily.white@sweetspot.com', phone: '123-456-7892', hourlyRate: 16 },
+];
+
+export const scheduleData: Shift[] = [
+    { id: 'SFT001', staffId: 'STF002', staffName: 'John Smith', date: '2023-10-27', startTime: '06:00', endTime: '14:00' },
+    { id: 'SFT002', staffId: 'STF003', staffName: 'Emily White', date: '2023-10-27', startTime: '08:00', endTime: '16:00' },
+    { id: 'SFT003', staffId: 'STF001', staffName: 'Jane Doe', date: '2023-10-27', startTime: '09:00', endTime: '17:00' },
+    { id: 'SFT004', staffId: 'STF002', staffName: 'John Smith', date: '2023-10-28', startTime: '06:00', endTime: '14:00' },
+    { id: 'SFT005', staffId: 'STF003', staffName: 'Emily White', date: '2023-10-28', startTime: '08:00', endTime: '16:00' },
+];

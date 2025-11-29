@@ -11,7 +11,7 @@ export default function AppLayout({
     <SidebarProvider>
       <div className="flex min-h-screen">
         <AppSidebar />
-        <SidebarInset className="min-h-screen flex-1 flex-col bg-background">
+        <SidebarInset className="min-h-screen flex-1 flex-col bg-transparent">
           <AppHeader />
           <main className="flex-1 p-4 sm:p-6 lg:p-8">
               {children}

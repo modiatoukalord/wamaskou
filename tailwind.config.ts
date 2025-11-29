@@ -10,8 +10,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['Literata', 'serif'],
-        headline: ['"Playfair Display"', 'serif'],
+        sans: ['var(--font-sans)', 'sans-serif'],
         code: ['monospace'],
       },
       colors: {
@@ -93,6 +92,10 @@ export default {
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
       },
+      boxShadow: {
+        'glow-cyan': '0 0 15px hsl(var(--primary) / 0.5), 0 0 5px hsl(var(--primary) / 0.7)',
+        'glow-orange': '0 0 15px hsl(var(--chart-2) / 0.5), 0 0 5px hsl(var(--chart-2) / 0.7)',
+      }
     },
   },
   plugins: [require('tailwindcss-animate'), require('@tailwindcss/typography')],

@@ -9,18 +9,16 @@ import {
   SidebarMenuButton,
   SidebarFooter,
 } from '@/components/ui/sidebar';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Briefcase, Home, Inbox, DollarSign, Users } from 'lucide-react';
+import { LayoutDashboard, ShoppingBag, Archive, PieChart } from 'lucide-react';
 import { CupcakeIcon } from '../icons';
 
 const navItems = [
-  { href: '/', label: 'Tableau de bord', icon: Home },
-  { href: '/sales', label: 'Ventes & Commandes', icon: DollarSign },
-  { href: '/inventory', label: 'Inventaire', icon: Inbox },
-  { href: '/expenses', label: 'Dépenses', icon: Briefcase },
-  { href: '/staff', label: 'Personnel', icon: Users },
+  { href: '/', label: 'Tableau de bord', icon: LayoutDashboard },
+  { href: '/sales', label: 'Commandes', icon: ShoppingBag },
+  { href: '/inventory', label: 'Inventaire', icon: Archive },
+  { href: '/staff', label: 'Analyses', icon: PieChart },
 ];
 
 export function AppSidebar() {
@@ -36,13 +34,13 @@ export function AppSidebar() {
   const activePath = getSanitizedPathname(pathname);
 
   return (
-    <Sidebar>
+    <Sidebar collapsible="icon" className="border-r border-border/50 bg-card/5 backdrop-blur-xl">
       <SidebarHeader>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 justify-center group-data-[collapsible=icon]:justify-center">
           <div className="bg-primary text-primary-foreground p-1.5 rounded-lg">
             <CupcakeIcon className="w-6 h-6" />
           </div>
-          <h1 className="text-xl font-headline font-semibold text-primary group-data-[collapsible=icon]:hidden">
+          <h1 className="text-xl font-semibold text-foreground group-data-[collapsible=icon]:hidden">
             SweetSpot
           </h1>
         </div>
@@ -55,26 +53,18 @@ export function AppSidebar() {
                 <SidebarMenuButton
                   isActive={activePath === item.href}
                   tooltip={item.label}
+                  className="group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:h-12 group-data-[collapsible=icon]:w-12"
                 >
-                  <item.icon />
-                  <span>{item.label}</span>
+                  <item.icon className="text-primary" />
+                  <span className="group-data-[collapsible=icon]:hidden">{item.label}</span>
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
       </SidebarContent>
-      <SidebarFooter>
-        <div className="flex items-center gap-3">
-          <Avatar className="h-10 w-10">
-            <AvatarImage src="https://picsum.photos/seed/1/40/40" data-ai-hint="person portrait" />
-            <AvatarFallback>JD</AvatarFallback>
-          </Avatar>
-          <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-            <span className="font-semibold text-sm font-headline">Jane Doe</span>
-            <span className="text-xs text-muted-foreground">Propriétaire</span>
-          </div>
-        </div>
+      <SidebarFooter className="group-data-[collapsible=icon]:hidden">
+          {/* Footer content can be added here later */}
       </SidebarFooter>
     </Sidebar>
   );

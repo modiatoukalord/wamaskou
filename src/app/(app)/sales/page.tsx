@@ -8,6 +8,19 @@ import { salesData } from "@/lib/data";
 import { DollarSign, PlusCircle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import React from "react";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 
 export default function SalesPage() {
     const todayRevenue = salesData
@@ -30,10 +43,56 @@ export default function SalesPage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Ventes & Commandes</h1>
                 </div>
-                <Button>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Ajouter une vente
-                </Button>
+                 <Dialog>
+                    <DialogTrigger asChild>
+                        <Button>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Ajouter une vente
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[425px]">
+                        <DialogHeader>
+                            <DialogTitle className="font-headline">Enregistrer une nouvelle vente</DialogTitle>
+                            <DialogDescription>
+                                Remplissez les détails de la vente ci-dessous.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="customerName" className="text-right">Client</Label>
+                                <Input id="customerName" placeholder="Nom du client" className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="itemName" className="text-right">Article</Label>
+                                <Input id="itemName" placeholder="ex: Croissant" className="col-span-3" />
+                            </div>
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="quantity" className="text-right">Quantité</Label>
+                                <Input id="quantity" type="number" placeholder="1" className="col-span-3" />
+                            </div>
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="unitPrice" className="text-right">Prix Unitaire</Label>
+                                <Input id="unitPrice" type="number" placeholder="0.00" className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="status" className="text-right">Statut</Label>
+                                <Select>
+                                    <SelectTrigger className="col-span-3">
+                                        <SelectValue placeholder="Sélectionnez un statut" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="Paid">Payé</SelectItem>
+                                        <SelectItem value="Pending">En attente</SelectItem>
+                                        <SelectItem value="Cancelled">Annulé</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button type="submit">Enregistrer la vente</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">

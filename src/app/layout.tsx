@@ -7,7 +7,7 @@ import { Inter } from 'next/font/google';
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 
 export const metadata: Metadata = {
-  title: 'Gestionnaire de Pâtisserie SweetSpot',
+  title: 'WAMAS - Gestionnaire de Pâtisserie',
   description: 'Une application complète de gestion de pâtisserie.',
 };
 

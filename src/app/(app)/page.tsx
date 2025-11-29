@@ -15,7 +15,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <div className="text-center">
-        <h1 className="text-4xl font-headline font-bold tracking-tight">Gestionnaire de Pâtisserie SweetSpot</h1>
+        <h1 className="text-4xl font-headline font-bold tracking-tight">Gestionnaire de Pâtisserie WAMAS</h1>
         <p className="text-muted-foreground mt-2">Bienvenue ! Sélectionnez une section pour commencer.</p>
       </div>
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">

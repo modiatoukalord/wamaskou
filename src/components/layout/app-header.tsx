@@ -20,7 +20,7 @@ export function AppHeader() {
                 <CupcakeIcon className="w-6 h-6" />
             </div>
             <h1 className="text-xl font-semibold text-foreground">
-                SweetSpot
+                WAMAS
             </h1>
         </Link>
 

@@ -90,6 +90,12 @@ export default function StaffPage() {
                 </Label>
                 <Input id="hourlyRate" type="number" placeholder="0.00" className="col-span-3" />
               </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="monthlySalary" className="text-right">
+                  Salaire Mensuel
+                </Label>
+                <Input id="monthlySalary" type="number" placeholder="0.00" className="col-span-3" />
+              </div>
             </div>
             <DialogFooter>
               <Button type="submit">Enregistrer l'employé</Button>

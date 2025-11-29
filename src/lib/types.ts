@@ -46,3 +46,12 @@ export type Shift = {
   startTime: string;
   endTime: string;
 };
+
+export type PayrollTransaction = {
+    id: string;
+    staffId: string;
+    staffName: string;
+    date: string;
+    amount: number;
+    note?: string;
+}

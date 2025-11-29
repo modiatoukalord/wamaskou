@@ -1,4 +1,4 @@
-import { Sale, InventoryItem, Expense, StaffMember, Shift } from '@/lib/types';
+import { Sale, InventoryItem, Expense, StaffMember, Shift, PayrollTransaction } from '@/lib/types';
 
 export const salesData: Sale[] = [
   { id: 'ORD001', customerName: 'Alice Johnson', date: '2023-10-26', total: 45.5, status: 'Paid', items: [{ name: 'Sourdough Loaf', quantity: 2, unitPrice: 10.00 }, { name: 'Croissant', quantity: 5, unitPrice: 5.10 }] },
@@ -41,3 +41,11 @@ export const scheduleData: Shift[] = [
     { id: 'SFT004', staffId: 'STF002', staffName: 'John Smith', date: '2023-10-28', startTime: '06:00', endTime: '14:00' },
     { id: 'SFT005', staffId: 'STF003', staffName: 'Emily White', date: '2023-10-28', startTime: '08:00', endTime: '16:00' },
 ];
+
+
+export const payrollTransactions: PayrollTransaction[] = [
+    { id: 'TRN001', staffId: 'STF001', staffName: 'Jane Doe', date: '2023-10-31', amount: 4000, note: "Salaire d'Octobre" },
+    { id: 'TRN002', staffId: 'STF002', staffName: 'John Smith', date: '2023-10-31', amount: 3200, note: "Salaire d'Octobre" },
+    { id: 'TRN003', staffId: 'STF003', staffName: 'Emily White', date: '2023-10-31', amount: 2560, note: "Salaire d'Octobre (160h)" },
+    { id: 'TRN004', staffId: 'STF001', staffName: 'Jane Doe', date: '2023-09-30', amount: 4000, note: "Salaire de Septembre" },
+]

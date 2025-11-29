@@ -1,15 +1,29 @@
-
 'use client';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { staffData } from "@/lib/data";
-import { ArrowLeft, Landmark } from "lucide-react";
+import { staffData, payrollTransactions } from "@/lib/data";
+import { ArrowLeft, Landmark, Send } from "lucide-react";
 import Link from "next/link";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import type { StaffMember } from "@/lib/types";
+import { useState } from "react";
+
 
 export default function PayrollPage() {
   const totalMonthlyPayroll = staffData.reduce((sum, staff) => sum + (staff.monthlySalary || (staff.hourlyRate * 160)), 0); // Estimate 160 hours/month
+  const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null);
 
   return (
     <div className="space-y-6">
@@ -25,7 +39,7 @@ export default function PayrollPage() {
         </div>
         <Button>
             <Landmark className="mr-2 h-4 w-4" />
-            Lancer la paie
+            Lancer la paie groupée
         </Button>
       </div>
 
@@ -48,28 +62,96 @@ export default function PayrollPage() {
           <CardDescription>Salaires et taux pour la période actuelle.</CardDescription>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Nom</TableHead>
-                <TableHead>Rôle</TableHead>
-                <TableHead className="text-right">Taux Horaire</TableHead>
-                <TableHead className="text-right">Salaire Mensuel</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {staffData.map((staff) => (
-                <TableRow key={staff.id}>
-                  <TableCell className="font-medium">{staff.name}</TableCell>
-                  <TableCell>{staff.role}</TableCell>
-                  <TableCell className="text-right">{staff.hourlyRate.toFixed(2)} Fcfa</TableCell>
-                  <TableCell className="text-right font-medium">{staff.monthlySalary ? `${staff.monthlySalary.toLocaleString('fr-FR')} Fcfa` : 'N/A'}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+           <Dialog>
+                <Table>
+                    <TableHeader>
+                    <TableRow>
+                        <TableHead>Nom</TableHead>
+                        <TableHead>Rôle</TableHead>
+                        <TableHead className="text-right">Taux Horaire</TableHead>
+                        <TableHead className="text-right">Salaire Mensuel</TableHead>
+                        <TableHead className="text-center">Actions</TableHead>
+                    </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                    {staffData.map((staff) => (
+                        <TableRow key={staff.id}>
+                        <TableCell className="font-medium">{staff.name}</TableCell>
+                        <TableCell>{staff.role}</TableCell>
+                        <TableCell className="text-right">{staff.hourlyRate.toFixed(2)} Fcfa</TableCell>
+                        <TableCell className="text-right font-medium">{staff.monthlySalary ? `${staff.monthlySalary.toLocaleString('fr-FR')} Fcfa` : 'N/A'}</TableCell>
+                        <TableCell className="text-center">
+                             <DialogTrigger asChild>
+                                <Button variant="outline" size="sm" onClick={() => setSelectedStaff(staff)}>
+                                    <Send className="mr-2 h-3 w-3" />
+                                    Payer
+                                </Button>
+                            </DialogTrigger>
+                        </TableCell>
+                        </TableRow>
+                    ))}
+                    </TableBody>
+                </Table>
+                 {selectedStaff && (
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle className="font-headline">Payer {selectedStaff.name}</DialogTitle>
+                            <DialogDescription>
+                                Confirmez le montant du paiement et ajoutez une note si nécessaire.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="amount" className="text-right">Montant</Label>
+                                <Input id="amount" type="number" defaultValue={selectedStaff.monthlySalary || (selectedStaff.hourlyRate * 160)} className="col-span-3" />
+                            </div>
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="date" className="text-right">Date</Label>
+                                <Input id="date" type="date" defaultValue={new Date().toISOString().substring(0, 10)} className="col-span-3" />
+                            </div>
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="note" className="text-right">Note</Label>
+                                <Input id="note" placeholder="ex: Prime de fin d'année" className="col-span-3" />
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button type="submit">Confirmer le paiement</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                 )}
+           </Dialog>
         </CardContent>
       </Card>
+      
+      <Card>
+        <CardHeader>
+            <CardTitle className="font-headline">Historique des Transactions de Paie</CardTitle>
+            <CardDescription>Liste des derniers paiements effectués.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead>Employé</TableHead>
+                        <TableHead>Note</TableHead>
+                        <TableHead className="text-right">Montant</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {payrollTransactions.map((tx) => (
+                        <TableRow key={tx.id}>
+                            <TableCell>{new Date(tx.date).toLocaleDateString()}</TableCell>
+                            <TableCell className="font-medium">{tx.staffName}</TableCell>
+                            <TableCell className="text-muted-foreground">{tx.note}</TableCell>
+                            <TableCell className="text-right">{tx.amount.toLocaleString('fr-FR')} Fcfa</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </CardContent>
+      </Card>
+
     </div>
   );
 }

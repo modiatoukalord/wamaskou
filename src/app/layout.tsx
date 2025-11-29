@@ -17,7 +17,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className="dark" style={{colorScheme: 'dark'}}>
+    <html lang="fr">
       <body className={cn("font-sans antialiased", inter.variable)}>
         {children}
         <Toaster />

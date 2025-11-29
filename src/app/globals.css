@@ -2,90 +2,93 @@
 @tailwind components;
 @tailwind utilities;
 
-body {
-  font-family: Arial, Helvetica, sans-serif;
-}
-
 @layer base {
   :root {
-    --background: 215 28% 17%;
-    --foreground: 210 40% 98%;
-    --card: 215 20% 25%;
-    --card-foreground: 210 40% 98%;
-    --popover: 215 28% 17%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 180 100% 50%; /* Cyan */
-    --primary-foreground: 215 28% 17%;
-    --secondary: 215 20% 35%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 215 20% 35%;
-    --muted-foreground: 215 15% 65%;
-    --accent: 180 100% 50%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 180 100% 50% / 0.2;
-    --input: 215 20% 35%;
-    --ring: 180 100% 50%;
-    --chart-1: 180 100% 50%;
-    --chart-2: 30 100% 50%;
-    --chart-3: 215 20% 70%;
-    --chart-4: 180 100% 40%;
-    --chart-5: 30 80% 45%;
-    --radius: 0.5rem;
-    --sidebar-background: 215 28% 17% / 0;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 180 100% 50%;
-    --sidebar-primary-foreground: 215 28% 17%;
-    --sidebar-accent: 180 100% 50% / 0.1;
-    --sidebar-accent-foreground: 180 100% 50%;
-    --sidebar-border: 180 100% 50% / 0.2;
-    --sidebar-ring: 180 100% 50%;
-  }
+    --background: 35 100% 97%; /* A very light, warm beige */
+    --foreground: 20 25% 15%; /* Dark brown */
 
-  .dark {
-    --background: 215 28% 17%;
-    --foreground: 210 40% 98%;
-    --card: 215 20% 25%;
-    --card-foreground: 210 40% 98%;
-    --popover: 215 28% 17%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 180 100% 50%; /* Cyan */
-    --primary-foreground: 215 28% 17%;
-    --secondary: 215 20% 35%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 215 20% 35%;
-    --muted-foreground: 215 15% 65%;
-    --accent: 180 100% 50%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 180 100% 50% / 0.2;
-    --input: 215 20% 35%;
-    --ring: 180 100% 50%;
-    --chart-1: 180 100% 50%;
-    --chart-2: 30 100% 50%;
-    --chart-3: 215 20% 70%;
-    --chart-4: 180 100% 40%;
-    --chart-5: 30 80% 45%;
+    --card: 35 100% 97% / 0.8;
+    --card-foreground: 20 25% 15%;
+
+    --popover: 35 100% 97%;
+    --popover-foreground: 20 25% 15%;
+
+    --primary: 30 90% 55%; /* A warm, rich orange */
+    --primary-foreground: 20 25% 15%;
+
+    --secondary: 35 70% 85%; /* A lighter, muted beige */
+    --secondary-foreground: 20 25% 15%;
+
+    --muted: 35 70% 85%;
+    --muted-foreground: 30 25% 40%;
+
+    --accent: 30 90% 65%; /* A slightly lighter orange for accents */
+    --accent-foreground: 20 25% 15%;
+
+    --destructive: 0 70% 50%;
+    --destructive-foreground: 35 100% 97%;
+
+    --border: 30 20% 70%;
+    --input: 30 20% 90%;
+    --ring: 30 90% 55%;
+    
     --radius: 0.5rem;
-    --sidebar-background: 215 28% 17% / 0;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 180 100% 50%;
-    --sidebar-primary-foreground: 215 28% 17%;
-    --sidebar-accent: 180 100% 50% / 0.1;
-    --sidebar-accent-foreground: 180 100% 50%;
-    --sidebar-border: 180 100% 50% / 0.2;
-    --sidebar-ring: 180 100% 50%;
+  }
+ 
+  .dark {
+    --background: 35 100% 97%; /* A very light, warm beige */
+    --foreground: 20 25% 15%; /* Dark brown */
+
+    --card: 35 100% 97% / 0.8;
+    --card-foreground: 20 25% 15%;
+
+    --popover: 35 100% 97%;
+    --popover-foreground: 20 25% 15%;
+
+    --primary: 30 90% 55%; /* A warm, rich orange */
+    --primary-foreground: 20 25% 15%;
+
+    --secondary: 35 70% 85%; /* A lighter, muted beige */
+    --secondary-foreground: 20 25% 15%;
+
+    --muted: 35 70% 85%;
+    --muted-foreground: 30 25% 40%;
+
+    --accent: 30 90% 65%; /* A slightly lighter orange for accents */
+    --accent-foreground: 20 25% 15%;
+
+    --destructive: 0 70% 50%;
+    --destructive-foreground: 35 100% 97%;
+
+    --border: 30 20% 70%;
+    --input: 30 20% 90%;
+    --ring: 30 90% 55%;
+    
+    --radius: 0.5rem;
   }
 }
-
+ 
 @layer base {
   * {
     @apply border-border;
   }
   body {
     @apply bg-background text-foreground;
-    background-color: #0F172A;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: url('https://images.unsplash.com/photo-1555939594-58d7cb561ad1?q=80&w=3087&auto=format&fit=crop');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    filter: blur(2px) brightness(0.9);
+    z-index: -1;
+    opacity: 0.6;
   }
 }

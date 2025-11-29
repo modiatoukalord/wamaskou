@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -65,10 +64,10 @@ export function RecipeScaler() {
 
   return (
     <div className="grid md:grid-cols-2 gap-8">
-      <Card>
+      <Card className="bg-white/80 backdrop-blur-sm">
         <CardHeader>
-          <CardTitle className="font-headline">Mettre votre recette à l'échelle</CardTitle>
-          <CardDescription>Entrez votre recette et la taille de lot souhaitée. Notre IA s'occupe des calculs.</CardDescription>
+          <CardTitle className="font-headline text-stone-800">Mettre votre recette à l'échelle</CardTitle>
+          <CardDescription className="text-stone-600">Entrez votre recette et la taille de lot souhaitée. Notre IA s'occupe des calculs.</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -78,9 +77,9 @@ export function RecipeScaler() {
                 name="recipe"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Recette Originale</FormLabel>
+                    <FormLabel className="text-stone-700">Recette Originale</FormLabel>
                     <FormControl>
-                      <Textarea placeholder="Collez votre recette ici..." className="min-h-[250px] font-code text-sm" {...field} />
+                      <Textarea placeholder="Collez votre recette ici..." className="min-h-[250px] font-code text-sm bg-white/90" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -91,9 +90,9 @@ export function RecipeScaler() {
                 name="batchSize"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Taille de lot souhaitée (ex: 48 cookies)</FormLabel>
+                    <FormLabel className="text-stone-700">Taille de lot souhaitée (ex: 48 cookies)</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="Entrer la nouvelle taille du lot" {...field} />
+                      <Input type="number" placeholder="Entrer la nouvelle taille du lot" className="bg-white/90" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -108,10 +107,10 @@ export function RecipeScaler() {
         </CardContent>
       </Card>
       
-      <Card className="flex flex-col">
+      <Card className="flex flex-col bg-white/80 backdrop-blur-sm">
         <CardHeader>
-          <CardTitle className="font-headline">Recette à l'échelle</CardTitle>
-          <CardDescription>Votre recette ajustée apparaîtra ici.</CardDescription>
+          <CardTitle className="font-headline text-stone-800">Recette à l'échelle</CardTitle>
+          <CardDescription className="text-stone-600">Votre recette ajustée apparaîtra ici.</CardDescription>
         </CardHeader>
         <CardContent className="flex-1">
           {isLoading && (
@@ -122,8 +121,8 @@ export function RecipeScaler() {
           )}
           {error && <div className="text-destructive">{error}</div>}
           {scaledRecipe && (
-            <div className="prose dark:prose-invert max-w-none">
-              <pre className="whitespace-pre-wrap font-code text-sm bg-muted p-4 rounded-md">{scaledRecipe}</pre>
+            <div className="prose max-w-none">
+              <pre className="whitespace-pre-wrap font-code text-sm bg-stone-100/80 p-4 rounded-md text-stone-800">{scaledRecipe}</pre>
             </div>
           )}
           {!isLoading && !scaledRecipe && !error && (

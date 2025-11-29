@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { salesData } from "@/lib/data";
-import { DollarSign, PlusCircle, ArrowLeft } from "lucide-react";
+import { DollarSign, PlusCircle, ArrowLeft, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import React from "react";
 import {
@@ -20,6 +20,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 
 export default function SalesPage() {
@@ -124,45 +125,66 @@ export default function SalesPage() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>ID Commande</TableHead>
+                                <TableHead className="w-[120px]">ID Commande</TableHead>
                                 <TableHead>Date</TableHead>
-                                <TableHead>Article</TableHead>
-                                <TableHead className="text-right">PU</TableHead>
-                                <TableHead className="text-right">Quantité</TableHead>
-                                <TableHead className="text-right">Total Article</TableHead>
+                                <TableHead>Client</TableHead>
                                 <TableHead className="text-center">Statut</TableHead>
+                                <TableHead className="text-right">Total Commande</TableHead>
+                                <TableHead className="w-12" />
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {salesData.map((sale) => (
-                                <React.Fragment key={sale.id}>
-                                    {sale.items.map((item, itemIndex) => (
-                                        <TableRow key={`${sale.id}-${itemIndex}`}>
-                                            {itemIndex === 0 && (
-                                                <>
-                                                    <TableCell rowSpan={sale.items.length} className="font-medium align-top">{sale.id}</TableCell>
-                                                    <TableCell rowSpan={sale.items.length} className="align-top">{new Date(sale.date).toLocaleDateString()}</TableCell>
-                                                </>
-                                            )}
-                                            <TableCell>{item.name}</TableCell>
-                                            <TableCell className="text-right">{item.unitPrice.toFixed(2)} Fcfa</TableCell>
-                                            <TableCell className="text-right">{item.quantity}</TableCell>
-                                            <TableCell className="text-right">{(item.quantity * item.unitPrice).toFixed(2)} Fcfa</TableCell>
-                                            {itemIndex === 0 && (
-                                                <TableCell rowSpan={sale.items.length} className="text-center align-top">
-                                                    <Badge variant={sale.status === 'Paid' ? 'default' : sale.status === 'Pending' ? 'secondary' : 'destructive'}
-                                                        className="capitalize">
-                                                        {sale.status === 'Paid' ? 'Payé' : sale.status === 'Pending' ? 'En attente' : 'Annulé'}
-                                                    </Badge>
-                                                </TableCell>
-                                            )}
+                                <Collapsible asChild key={sale.id}>
+                                    <>
+                                        <TableRow>
+                                            <TableCell className="font-medium">{sale.id}</TableCell>
+                                            <TableCell>{new Date(sale.date).toLocaleDateString()}</TableCell>
+                                            <TableCell>{sale.customerName}</TableCell>
+                                            <TableCell className="text-center">
+                                                <Badge variant={sale.status === 'Paid' ? 'default' : sale.status === 'Pending' ? 'secondary' : 'destructive'}
+                                                    className="capitalize">
+                                                    {sale.status === 'Paid' ? 'Payé' : sale.status === 'Pending' ? 'En attente' : 'Annulé'}
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell className="text-right font-bold">{sale.total.toFixed(2)} Fcfa</TableCell>
+                                            <TableCell>
+                                                <CollapsibleTrigger asChild>
+                                                    <Button variant="ghost" size="icon">
+                                                        <ChevronDown className="h-4 w-4" />
+                                                        <span className="sr-only">Voir détails</span>
+                                                    </Button>
+                                                </CollapsibleTrigger>
+                                            </TableCell>
                                         </TableRow>
-                                    ))}
-                                    <TableRow className="border-t-2 border-primary/50">
-                                         <TableCell colSpan={5} className="text-right font-bold">Total Commande {sale.id}</TableCell>
-                                         <TableCell colSpan={2} className="text-right font-bold">{sale.total.toFixed(2)} Fcfa</TableCell>
-                                    </TableRow>
-                                 </React.Fragment>
+                                        <CollapsibleContent asChild>
+                                            <tr className="bg-muted/50">
+                                                <TableCell colSpan={6} className="p-0">
+                                                    <Table>
+                                                        <TableHeader>
+                                                            <TableRow>
+                                                                <TableHead className="pl-16">Article</TableHead>
+                                                                <TableHead className="text-right">PU</TableHead>
+                                                                <TableHead className="text-right">Quantité</TableHead>
+                                                                <TableHead className="text-right pr-12">Total Article</TableHead>
+                                                            </TableRow>
+                                                        </TableHeader>
+                                                        <TableBody>
+                                                        {sale.items.map((item, index) => (
+                                                            <TableRow key={`${sale.id}-${index}`} className="border-none">
+                                                                <TableCell className="pl-16">{item.name}</TableCell>
+                                                                <TableCell className="text-right">{item.unitPrice.toFixed(2)} Fcfa</TableCell>
+                                                                <TableCell className="text-right">{item.quantity}</TableCell>
+                                                                <TableCell className="text-right pr-12">{(item.quantity * item.unitPrice).toFixed(2)} Fcfa</TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                        </TableBody>
+                                                    </Table>
+                                                </TableCell>
+                                            </tr>
+                                        </CollapsibleContent>
+                                    </>
+                                </Collapsible>
                             ))}
                         </TableBody>
                     </Table>

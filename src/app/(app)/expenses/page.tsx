@@ -24,19 +24,19 @@ export default function ExpensesPage() {
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
-                <h1 className="text-3xl font-headline font-bold tracking-tight">Expenses</h1>
+                <h1 className="text-3xl font-headline font-bold tracking-tight">Dépenses</h1>
                 <Dialog>
                     <DialogTrigger asChild>
                         <Button>
                             <PlusCircle className="mr-2 h-4 w-4" />
-                            Log Expense
+                            Ajouter une dépense
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-[425px]">
                         <DialogHeader>
-                            <DialogTitle className="font-headline">Log New Expense</DialogTitle>
+                            <DialogTitle className="font-headline">Ajouter une nouvelle dépense</DialogTitle>
                             <DialogDescription>
-                                Add a new expense to your records. Click save when you're done.
+                                Ajoutez une nouvelle dépense à vos registres. Cliquez sur enregistrer lorsque vous avez terminé.
                             </DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-4 py-4">
@@ -46,19 +46,19 @@ export default function ExpensesPage() {
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="description" className="text-right">Description</Label>
-                                <Input id="description" placeholder="e.g. Flour purchase" className="col-span-3" />
+                                <Input id="description" placeholder="ex: Achat de farine" className="col-span-3" />
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="category" className="text-right">Category</Label>
-                                <Input id="category" placeholder="e.g. Ingredients" className="col-span-3" />
+                                <Label htmlFor="category" className="text-right">Catégorie</Label>
+                                <Input id="category" placeholder="ex: Ingrédients" className="col-span-3" />
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="amount" className="text-right">Amount</Label>
+                                <Label htmlFor="amount" className="text-right">Montant</Label>
                                 <Input id="amount" type="number" placeholder="0.00" className="col-span-3" />
                             </div>
                         </div>
                         <DialogFooter>
-                            <Button type="submit">Save Expense</Button>
+                            <Button type="submit">Enregistrer la dépense</Button>
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
@@ -67,18 +67,18 @@ export default function ExpensesPage() {
             <div className="grid gap-4 md:grid-cols-2">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">This Month's Expenses</CardTitle>
+                        <CardTitle className="text-sm font-medium">Dépenses de ce mois</CardTitle>
                         <DollarSign className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">${monthExpenses.toFixed(2)}</div>
+                        <div className="text-2xl font-bold">{monthExpenses.toFixed(2)} Fcfa</div>
                     </CardContent>
                 </Card>
             </div>
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="font-headline">Expense History</CardTitle>
+                    <CardTitle className="font-headline">Historique des dépenses</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -86,8 +86,8 @@ export default function ExpensesPage() {
                             <TableRow>
                                 <TableHead>Date</TableHead>
                                 <TableHead>Description</TableHead>
-                                <TableHead>Category</TableHead>
-                                <TableHead className="text-right">Amount</TableHead>
+                                <TableHead>Catégorie</TableHead>
+                                <TableHead className="text-right">Montant</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -98,7 +98,7 @@ export default function ExpensesPage() {
                                     <TableCell>
                                         <Badge variant="outline">{expense.category}</Badge>
                                     </TableCell>
-                                    <TableCell className="text-right">${expense.amount.toFixed(2)}</TableCell>
+                                    <TableCell className="text-right">{expense.amount.toFixed(2)} Fcfa</TableCell>
                                 </TableRow>
                             ))}
                         </TableBody>

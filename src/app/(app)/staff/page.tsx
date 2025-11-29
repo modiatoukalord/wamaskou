@@ -11,24 +11,24 @@ export default function StaffPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-headline font-bold tracking-tight">Staff Management</h1>
+        <h1 className="text-3xl font-headline font-bold tracking-tight">Gestion du Personnel</h1>
         <Button>
           <PlusCircle className="mr-2 h-4 w-4" />
-          Add Employee
+          Ajouter un employé
         </Button>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="font-headline">Employee List</CardTitle>
+            <CardTitle className="font-headline">Liste des employés</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Role</TableHead>
+                  <TableHead>Nom</TableHead>
+                  <TableHead>Rôle</TableHead>
                   <TableHead>Contact</TableHead>
                 </TableRow>
               </TableHeader>
@@ -53,13 +53,13 @@ export default function StaffPage() {
         <div className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="font-headline">Payroll</CardTitle>
-              <CardDescription>Summary for next pay period.</CardDescription>
+              <CardTitle className="font-headline">Paie</CardTitle>
+              <CardDescription>Résumé pour la prochaine période de paie.</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold">${nextPayroll.toLocaleString()}</div>
-              <p className="text-xs text-muted-foreground">Estimated for weekly pay cycle</p>
-              <Button className="mt-4 w-full">Run Payroll</Button>
+              <div className="text-3xl font-bold">{nextPayroll.toLocaleString()} Fcfa</div>
+              <p className="text-xs text-muted-foreground">Estimé pour un cycle de paie hebdomadaire</p>
+              <Button className="mt-4 w-full">Lancer la paie</Button>
             </CardContent>
           </Card>
         </div>
@@ -67,16 +67,16 @@ export default function StaffPage() {
 
       <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Upcoming Schedule</CardTitle>
-            <CardDescription>Shifts for the next few days.</CardDescription>
+            <CardTitle className="font-headline">Planning à venir</CardTitle>
+            <CardDescription>Horaires pour les prochains jours.</CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Date</TableHead>
-                  <TableHead>Employee</TableHead>
-                  <TableHead>Shift</TableHead>
+                  <TableHead>Employé</TableHead>
+                  <TableHead>Horaires</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

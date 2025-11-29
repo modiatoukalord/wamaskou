@@ -8,13 +8,13 @@ import { salesData, inventoryData } from "@/lib/data";
 import { DollarSign, Inbox, ShoppingBag, Users } from "lucide-react";
 
 const chartData = [
-  { day: 'Mon', sales: 450 },
-  { day: 'Tue', sales: 600 },
-  { day: 'Wed', sales: 750 },
-  { day: 'Thu', sales: 500 },
-  { day: 'Fri', sales: 900 },
-  { day: 'Sat', sales: 1200 },
-  { day: 'Sun', sales: 850 },
+  { day: 'Lun', sales: 450 },
+  { day: 'Mar', sales: 600 },
+  { day: 'Mer', sales: 750 },
+  { day: 'Jeu', sales: 500 },
+  { day: 'Ven', sales: 900 },
+  { day: 'Sam', sales: 1200 },
+  { day: 'Dim', sales: 850 },
 ];
 
 export default function DashboardPage() {
@@ -24,47 +24,47 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-headline font-bold tracking-tight">Dashboard</h1>
+      <h1 className="text-3xl font-headline font-bold tracking-tight">Tableau de bord</h1>
       
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+            <CardTitle className="text-sm font-medium">Revenu Total</CardTitle>
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">${totalRevenue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
-            <p className="text-xs text-muted-foreground">+20.1% from last month</p>
+            <div className="text-2xl font-bold">{totalRevenue.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Fcfa</div>
+            <p className="text-xs text-muted-foreground">+20.1% par rapport au mois dernier</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">New Orders</CardTitle>
+            <CardTitle className="text-sm font-medium">Nouvelles Commandes</CardTitle>
             <ShoppingBag className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">+{newOrders}</div>
-            <p className="text-xs text-muted-foreground">Awaiting processing</p>
+            <p className="text-xs text-muted-foreground">En attente de traitement</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Low Stock Items</CardTitle>
+            <CardTitle className="text-sm font-medium">Articles en Faible Stock</CardTitle>
             <Inbox className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{lowStockItems}</div>
-            <p className="text-xs text-muted-foreground">Items needing restock</p>
+            <p className="text-xs text-muted-foreground">Articles à réapprovisionner</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Staff</CardTitle>
+            <CardTitle className="text-sm font-medium">Personnel Actif</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">+3</div>
-            <p className="text-xs text-muted-foreground">Currently on schedule</p>
+            <p className="text-xs text-muted-foreground">Actuellement à l'horaire</p>
           </CardContent>
         </Card>
       </div>
@@ -72,15 +72,16 @@ export default function DashboardPage() {
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
         <Card className="col-span-4">
           <CardHeader>
-            <CardTitle className="font-headline">Sales Overview</CardTitle>
-            <CardDescription>This week's sales performance.</CardDescription>
+            <CardTitle className="font-headline">Aperçu des Ventes</CardTitle>
+            <CardDescription>Performance des ventes de cette semaine.</CardDescription>
           </CardHeader>
           <CardContent className="pl-2">
             <ResponsiveContainer width="100%" height={350}>
               <BarChart data={chartData}>
                 <XAxis dataKey="day" stroke="#888888" fontSize={12} tickLine={false} axisLine={false}/>
-                <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `$${value}`}/>
+                <YAxis stroke="#888888" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `${value} Fcfa`}/>
                 <Tooltip
+                  formatter={(value: number) => [`${value.toLocaleString()} Fcfa`, 'Ventes']}
                   contentStyle={{ 
                     backgroundColor: 'hsl(var(--card))',
                     borderColor: 'hsl(var(--border))',
@@ -96,16 +97,16 @@ export default function DashboardPage() {
 
         <Card className="col-span-4 lg:col-span-3">
           <CardHeader>
-            <CardTitle className="font-headline">Recent Orders</CardTitle>
-            <CardDescription>A list of the most recent sales.</CardDescription>
+            <CardTitle className="font-headline">Commandes Récentes</CardTitle>
+            <CardDescription>Une liste des ventes les plus récentes.</CardDescription>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Customer</TableHead>
+                  <TableHead>Client</TableHead>
                   <TableHead>Total</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>Statut</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -115,10 +116,10 @@ export default function DashboardPage() {
                       <div className="font-medium">{sale.customerName}</div>
                       <div className="text-sm text-muted-foreground">{sale.id}</div>
                     </TableCell>
-                    <TableCell>${sale.total.toFixed(2)}</TableCell>
+                    <TableCell>{sale.total.toFixed(2)} Fcfa</TableCell>
                     <TableCell>
                       <Badge variant={sale.status === 'Paid' ? 'default' : sale.status === 'Pending' ? 'secondary' : 'destructive'}>
-                        {sale.status}
+                        {sale.status === 'Paid' ? 'Payé' : sale.status === 'Pending' ? 'En attente' : 'Annulé'}
                       </Badge>
                     </TableCell>
                   </TableRow>

@@ -16,12 +16,12 @@ import { BookOpen, Briefcase, Home, Inbox, DollarSign, Users, PanelLeft } from '
 import { CupcakeIcon } from '../icons';
 
 const navItems = [
-  { href: '/', label: 'Dashboard', icon: Home },
-  { href: '/sales', label: 'Sales & Orders', icon: DollarSign },
-  { href: '/inventory', label: 'Inventory', icon: Inbox },
-  { href: '/expenses', label: 'Expenses', icon: Briefcase },
-  { href: '/staff', label: 'Staff', icon: Users },
-  { href: '/recipes', label: 'Recipe Scaler', icon: BookOpen },
+  { href: '/', label: 'Tableau de bord', icon: Home },
+  { href: '/sales', label: 'Ventes & Commandes', icon: DollarSign },
+  { href: '/inventory', label: 'Inventaire', icon: Inbox },
+  { href: '/expenses', label: 'Dépenses', icon: Briefcase },
+  { href: '/staff', label: 'Personnel', icon: Users },
+  { href: '/recipes', label: 'Mise à l\'échelle', icon: BookOpen },
 ];
 
 export function AppSidebar() {
@@ -73,7 +73,7 @@ export function AppSidebar() {
           </Avatar>
           <div className="flex flex-col group-data-[collapsible=icon]:hidden">
             <span className="font-semibold text-sm font-headline">Jane Doe</span>
-            <span className="text-xs text-muted-foreground">Bakery Owner</span>
+            <span className="text-xs text-muted-foreground">Propriétaire</span>
           </div>
         </div>
       </SidebarFooter>

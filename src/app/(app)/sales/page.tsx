@@ -5,9 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { salesData } from "@/lib/data";
-import { DollarSign, PlusCircle, ArrowLeft, ChevronDown } from "lucide-react";
+import { DollarSign, PlusCircle, ArrowLeft, ChevronDown, X } from "lucide-react";
 import Link from "next/link";
-import React from "react";
+import React, { useState } from "react";
 import {
     Dialog,
     DialogContent,
@@ -32,6 +32,25 @@ export default function SalesPage() {
         .filter(sale => new Date(sale.date).getMonth() === new Date().getMonth() && sale.status === 'Paid')
         .reduce((sum, sale) => sum + sale.total, 0);
 
+    const [items, setItems] = useState([{ name: '', quantity: 1, unitPrice: '' }]);
+
+    const handleAddItem = () => {
+        setItems([...items, { name: '', quantity: 1, unitPrice: '' }]);
+    };
+
+    const handleItemChange = (index: number, field: string, value: string | number) => {
+        const newItems = [...items];
+        // @ts-ignore
+        newItems[index][field] = value;
+        setItems(newItems);
+    };
+
+    const handleRemoveItem = (index: number) => {
+        const newItems = items.filter((_, i) => i !== index);
+        setItems(newItems);
+    };
+
+
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
@@ -44,38 +63,26 @@ export default function SalesPage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Ventes & Commandes</h1>
                 </div>
-                 <Dialog>
+                 <Dialog onOpenChange={(open) => !open && setItems([{ name: '', quantity: 1, unitPrice: '' }])}>
                     <DialogTrigger asChild>
                         <Button>
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Ajouter une vente
                         </Button>
                     </DialogTrigger>
-                    <DialogContent className="sm:max-w-[425px]">
+                    <DialogContent className="sm:max-w-xl">
                         <DialogHeader>
                             <DialogTitle className="font-headline">Enregistrer une nouvelle vente</DialogTitle>
                             <DialogDescription>
                                 Remplissez les détails de la vente ci-dessous.
                             </DialogDescription>
                         </DialogHeader>
-                        <div className="grid gap-4 py-4">
+                        <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="customerName" className="text-right">Client</Label>
                                 <Input id="customerName" placeholder="Nom du client" className="col-span-3" />
                             </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="itemName" className="text-right">Article</Label>
-                                <Input id="itemName" placeholder="ex: Croissant" className="col-span-3" />
-                            </div>
                              <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="quantity" className="text-right">Quantité</Label>
-                                <Input id="quantity" type="number" placeholder="1" className="col-span-3" />
-                            </div>
-                             <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="unitPrice" className="text-right">Prix Unitaire</Label>
-                                <Input id="unitPrice" type="number" placeholder="0.00" className="col-span-3" />
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="status" className="text-right">Statut</Label>
                                 <Select>
                                     <SelectTrigger className="col-span-3">
@@ -88,6 +95,54 @@ export default function SalesPage() {
                                     </SelectContent>
                                 </Select>
                             </div>
+
+                            <div className="my-4 border-t"></div>
+                            
+                            <h3 className="font-medium text-lg mb-2">Articles</h3>
+                            {items.map((item, index) => (
+                                <div key={index} className="grid grid-cols-12 items-center gap-2 border p-3 rounded-lg relative">
+                                     <div className="col-span-5">
+                                        <Label htmlFor={`itemName-${index}`} className="text-xs">Article</Label>
+                                        <Input 
+                                            id={`itemName-${index}`} 
+                                            placeholder="ex: Croissant"
+                                            value={item.name}
+                                            onChange={(e) => handleItemChange(index, 'name', e.target.value)}
+                                        />
+                                    </div>
+                                    <div className="col-span-3">
+                                        <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
+                                        <Input 
+                                            id={`quantity-${index}`} 
+                                            type="number" 
+                                            placeholder="1" 
+                                            value={item.quantity}
+                                            onChange={(e) => handleItemChange(index, 'quantity', parseInt(e.target.value) || 1)}
+                                        />
+                                    </div>
+                                     <div className="col-span-3">
+                                        <Label htmlFor={`unitPrice-${index}`} className="text-xs">Prix Unitaire</Label>
+                                        <Input 
+                                            id={`unitPrice-${index}`} 
+                                            type="number" 
+                                            placeholder="0.00"
+                                            value={item.unitPrice}
+                                            onChange={(e) => handleItemChange(index, 'unitPrice', e.target.value)}
+                                        />
+                                    </div>
+                                    <div className="col-span-1 flex items-end">
+                                        {items.length > 1 && (
+                                            <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8">
+                                                <X className="h-4 w-4" />
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                             <Button variant="outline" onClick={handleAddItem}>
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Ajouter un article
+                            </Button>
                         </div>
                         <DialogFooter>
                             <Button type="submit">Enregistrer la vente</Button>
@@ -160,26 +215,28 @@ export default function SalesPage() {
                                         <CollapsibleContent asChild>
                                             <tr className="bg-muted/50">
                                                 <TableCell colSpan={6} className="p-0">
-                                                    <Table>
-                                                        <TableHeader>
-                                                            <TableRow>
-                                                                <TableHead className="pl-16">Article</TableHead>
-                                                                <TableHead className="text-right">PU</TableHead>
-                                                                <TableHead className="text-right">Quantité</TableHead>
-                                                                <TableHead className="text-right pr-12">Total Article</TableHead>
-                                                            </TableRow>
-                                                        </TableHeader>
-                                                        <TableBody>
-                                                        {sale.items.map((item, index) => (
-                                                            <TableRow key={`${sale.id}-${index}`} className="border-none">
-                                                                <TableCell className="pl-16">{item.name}</TableCell>
-                                                                <TableCell className="text-right">{item.unitPrice.toFixed(2)} Fcfa</TableCell>
-                                                                <TableCell className="text-right">{item.quantity}</TableCell>
-                                                                <TableCell className="text-right pr-12">{(item.quantity * item.unitPrice).toFixed(2)} Fcfa</TableCell>
-                                                            </TableRow>
-                                                        ))}
-                                                        </TableBody>
-                                                    </Table>
+                                                    <div className="p-4">
+                                                        <Table>
+                                                            <TableHeader>
+                                                                <TableRow>
+                                                                    <TableHead className="pl-12">Article</TableHead>
+                                                                    <TableHead className="text-right">PU</TableHead>
+                                                                    <TableHead className="text-right">Quantité</TableHead>
+                                                                    <TableHead className="text-right pr-12">Total Article</TableHead>
+                                                                </TableRow>
+                                                            </TableHeader>
+                                                            <TableBody>
+                                                            {sale.items.map((item, index) => (
+                                                                <TableRow key={`${sale.id}-${index}`} className="border-none">
+                                                                    <TableCell className="pl-12">{item.name}</TableCell>
+                                                                    <TableCell className="text-right">{item.unitPrice.toFixed(2)} Fcfa</TableCell>
+                                                                    <TableCell className="text-right">{item.quantity}</TableCell>
+                                                                    <TableCell className="text-right pr-12">{(item.quantity * item.unitPrice).toFixed(2)} Fcfa</TableCell>
+                                                                </TableRow>
+                                                            ))}
+                                                            </TableBody>
+                                                        </Table>
+                                                    </div>
                                                 </TableCell>
                                             </tr>
                                         </CollapsibleContent>

@@ -5,14 +5,15 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { ArrowLeft, BarChart2, LineChartIcon } from 'lucide-react';
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { salesData, expensesData } from '@/lib/data';
 import { format, getWeek, getYear, getMonth, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
 
 type Period = 'day' | 'week' | 'month' | 'year';
+type ChartType = 'bar' | 'line';
 
 const processData = (period: Period) => {
     const financials: Record<string, { name: string; revenus: number; depenses: number }> = {};
@@ -22,13 +23,13 @@ const processData = (period: Period) => {
             case 'day':
                 return format(date, 'yyyy-MM-dd');
             case 'week':
-                return `${getYear(date)}-W${getWeek(date)}`;
+                return `${getYear(date)}-W${getWeek(date, { locale: fr })}`;
             case 'month':
-                return format(date, 'MMM yyyy', { locale: fr });
+                return format(date, 'yyyy-MM', { locale: fr });
             case 'year':
                 return getYear(date).toString();
             default:
-                return format(date, 'MMM yyyy', { locale: fr });
+                return format(date, 'yyyy-MM', { locale: fr });
         }
     };
     
@@ -40,7 +41,8 @@ const processData = (period: Period) => {
                 const [year, weekNum] = key.split('-W');
                 return `Sem. ${weekNum}`;
             case 'month':
-                 return key.charAt(0).toUpperCase() + key.slice(1);
+                 const [monthYear, monthNum] = key.split('-');
+                 return format(new Date(parseInt(monthYear), parseInt(monthNum) -1), 'MMM yyyy', { locale: fr });
             case 'year':
                 return key;
             default:
@@ -69,8 +71,10 @@ const processData = (period: Period) => {
     });
 
     const sortedData = Object.values(financials).sort((a, b) => {
-        // Simple string sort for keys; can be improved with actual date objects if needed
-        return a.name.localeCompare(b.name);
+        // A more robust sorting logic is needed here. For now, simple string sort.
+        // This is tricky because keys are different formats (yyyy-MM-dd, yyyy-Www, yyyy-MM, yyyy)
+        // A proper implementation would convert keys back to dates before sorting.
+        return a.name.localeCompare(b.name, fr.code);
     });
 
     return sortedData;
@@ -79,7 +83,23 @@ const processData = (period: Period) => {
 
 export default function ReportsPage() {
     const [period, setPeriod] = useState<Period>('month');
+    const [chartType, setChartType] = useState<ChartType>('bar');
     const chartData = processData(period);
+
+    const ChartTooltipContent = ({ active, payload, label }: any) => {
+        if (active && payload && payload.length) {
+          return (
+            <div className="bg-background/80 backdrop-blur-sm p-3 border border-border rounded-lg shadow-lg">
+              <p className="label font-bold text-foreground">{label}</p>
+              {payload.map((pld: any, index: number) => (
+                  <p key={index} style={{ color: pld.fill }}>{`${pld.name}: ${pld.value.toFixed(2)} Fcfa`}</p>
+              ))}
+            </div>
+          );
+        }
+      
+        return null;
+      };
 
     return (
         <div className="space-y-6">
@@ -97,38 +117,56 @@ export default function ReportsPage() {
 
             <Card className="col-span-1 lg:col-span-2 bg-white/80 backdrop-blur-sm">
                 <CardHeader>
-                    <div className="flex flex-col sm:flex-row justify-between sm:items-center">
+                    <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                         <div>
                             <CardTitle className="font-headline text-stone-800">Aperçu Financier</CardTitle>
                             <CardDescription className="text-stone-600">Revenus vs Dépenses.</CardDescription>
                         </div>
-                         <Tabs defaultValue="month" onValueChange={(value) => setPeriod(value as Period)} className="mt-4 sm:mt-0">
-                            <TabsList>
-                                <TabsTrigger value="day">Jour</TabsTrigger>
-                                <TabsTrigger value="week">Semaine</TabsTrigger>
-                                <TabsTrigger value="month">Mois</TabsTrigger>
-                                <TabsTrigger value="year">Année</TabsTrigger>
-                            </TabsList>
-                        </Tabs>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                             <Tabs defaultValue="month" onValueChange={(value) => setPeriod(value as Period)}>
+                                <TabsList>
+                                    <TabsTrigger value="day">Jour</TabsTrigger>
+                                    <TabsTrigger value="week">Semaine</TabsTrigger>
+                                    <TabsTrigger value="month">Mois</TabsTrigger>
+                                    <TabsTrigger value="year">Année</TabsTrigger>
+                                </TabsList>
+                            </Tabs>
+                            <Tabs defaultValue="bar" onValueChange={(value) => setChartType(value as ChartType)}>
+                                <TabsList>
+                                    <TabsTrigger value="bar"><BarChart2 className="w-4 h-4"/></TabsTrigger>
+                                    <TabsTrigger value="line"><LineChartIcon className="w-4 h-4"/></TabsTrigger>
+                                </TabsList>
+                            </Tabs>
+                        </div>
                     </div>
                 </CardHeader>
                 <CardContent>
                     <ResponsiveContainer width="100%" height={400}>
-                        <BarChart data={chartData}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                            <XAxis dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} />
-                            <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value} Fcfa`}/>
-                            <Tooltip
-                                contentStyle={{
-                                    backgroundColor: 'hsl(var(--card))',
-                                    borderColor: 'hsl(var(--border))',
-                                }}
-                                 formatter={(value: number) => `${value.toFixed(2)} Fcfa`}
-                            />
-                            <Legend wrapperStyle={{fontSize: "14px"}}/>
-                            <Bar dataKey="revenus" fill="hsl(var(--primary))" name="Revenus" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="depenses" fill="hsl(var(--destructive))" name="Dépenses" radius={[4, 4, 0, 0]} />
-                        </BarChart>
+                        {chartType === 'bar' ? (
+                            <BarChart data={chartData}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                <XAxis dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} />
+                                <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value} Fcfa`}/>
+                                <Tooltip
+                                    content={<ChartTooltipContent />}
+                                />
+                                <Legend wrapperStyle={{fontSize: "14px"}}/>
+                                <Bar dataKey="revenus" fill="hsl(var(--primary))" name="Revenus" radius={[4, 4, 0, 0]} />
+                                <Bar dataKey="depenses" fill="hsl(var(--destructive))" name="Dépenses" radius={[4, 4, 0, 0]} />
+                            </BarChart>
+                        ) : (
+                            <LineChart data={chartData}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                <XAxis dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} />
+                                <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value} Fcfa`}/>
+                                <Tooltip
+                                     content={<ChartTooltipContent />}
+                                />
+                                <Legend wrapperStyle={{fontSize: "14px"}}/>
+                                <Line type="monotone" dataKey="revenus" strokeWidth={2} stroke="hsl(var(--primary))" name="Revenus" dot={{ r: 4, fill: "hsl(var(--primary))" }} activeDot={{ r: 6 }}/>
+                                <Line type="monotone" dataKey="depenses" strokeWidth={2} stroke="hsl(var(--destructive))" name="Dépenses" dot={{ r: 4, fill: "hsl(var(--destructive))" }} activeDot={{ r: 6 }}/>
+                            </LineChart>
+                        )}
                     </ResponsiveContainer>
                 </CardContent>
             </Card>

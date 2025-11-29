@@ -12,7 +12,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookOpen, Briefcase, Home, Inbox, DollarSign, Users, PanelLeft } from 'lucide-react';
+import { Briefcase, Home, Inbox, DollarSign, Users } from 'lucide-react';
 import { CupcakeIcon } from '../icons';
 
 const navItems = [
@@ -21,7 +21,6 @@ const navItems = [
   { href: '/inventory', label: 'Inventaire', icon: Inbox },
   { href: '/expenses', label: 'Dépenses', icon: Briefcase },
   { href: '/staff', label: 'Personnel', icon: Users },
-  { href: '/recipes', label: 'Mise à l\'échelle', icon: BookOpen },
 ];
 
 export function AppSidebar() {

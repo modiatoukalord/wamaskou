@@ -4,11 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { inventoryData, inventoryLogsData } from "@/lib/data";
 import { PlusCircle, ArrowLeft, Edit, Check, ChevronDown, History, ArrowUp, ArrowDown } from "lucide-react";
-import type { InventoryItem } from "@/lib/types";
+import type { InventoryItem, InventoryLog } from "@/lib/types";
 import Link from "next/link";
-import React, { useState } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
     Dialog,
     DialogContent,
@@ -25,8 +24,12 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { useCollection, useFirebase, useMemoFirebase, initiateAnonymousSignIn } from '@/firebase';
+import { collection, doc, writeBatch } from 'firebase/firestore';
+import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
-function InventoryTable({ items, isInventoryMode, onQuantityChange }: { items: InventoryItem[], isInventoryMode: boolean, onQuantityChange: (itemId: string, newQuantity: number) => void }) {
+
+function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLogs }: { items: InventoryItem[], isInventoryMode: boolean, onQuantityChange: (itemId: string, newQuantity: number) => void, inventoryLogs: InventoryLog[] | null }) {
     const stockLevelText = {
         'In Stock': 'En Stock',
         'Low Stock': 'Stock Faible',
@@ -34,7 +37,8 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange }: { items: I
     };
 
     const getItemHistory = (itemId: string) => {
-        const sortedLogs = inventoryLogsData
+        if (!inventoryLogs) return [];
+        const sortedLogs = inventoryLogs
             .map(log => ({
                 date: log.date,
                 itemLog: log.items.find(item => item.itemId === itemId)
@@ -54,6 +58,10 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange }: { items: I
             };
         });
     };
+
+    if (!items) {
+        return <div className="text-center p-4">Chargement de l'inventaire...</div>;
+    }
 
     return (
         <Table>
@@ -76,7 +84,7 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange }: { items: I
                                     {isInventoryMode ? (
                                         <Input
                                             type="number"
-                                            defaultValue={item.quantity}
+                                            value={item.quantity}
                                             onChange={(e) => onQuantityChange(item.id, parseInt(e.target.value, 10) || 0)}
                                             className="w-24"
                                         />
@@ -106,35 +114,39 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange }: { items: I
                                     <TableCell colSpan={5} className="p-0">
                                         <div className="p-4">
                                             <h4 className="font-semibold mb-2 px-2">Historique pour : {item.name}</h4>
-                                            <Table>
-                                                <TableHeader>
-                                                    <TableRow>
-                                                        <TableHead className="pl-4">Date</TableHead>
-                                                        <TableHead className="text-right">Qté Précédente</TableHead>
-                                                        <TableHead className="text-right">Qté Enregistrée</TableHead>
-                                                        <TableHead className="text-right pr-4">Écart</TableHead>
-                                                    </TableRow>
-                                                </TableHeader>
-                                                <TableBody>
-                                                    {getItemHistory(item.id).map((log, index) => (
-                                                        <TableRow key={index}>
-                                                            <TableCell className="pl-4">{format(new Date(log.date), 'dd MMMM yyyy', { locale: fr })}</TableCell>
-                                                            <TableCell className="text-right text-muted-foreground">{log.previousQuantity !== null ? `${log.previousQuantity} ${log.itemLog!.unit}`: 'N/A'}</TableCell>
-                                                            <TableCell className="text-right font-medium">{log.itemLog!.quantity} {log.itemLog!.unit}</TableCell>
-                                                            <TableCell className={cn("text-right pr-4 flex items-center justify-end gap-1", 
-                                                                log.difference && log.difference > 0 ? 'text-green-600' : 'text-destructive'
-                                                            )}>
-                                                                {log.difference !== null ? (
-                                                                    <>
-                                                                        {log.difference > 0 ? <ArrowUp className="h-3 w-3"/> : <ArrowDown className="h-3 w-3"/>}
-                                                                        {log.difference}
-                                                                    </>
-                                                                ) : 'N/A'}
-                                                            </TableCell>
+                                            {getItemHistory(item.id).length > 0 ? (
+                                                <Table>
+                                                    <TableHeader>
+                                                        <TableRow>
+                                                            <TableHead className="pl-4">Date</TableHead>
+                                                            <TableHead className="text-right">Qté Précédente</TableHead>
+                                                            <TableHead className="text-right">Qté Enregistrée</TableHead>
+                                                            <TableHead className="text-right pr-4">Écart</TableHead>
                                                         </TableRow>
-                                                    ))}
-                                                </TableBody>
-                                            </Table>
+                                                    </TableHeader>
+                                                    <TableBody>
+                                                        {getItemHistory(item.id).map((log, index) => (
+                                                            <TableRow key={index}>
+                                                                <TableCell className="pl-4">{format(new Date(log.date), 'dd MMMM yyyy', { locale: fr })}</TableCell>
+                                                                <TableCell className="text-right text-muted-foreground">{log.previousQuantity !== null ? `${log.previousQuantity} ${log.itemLog!.unit}` : 'N/A'}</TableCell>
+                                                                <TableCell className="text-right font-medium">{log.itemLog!.quantity} {log.itemLog!.unit}</TableCell>
+                                                                <TableCell className={cn("text-right pr-4 flex items-center justify-end gap-1",
+                                                                    log.difference && log.difference > 0 ? 'text-green-600' : 'text-destructive'
+                                                                )}>
+                                                                    {log.difference !== null ? (
+                                                                        <>
+                                                                            {log.difference > 0 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
+                                                                            {log.difference}
+                                                                        </>
+                                                                    ) : 'N/A'}
+                                                                </TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </TableBody>
+                                                </Table>
+                                            ) : (
+                                                <p className="text-center text-muted-foreground p-4">Aucun historique pour cet article.</p>
+                                            )}
                                         </div>
                                     </TableCell>
                                 </tr>
@@ -149,16 +161,77 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange }: { items: I
 
 
 export default function InventoryPage() {
-    const [ingredients, setIngredients] = useState<InventoryItem[]>(inventoryData.filter(item => item.type === 'Ingredient'));
+    const { firestore, user, auth, isUserLoading } = useFirebase();
+
+    useEffect(() => {
+        if (!isUserLoading && !user) {
+            initiateAnonymousSignIn(auth);
+        }
+    }, [isUserLoading, user, auth]);
+
+    const inventoryQuery = useMemoFirebase(() => firestore ? collection(firestore, 'inventoryItems') : null, [firestore]);
+    const { data: inventoryData, isLoading: isInventoryLoading } = useCollection<InventoryItem>(inventoryQuery);
+    
+    const logsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'inventoryLogs') : null, [firestore]);
+    const { data: inventoryLogsData } = useCollection<InventoryLog>(logsQuery);
+
+    const [localInventory, setLocalInventory] = useState<InventoryItem[]>([]);
     const [isInventoryMode, setIsInventoryMode] = useState(false);
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    
+    const initialNewItemState = { name: '', quantity: 0, unit: '', stockLevel: 'In Stock' as InventoryItem['stockLevel'], type: 'Ingredient' as InventoryItem['type'] };
+    const [newItem, setNewItem] = useState(initialNewItemState);
+    
+    useEffect(() => {
+        if (inventoryData) {
+            setLocalInventory(inventoryData.filter(item => item.type === 'Ingredient'));
+        }
+    }, [inventoryData]);
 
     const handleQuantityChange = (itemId: string, newQuantity: number) => {
-        setIngredients(currentIngredients =>
+        setLocalInventory(currentIngredients =>
             currentIngredients.map(item =>
                 item.id === itemId ? { ...item, quantity: newQuantity } : item
             )
         );
     };
+
+    const handleToggleInventoryMode = () => {
+        if (isInventoryMode && firestore) {
+            // "Terminer l'inventaire" was clicked
+            const batch = writeBatch(firestore);
+            localInventory.forEach(item => {
+                const docRef = doc(firestore, "inventoryItems", item.id);
+                batch.update(docRef, { quantity: item.quantity });
+            });
+            batch.commit().catch(console.error); // TODO: Better error handling
+        }
+        setIsInventoryMode(!isInventoryMode);
+    };
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { id, value } = e.target;
+        setNewItem(prev => ({ ...prev, [id]: id === 'quantity' ? parseInt(value) || 0 : value }));
+    };
+    
+    const handleSelectChange = (id: string, value: string) => {
+        setNewItem(prev => ({...prev, [id]: value}));
+    }
+
+    const handleAddItem = () => {
+        if (!firestore) return;
+        // Basic validation
+        if (!newItem.name || !newItem.unit) {
+            alert("Veuillez remplir le nom et l'unité.");
+            return;
+        }
+
+        addDocumentNonBlocking(collection(firestore, 'inventoryItems'), newItem);
+        setNewItem(initialNewItemState);
+        setIsDialogOpen(false);
+    }
+
+    const ingredients = isInventoryMode ? localInventory : (inventoryData?.filter(item => item.type === 'Ingredient') || []);
 
     return (
         <div className="space-y-6">
@@ -173,13 +246,13 @@ export default function InventoryPage() {
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Inventaire des Ingrédients</h1>
                 </div>
                  <div className="flex items-center gap-2">
-                    <Button variant={isInventoryMode ? "default" : "outline"} onClick={() => setIsInventoryMode(!isInventoryMode)}>
+                    <Button variant={isInventoryMode ? "default" : "outline"} onClick={handleToggleInventoryMode} disabled={isInventoryLoading || !user}>
                         {isInventoryMode ? <Check className="mr-2 h-4 w-4" /> : <Edit className="mr-2 h-4 w-4" />}
                         {isInventoryMode ? "Terminer l'inventaire" : "Faire l'inventaire"}
                     </Button>
-                    <Dialog>
+                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
-                            <Button>
+                            <Button disabled={!user}>
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Ajouter un article
                             </Button>
@@ -194,19 +267,19 @@ export default function InventoryPage() {
                             <div className="grid gap-4 py-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="name" className="text-right">Nom</Label>
-                                    <Input id="name" placeholder="ex: Farine" className="col-span-3" />
+                                    <Input id="name" placeholder="ex: Farine" value={newItem.name} onChange={handleInputChange} className="col-span-3" />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="quantity" className="text-right">Quantité</Label>
-                                    <Input id="quantity" type="number" placeholder="0" className="col-span-3" />
+                                    <Input id="quantity" type="number" placeholder="0" value={newItem.quantity} onChange={handleInputChange} className="col-span-3" />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="unit" className="text-right">Unité</Label>
-                                    <Input id="unit" placeholder="ex: kg, litre, pcs" className="col-span-3" />
+                                    <Input id="unit" placeholder="ex: kg, litre, pcs" value={newItem.unit} onChange={handleInputChange} className="col-span-3" />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="stockLevel" className="text-right">Niveau</Label>
-                                    <Select>
+                                    <Select value={newItem.stockLevel} onValueChange={(value) => handleSelectChange('stockLevel', value)}>
                                         <SelectTrigger className="col-span-3">
                                             <SelectValue placeholder="Sélectionnez un niveau" />
                                         </SelectTrigger>
@@ -219,7 +292,7 @@ export default function InventoryPage() {
                                 </div>
                             </div>
                             <DialogFooter>
-                                <Button type="submit">Enregistrer l'article</Button>
+                                <Button type="button" onClick={handleAddItem}>Enregistrer l'article</Button>
                             </DialogFooter>
                         </DialogContent>
                     </Dialog>
@@ -232,11 +305,16 @@ export default function InventoryPage() {
                     <CardDescription>Cliquez sur "Faire l'inventaire" pour modifier les quantités. Utilisez l'icône d'historique pour voir les relevés précédents pour chaque article.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <InventoryTable 
-                        items={ingredients} 
-                        isInventoryMode={isInventoryMode}
-                        onQuantityChange={handleQuantityChange}
-                    />
+                    {isInventoryLoading ? (
+                        <p className="text-center text-muted-foreground">Chargement...</p>
+                    ) : (
+                        <InventoryTable 
+                            items={ingredients} 
+                            isInventoryMode={isInventoryMode}
+                            onQuantityChange={handleQuantityChange}
+                            inventoryLogs={inventoryLogsData}
+                        />
+                    )}
                 </CardContent>
             </Card>
         </div>

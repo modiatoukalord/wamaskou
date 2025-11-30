@@ -19,6 +19,7 @@ import { collection, doc, writeBatch } from 'firebase/firestore';
 
 
 function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLogs }: { items: InventoryItem[], isInventoryMode: boolean, onQuantityChange: (itemId: string, newQuantity: number) => void, inventoryLogs: InventoryLog[] | null }) {
+    const [openItemId, setOpenItemId] = useState<string | null>(null);
     
     const getStockLevel = (item: InventoryItem) => {
         if (item.quantity === 0) return { text: 'En Rupture', variant: 'destructive' as const };
@@ -67,84 +68,81 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLog
             <TableBody>
                 {items.map((item) => {
                     const stockLevel = getStockLevel(item);
+                    const isOpen = openItemId === item.id;
                     return (
-                    <Collapsible key={item.id}>
-                        <>
-                            <TableRow>
-                                <TableCell className="font-medium">{item.name}</TableCell>
-                                <TableCell>
-                                    {isInventoryMode ? (
-                                        <Input
-                                            type="number"
-                                            value={item.quantity}
-                                            onChange={(e) => onQuantityChange(item.id, parseInt(e.target.value, 10) || 0)}
-                                            className="w-24"
-                                        />
-                                    ) : (
-                                        item.quantity
-                                    )}
-                                </TableCell>
-                                <TableCell>{item.unit}</TableCell>
-                                <TableCell className="text-center">
-                                    <Badge variant={stockLevel.variant}
-                                        className="capitalize">
-                                        {stockLevel.text}
-                                    </Badge>
-                                </TableCell>
-                                <TableCell className="text-center">
-                                    <CollapsibleTrigger asChild>
-                                        <Button variant="ghost" size="sm" className="group">
-                                            <History className="h-4 w-4 mr-1" />
-                                            Voir
-                                            <ChevronDown className="h-4 w-4 ml-1 transition-transform duration-200 group-data-[state=open]:rotate-180" />
-                                        </Button>
-                                    </CollapsibleTrigger>
-                                </TableCell>
-                            </TableRow>
-                            <CollapsibleContent asChild>
-                                <tr className="bg-muted/50">
-                                    <TableCell colSpan={5} className="p-0">
-                                        <div className="p-4">
-                                            <h4 className="font-semibold mb-2 px-2">Historique pour : {item.name}</h4>
-                                            {getItemHistory(item.id).length > 0 ? (
-                                                <Table>
-                                                    <TableHeader>
-                                                        <TableRow>
-                                                            <TableHead className="pl-4">Date</TableHead>
-                                                            <TableHead className="text-right">Qté Précédente</TableHead>
-                                                            <TableHead className="text-right">Qté Enregistrée</TableHead>
-                                                            <TableHead className="text-right pr-4">Écart</TableHead>
+                    <React.Fragment key={item.id}>
+                        <TableRow>
+                            <TableCell className="font-medium">{item.name}</TableCell>
+                            <TableCell>
+                                {isInventoryMode ? (
+                                    <Input
+                                        type="number"
+                                        value={item.quantity}
+                                        onChange={(e) => onQuantityChange(item.id, parseInt(e.target.value, 10) || 0)}
+                                        className="w-24"
+                                    />
+                                ) : (
+                                    item.quantity
+                                )}
+                            </TableCell>
+                            <TableCell>{item.unit}</TableCell>
+                            <TableCell className="text-center">
+                                <Badge variant={stockLevel.variant}
+                                    className="capitalize">
+                                    {stockLevel.text}
+                                </Badge>
+                            </TableCell>
+                            <TableCell className="text-center">
+                                <Button variant="ghost" size="sm" className="group" onClick={() => setOpenItemId(isOpen ? null : item.id)}>
+                                    <History className="h-4 w-4 mr-1" />
+                                    Voir
+                                    <ChevronDown className={cn("h-4 w-4 ml-1 transition-transform duration-200", isOpen && "rotate-180")} />
+                                </Button>
+                            </TableCell>
+                        </TableRow>
+                        {isOpen && (
+                            <tr className="bg-muted/50">
+                                <TableCell colSpan={5} className="p-0">
+                                    <div className="p-4">
+                                        <h4 className="font-semibold mb-2 px-2">Historique pour : {item.name}</h4>
+                                        {getItemHistory(item.id).length > 0 ? (
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow>
+                                                        <TableHead className="pl-4">Date</TableHead>
+                                                        <TableHead className="text-right">Qté Précédente</TableHead>
+                                                        <TableHead className="text-right">Qté Enregistrée</TableHead>
+                                                        <TableHead className="text-right pr-4">Écart</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {getItemHistory(item.id).map((log, index) => (
+                                                        <TableRow key={index}>
+                                                            <TableCell className="pl-4">{format(new Date(log.date), 'dd MMMM yyyy', { locale: fr })}</TableCell>
+                                                            <TableCell className="text-right text-muted-foreground">{log.previousQuantity !== null ? `${log.previousQuantity} ${log.itemLog!.unit}` : 'N/A'}</TableCell>
+                                                            <TableCell className="text-right font-medium">{log.itemLog!.quantity} {log.itemLog!.unit}</TableCell>
+                                                            <TableCell className={cn("text-right pr-4 flex items-center justify-end gap-1",
+                                                                log.difference && log.difference > 0 ? 'text-green-600' : 'text-destructive'
+                                                            )}>
+                                                                {log.difference !== null ? (
+                                                                    <>
+                                                                        {log.difference > 0 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
+                                                                        {log.difference}
+                                                                    </>
+                                                                ) : 'N/A'}
+                                                            </TableCell>
                                                         </TableRow>
-                                                    </TableHeader>
-                                                    <TableBody>
-                                                        {getItemHistory(item.id).map((log, index) => (
-                                                            <TableRow key={index}>
-                                                                <TableCell className="pl-4">{format(new Date(log.date), 'dd MMMM yyyy', { locale: fr })}</TableCell>
-                                                                <TableCell className="text-right text-muted-foreground">{log.previousQuantity !== null ? `${log.previousQuantity} ${log.itemLog!.unit}` : 'N/A'}</TableCell>
-                                                                <TableCell className="text-right font-medium">{log.itemLog!.quantity} {log.itemLog!.unit}</TableCell>
-                                                                <TableCell className={cn("text-right pr-4 flex items-center justify-end gap-1",
-                                                                    log.difference && log.difference > 0 ? 'text-green-600' : 'text-destructive'
-                                                                )}>
-                                                                    {log.difference !== null ? (
-                                                                        <>
-                                                                            {log.difference > 0 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
-                                                                            {log.difference}
-                                                                        </>
-                                                                    ) : 'N/A'}
-                                                                </TableCell>
-                                                            </TableRow>
-                                                        ))}
-                                                    </TableBody>
-                                                </Table>
-                                            ) : (
-                                                <p className="text-center text-muted-foreground p-4">Aucun historique pour cet article.</p>
-                                            )}
-                                        </div>
-                                    </TableCell>
-                                </tr>
-                            </CollapsibleContent>
-                        </>
-                    </Collapsible>
+                                                    ))}
+                                                </TableBody>
+                                            </Table>
+                                        ) : (
+                                            <p className="text-center text-muted-foreground p-4">Aucun historique pour cet article.</p>
+                                        )}
+                                    </div>
+                                </TableCell>
+                            </tr>
+                        )}
+                    </React.Fragment>
                     )
                 })}
             </TableBody>

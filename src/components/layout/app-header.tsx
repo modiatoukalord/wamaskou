@@ -25,8 +25,10 @@ export function AppHeader() {
         </Link>
 
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" className="rounded-full text-stone-700 hover:bg-white/50">
-            <Settings className="h-5 w-5" />
+        <Button asChild variant="ghost" size="icon" className="rounded-full text-stone-700 hover:bg-white/50">
+            <Link href="/settings">
+              <Settings className="h-5 w-5" />
+            </Link>
         </Button>
         <DropdownMenu>
             <DropdownMenuTrigger asChild>

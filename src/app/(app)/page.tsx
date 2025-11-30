@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { DollarSign, Archive, Users, PieChart, LineChart, Landmark, ClipboardList, Truck, Store } from "lucide-react";
+import { DollarSign, Archive, Users, PieChart, LineChart, Landmark, ClipboardList, Truck, Store, Settings } from "lucide-react";
 
 const navItems = [
   { href: '/sales', label: 'Ventes & Commandes', icon: DollarSign, description: "Suivre les revenus et gérer les commandes." },
@@ -14,6 +14,7 @@ const navItems = [
   { href: '/expenses', label: 'Dépenses', icon: PieChart, description: "Enregistrer et suivre les dépenses de l'entreprise." },
   { href: '/reports', label: 'Rapports', icon: LineChart, description: "Visualiser les données financières." },
   { href: '/payroll', label: 'Paie', icon: Landmark, description: "Gérer la paie et les salaires des employés." },
+  { href: '/settings', label: 'Paramètres', icon: Settings, description: "Gérer les produits et les points de vente." },
 ];
 
 export default function DashboardPage() {

@@ -88,6 +88,13 @@ export type PointOfSale = {
     location: string;
 };
 
+export type Product = {
+    id: string;
+    name: string;
+    category: string;
+    price: number;
+}
+
 export type DistributionLog = {
     id: string;
     date: string;
@@ -99,6 +106,3 @@ export type DistributionLog = {
         quantity: number;
     }[];
 };
-
-    
-    

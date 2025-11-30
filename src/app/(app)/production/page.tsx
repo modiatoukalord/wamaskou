@@ -7,6 +7,18 @@ import { productionData } from "@/lib/data";
 import { ArrowLeft, PlusCircle } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+
 
 export default function ProductionPage() {
 
@@ -33,16 +45,53 @@ export default function ProductionPage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Suivi de Production</h1>
                 </div>
-                <Button>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Ajouter un rapport
-                </Button>
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Ajouter un rapport
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[425px]">
+                        <DialogHeader>
+                            <DialogTitle className="font-headline">Ajouter un rapport de production</DialogTitle>
+                            <DialogDescription>
+                                Remplissez les détails ci-dessous. La quantité pour la vente sera calculée automatiquement.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="date" className="text-right">Date</Label>
+                                <Input id="date" type="date" defaultValue={new Date().toISOString().substring(0, 10)} className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="productName" className="text-right">Produit</Label>
+                                <Input id="productName" placeholder="ex: Croissant" className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="quantityProduced" className="text-right">Total Produit</Label>
+                                <Input id="quantityProduced" type="number" placeholder="0" className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="quantityFailed" className="text-right">Ratés</Label>
+                                <Input id="quantityFailed" type="number" placeholder="0" className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="quantityForStaff" className="text-right">Pour le Personnel</Label>
+                                <Input id="quantityForStaff" type="number" placeholder="0" className="col-span-3" />
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button type="submit">Enregistrer le rapport</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </div>
 
             {Object.entries(groupedByDate).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime()).map(([date, logs]) => (
                 <Card key={date}>
                     <CardHeader>
-                        <CardTitle className="font-headline">{format(new Date(date), 'EEEE, dd MMMM yyyy')}</CardTitle>
+                        <CardTitle className="font-headline">{format(new Date(date), 'EEEE, dd MMMM yyyy', { locale: fr })}</CardTitle>
                         <CardDescription>Rapport de production pour cette journée.</CardDescription>
                     </CardHeader>
                     <CardContent>

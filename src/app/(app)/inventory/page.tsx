@@ -68,7 +68,7 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLog
                 {items.map((item) => {
                     const stockLevel = getStockLevel(item);
                     return (
-                    <Collapsible asChild key={item.id}>
+                    <Collapsible key={item.id}>
                         <>
                             <TableRow>
                                 <TableCell className="font-medium">{item.name}</TableCell>

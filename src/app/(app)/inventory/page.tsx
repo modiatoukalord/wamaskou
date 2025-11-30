@@ -10,12 +10,11 @@ import Link from "next/link";
 import React, { useState, useEffect } from "react";
 
 import { Input } from "@/components/ui/input"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { useCollection, useFirebase, useMemoFirebase, initiateAnonymousSignIn } from '@/firebase';
-import { collection, doc, writeBatch } from 'firebase/firestore';
+import { collection, doc, writeBatch, addDoc } from 'firebase/firestore';
 
 
 function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLogs }: { items: InventoryItem[], isInventoryMode: boolean, onQuantityChange: (itemId: string, newQuantity: number) => void, inventoryLogs: InventoryLog[] | null }) {
@@ -77,7 +76,7 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLog
                                 {isInventoryMode ? (
                                     <Input
                                         type="number"
-                                        value={item.quantity}
+                                        defaultValue={item.quantity}
                                         onChange={(e) => onQuantityChange(item.id, parseInt(e.target.value, 10) || 0)}
                                         className="w-24"
                                     />
@@ -101,7 +100,7 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLog
                             </TableCell>
                         </TableRow>
                         {isOpen && (
-                            <tr className="bg-muted/50">
+                            <TableRow className="bg-muted/50">
                                 <TableCell colSpan={5} className="p-0">
                                     <div className="p-4">
                                         <h4 className="font-semibold mb-2 px-2">Historique pour : {item.name}</h4>
@@ -117,7 +116,7 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLog
                                                 </TableHeader>
                                                 <TableBody>
                                                     {getItemHistory(item.id).map((log, index) => (
-                                                        <TableRow key={index}>
+                                                        <TableRow key={index} className="border-b-0">
                                                             <TableCell className="pl-4">{format(new Date(log.date), 'dd MMMM yyyy', { locale: fr })}</TableCell>
                                                             <TableCell className="text-right text-muted-foreground">{log.previousQuantity !== null ? `${log.previousQuantity} ${log.itemLog!.unit}` : 'N/A'}</TableCell>
                                                             <TableCell className="text-right font-medium">{log.itemLog!.quantity} {log.itemLog!.unit}</TableCell>
@@ -140,7 +139,7 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLog
                                         )}
                                     </div>
                                 </TableCell>
-                            </tr>
+                            </TableRow>
                         )}
                     </React.Fragment>
                     )
@@ -186,15 +185,37 @@ export default function InventoryPage() {
         );
     };
 
-    const handleToggleInventoryMode = () => {
+    const handleToggleInventoryMode = async () => {
         if (isInventoryMode && firestore) {
             // "Terminer l'inventaire" was clicked
             const batch = writeBatch(firestore);
+            
+            // 1. Update quantities in inventoryItems
             localInventory.forEach(item => {
                 const docRef = doc(firestore, "inventoryItems", item.id);
                 batch.update(docRef, { quantity: item.quantity });
             });
-            batch.commit().catch(console.error); // TODO: Better error handling
+            
+            // 2. Create a new log entry in inventoryLogs
+            const newLog: Omit<InventoryLog, 'id'> = {
+                date: new Date().toISOString(),
+                items: localInventory.map(item => ({
+                    itemId: item.id,
+                    itemName: item.name,
+                    quantity: item.quantity,
+                    unit: item.unit
+                }))
+            };
+            const logsCollection = collection(firestore, "inventoryLogs");
+            
+            try {
+                await batch.commit(); // Commit quantity updates
+                await addDoc(logsCollection, newLog); // Add the new log entry
+            } catch (error) {
+                 console.error("Failed to save inventory and log: ", error);
+                 // TODO: Add user-facing error message
+            }
+
         } else if (!isInventoryMode && inventoryData) {
             // "Faire l'inventaire" was clicked
              const sortedIngredients = inventoryData

@@ -55,3 +55,13 @@ export type PayrollTransaction = {
     amount: number;
     note?: string;
 }
+
+export type ProductionLog = {
+    id: string;
+    date: string;
+    productName: string;
+    quantityProduced: number;
+    quantityFailed: number;
+    quantityForStaff: number;
+    quantityForSale: number;
+}

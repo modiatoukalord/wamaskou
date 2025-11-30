@@ -1,4 +1,4 @@
-import { Sale, InventoryItem, Expense, StaffMember, Shift, PayrollTransaction } from '@/lib/types';
+import { Sale, InventoryItem, Expense, StaffMember, Shift, PayrollTransaction, ProductionLog } from '@/lib/types';
 
 export const salesData: Sale[] = [
   { id: 'ORD001', customerName: 'Alice Johnson', date: '2023-10-26', total: 45.5, status: 'Paid', items: [{ name: 'Sourdough Loaf', quantity: 2, unitPrice: 10.00 }, { name: 'Croissant', quantity: 5, unitPrice: 5.10 }] },
@@ -49,3 +49,12 @@ export const payrollTransactions: PayrollTransaction[] = [
     { id: 'TRN003', staffId: 'STF003', staffName: 'Emily White', date: '2023-10-31', amount: 2560, note: "Salaire d'Octobre (160h)" },
     { id: 'TRN004', staffId: 'STF001', staffName: 'Jane Doe', date: '2023-09-30', amount: 4000, note: "Salaire de Septembre" },
 ]
+
+export const productionData: ProductionLog[] = [
+    { id: 'PROD001', date: '2023-10-26', productName: 'Croissant', quantityProduced: 100, quantityFailed: 5, quantityForStaff: 10, quantityForSale: 85 },
+    { id: 'PROD002', date: '2023-10-26', productName: 'Baguette', quantityProduced: 150, quantityFailed: 2, quantityForStaff: 5, quantityForSale: 143 },
+    { id: 'PROD003', date: '2023-10-26', productName: 'Pain au chocolat', quantityProduced: 80, quantityFailed: 8, quantityForStaff: 8, quantityForSale: 64 },
+    { id: 'PROD004', date: '2023-10-25', productName: 'Croissant', quantityProduced: 95, quantityFailed: 7, quantityForStaff: 10, quantityForSale: 78 },
+    { id: 'PROD005', date: '2023-10-25', productName: 'Baguette', quantityProduced: 140, quantityFailed: 1, quantityForStaff: 5, quantityForSale: 134 },
+    { id: 'PROD006', date: '2023-10-25', productName: 'Pain au chocolat', quantityProduced: 85, quantityFailed: 4, quantityForStaff: 8, quantityForSale: 73 },
+];

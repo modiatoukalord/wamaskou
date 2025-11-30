@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { inventoryData, inventoryLogsData } from "@/lib/data";
-import { PlusCircle, ArrowLeft, Edit, Check, ChevronDown, History } from "lucide-react";
+import { PlusCircle, ArrowLeft, Edit, Check, ChevronDown, History, ArrowUp, ArrowDown } from "lucide-react";
 import type { InventoryItem } from "@/lib/types";
 import Link from "next/link";
 import React, { useState } from "react";
@@ -24,6 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import { cn } from "@/lib/utils";
 
 function InventoryTable({ items, isInventoryMode, onQuantityChange }: { items: InventoryItem[], isInventoryMode: boolean, onQuantityChange: (itemId: string, newQuantity: number) => void }) {
     const stockLevelText = {
@@ -33,13 +34,25 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange }: { items: I
     };
 
     const getItemHistory = (itemId: string) => {
-        return inventoryLogsData
+        const sortedLogs = inventoryLogsData
             .map(log => ({
                 date: log.date,
                 itemLog: log.items.find(item => item.itemId === itemId)
             }))
             .filter(entry => entry.itemLog)
             .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+        return sortedLogs.map((log, index) => {
+            const previousLog = sortedLogs[index + 1];
+            const previousQuantity = previousLog ? previousLog.itemLog!.quantity : null;
+            const currentQuantity = log.itemLog!.quantity;
+            const difference = previousQuantity !== null ? currentQuantity - previousQuantity : null;
+            return {
+                ...log,
+                previousQuantity,
+                difference,
+            };
+        });
     };
 
     return (
@@ -97,14 +110,27 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange }: { items: I
                                                 <TableHeader>
                                                     <TableRow>
                                                         <TableHead className="pl-4">Date</TableHead>
-                                                        <TableHead className="text-right pr-4">Quantité Enregistrée</TableHead>
+                                                        <TableHead className="text-right">Qté Précédente</TableHead>
+                                                        <TableHead className="text-right">Qté Enregistrée</TableHead>
+                                                        <TableHead className="text-right pr-4">Écart</TableHead>
                                                     </TableRow>
                                                 </TableHeader>
                                                 <TableBody>
                                                     {getItemHistory(item.id).map((log, index) => (
                                                         <TableRow key={index}>
                                                             <TableCell className="pl-4">{format(new Date(log.date), 'dd MMMM yyyy', { locale: fr })}</TableCell>
-                                                            <TableCell className="text-right pr-4">{log.itemLog!.quantity} {log.itemLog!.unit}</TableCell>
+                                                            <TableCell className="text-right text-muted-foreground">{log.previousQuantity !== null ? `${log.previousQuantity} ${log.itemLog!.unit}`: 'N/A'}</TableCell>
+                                                            <TableCell className="text-right font-medium">{log.itemLog!.quantity} {log.itemLog!.unit}</TableCell>
+                                                            <TableCell className={cn("text-right pr-4 flex items-center justify-end gap-1", 
+                                                                log.difference && log.difference > 0 ? 'text-green-600' : 'text-destructive'
+                                                            )}>
+                                                                {log.difference !== null ? (
+                                                                    <>
+                                                                        {log.difference > 0 ? <ArrowUp className="h-3 w-3"/> : <ArrowDown className="h-3 w-3"/>}
+                                                                        {log.difference}
+                                                                    </>
+                                                                ) : 'N/A'}
+                                                            </TableCell>
                                                         </TableRow>
                                                     ))}
                                                 </TableBody>

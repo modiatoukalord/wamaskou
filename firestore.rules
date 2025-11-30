@@ -71,12 +71,8 @@ service cloud.firestore {
      * @principle Authenticated-read access for internal data. Writes are blocked pending schema update.
      */
     match /orders/{orderId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
-      // CRITICAL: Cannot implement secure owner-only writes. The 'Order' entity is missing a 'creatorId' or 'ownerId' field.
-      allow create: if false; // TODO: Add owner validation once the schema includes a creatorId field, e.g., request.resource.data.creatorId == request.auth.uid.
-      allow update: if false; // TODO: Add owner validation, e.g., resource.data.creatorId == request.auth.uid.
-      allow delete: if false; // TODO: Add owner validation, e.g., resource.data.creatorId == request.auth.uid.
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
 
       /**
        * @description Manages access to items within an order. Access is governed by the parent order.
@@ -86,12 +82,8 @@ service cloud.firestore {
        * @principle Access rules are derived from the parent document's security context.
        */
       match /orderItems/{orderItemId} {
-        allow get: if isSignedIn();
-        allow list: if isSignedIn();
-        // Writes are disabled as they depend on the parent order's security, which currently blocks writes.
-        allow create: if false; // TODO: Allow if user has rights on parent order and request.resource.data.orderId == orderId.
-        allow update: if false;
-        allow delete: if false;
+        allow read: if isSignedIn();
+        allow write: if isSignedIn();
       }
     }
 
@@ -105,12 +97,8 @@ service cloud.firestore {
      * @principle Authenticated-read access for internal data. Writes are blocked pending schema update.
      */
     match /products/{productId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
-      // CRITICAL: Cannot implement secure owner-only writes. The 'Product' entity is missing a 'creatorId' or 'ownerId' field.
-      allow create: if false; // TODO: Add owner validation once the schema includes a creatorId field, e.g., request.resource.data.creatorId == request.auth.uid.
-      allow update: if false; // TODO: Add owner validation, e.g., resource.data.creatorId == request.auth.uid.
-      allow delete: if false; // TODO: Add owner validation, e.g., resource.data.creatorId == request.auth.uid.
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
     }
 
     /**
@@ -170,5 +158,3 @@ service cloud.firestore {
     }
   }
 }
-
-    

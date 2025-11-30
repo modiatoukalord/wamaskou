@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, PlusCircle, ChevronDown, X, Building } from "lucide-react";
+import { ArrowLeft, PlusCircle, ChevronDown, X, Building, Calendar as CalendarIcon } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -25,6 +25,9 @@ import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } 
 import { collection } from "firebase/firestore";
 import type { Product, PointOfSale, ProductionLog, DistributionLog } from "@/lib/types";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
 
 
 export default function DistributionPage() {
@@ -54,6 +57,7 @@ export default function DistributionPage() {
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
     const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
     const [dialogDate, setDialogDate] = useState(new Date().toISOString().substring(0, 10));
+    const [filterDate, setFilterDate] = useState<Date | undefined>();
 
     const productsMap = useMemo(() => {
         if (!productsData) return new Map<string, Product>();
@@ -78,9 +82,12 @@ export default function DistributionPage() {
         if (!distributionData) return [];
         return distributionData.filter(log => {
             const logDate = new Date(log.date);
+            if(filterDate) {
+                return logDate.toDateString() === filterDate.toDateString();
+            }
             return logDate.getMonth() === selectedMonth && logDate.getFullYear() === selectedYear;
         });
-    }, [distributionData, selectedMonth, selectedYear]);
+    }, [distributionData, selectedMonth, selectedYear, filterDate]);
 
     const handleAddItem = () => {
         setItems([...items, { productName: '', quantity: '' }]);
@@ -216,8 +223,8 @@ export default function DistributionPage() {
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Gestion de la Distribution</h1>
                 </div>
                  <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                     <Select value={String(selectedMonth)} onValueChange={(value) => setSelectedMonth(Number(value))}>
-                        <SelectTrigger className="w-full sm:w-[180px]">
+                     <Select value={String(selectedMonth)} onValueChange={(value) => setSelectedMonth(Number(value))} disabled={!!filterDate}>
+                        <SelectTrigger className="w-full sm:w-[150px]">
                             <SelectValue placeholder="Mois" />
                         </SelectTrigger>
                         <SelectContent>
@@ -226,8 +233,8 @@ export default function DistributionPage() {
                             ))}
                         </SelectContent>
                     </Select>
-                     <Select value={String(selectedYear)} onValueChange={(value) => setSelectedYear(Number(value))}>
-                        <SelectTrigger className="w-full sm:w-[120px]">
+                     <Select value={String(selectedYear)} onValueChange={(value) => setSelectedYear(Number(value))} disabled={!!filterDate}>
+                        <SelectTrigger className="w-full sm:w-[100px]">
                             <SelectValue placeholder="Année" />
                         </SelectTrigger>
                         <SelectContent>
@@ -236,6 +243,37 @@ export default function DistributionPage() {
                             ))}
                         </SelectContent>
                     </Select>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                        <Button
+                            variant={"outline"}
+                            className={cn(
+                            "w-full justify-start text-left font-normal md:w-[240px]",
+                            !filterDate && "text-muted-foreground"
+                            )}
+                        >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {filterDate ? format(filterDate, "PPP", { locale: fr }) : <span>Choisir une date</span>}
+                        </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                        <Calendar
+                            mode="single"
+                            selected={filterDate}
+                            onSelect={setFilterDate}
+                            initialFocus
+                            locale={fr}
+                        />
+                        </PopoverContent>
+                    </Popover>
+                     {filterDate && (
+                        <Button variant="ghost" size="icon" onClick={() => setFilterDate(undefined)}>
+                            <X className="h-4 w-4" />
+                        </Button>
+                    )}
+                    </div>
+                    </div>
+            <div className="flex justify-end">
                     <Dialog open={isDialogOpen} onOpenChange={(open) => {
                         setIsDialogOpen(open);
                         if (!open) {
@@ -340,7 +378,6 @@ export default function DistributionPage() {
                         </DialogContent>
                     </Dialog>
                 </div>
-            </div>
             
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                  {Object.entries(totalsByPOS).map(([posName, total]) => (
@@ -404,7 +441,11 @@ export default function DistributionPage() {
                 ))) : (
                      <Card>
                         <CardContent className="pt-6">
-                            <p className="text-center text-muted-foreground">Aucune distribution trouvée pour {months.find(m => m.value === selectedMonth)?.label} {selectedYear}.</p>
+                            <p className="text-center text-muted-foreground">Aucune distribution trouvée pour {
+                                filterDate 
+                                ? format(filterDate, "PPP", { locale: fr })
+                                : `${months.find(m => m.value === selectedMonth)?.label} ${selectedYear}`
+                            }.</p>
                         </CardContent>
                     </Card>
                 )}

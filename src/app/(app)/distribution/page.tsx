@@ -26,6 +26,21 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 export default function DistributionPage() {
 
     const [items, setItems] = useState([{ productName: '', quantity: '' }]);
+    const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
+    const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+
+    const years = Array.from(new Set(distributionData.map(log => new Date(log.date).getFullYear()))).sort((a, b) => b - a);
+    const months = [
+        { value: 0, label: "Janvier" }, { value: 1, label: "Février" }, { value: 2, label: "Mars" },
+        { value: 3, label: "Avril" }, { value: 4, label: "Mai" }, { value: 5, label: "Juin" },
+        { value: 6, label: "Juillet" }, { value: 7, label: "Août" }, { value: 8, label: "Septembre" },
+        { value: 9, label: "Octobre" }, { value: 10, label: "Novembre" }, { value: 11, label: "Décembre" },
+    ];
+
+    const filteredData = distributionData.filter(log => {
+        const logDate = new Date(log.date);
+        return logDate.getMonth() === selectedMonth && logDate.getFullYear() === selectedYear;
+    });
 
     const handleAddItem = () => {
         setItems([...items, { productName: '', quantity: '' }]);
@@ -43,7 +58,7 @@ export default function DistributionPage() {
         setItems(newItems);
     };
 
-    const groupedByDate = distributionData.reduce((acc, log) => {
+    const groupedByDate = filteredData.reduce((acc, log) => {
         const date = log.date;
         if (!acc[date]) {
             acc[date] = [];
@@ -52,7 +67,7 @@ export default function DistributionPage() {
         return acc;
     }, {} as Record<string, typeof distributionData>);
     
-    const totalsByPOS = distributionData.reduce((acc, log) => {
+    const totalsByPOS = filteredData.reduce((acc, log) => {
         if (!acc[log.pointOfSaleName]) {
             acc[log.pointOfSaleName] = 0;
         }
@@ -63,7 +78,7 @@ export default function DistributionPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                     <Button asChild variant="outline" size="icon">
                         <Link href="/">
@@ -73,82 +88,104 @@ export default function DistributionPage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Gestion de la Distribution</h1>
                 </div>
-                 <Dialog onOpenChange={(open) => !open && setItems([{ productName: '', quantity: '' }])}>
-                    <DialogTrigger asChild>
-                        <Button>
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            Nouvelle Distribution
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-xl">
-                        <DialogHeader>
-                            <DialogTitle className="font-headline">Créer un nouveau bon de distribution</DialogTitle>
-                            <DialogDescription>
-                                Remplissez les détails pour enregistrer une nouvelle distribution de produits.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="date" className="text-right">Date</Label>
-                                <Input id="date" type="date" defaultValue={new Date().toISOString().substring(0, 10)} className="col-span-3" />
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="pos" className="text-right">Point de Vente</Label>
-                                 <Select>
-                                    <SelectTrigger className="col-span-3">
-                                        <SelectValue placeholder="Sélectionnez un point de vente" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {pointsOfSaleData.map(pos => (
-                                            <SelectItem key={pos.id} value={pos.id}>{pos.name}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-
-                            <div className="my-4 border-t"></div>
-                            
-                            <h3 className="font-medium text-lg mb-2">Produits à Distribuer</h3>
-                            {items.map((item, index) => (
-                                <div key={index} className="grid grid-cols-12 items-center gap-2 border p-3 rounded-lg relative">
-                                     <div className="col-span-7">
-                                        <Label htmlFor={`itemName-${index}`} className="text-xs">Produit</Label>
-                                        <Input 
-                                            id={`itemName-${index}`} 
-                                            placeholder="ex: Croissant"
-                                            value={item.productName}
-                                            onChange={(e) => handleItemChange(index, 'productName', e.target.value)}
-                                        />
-                                    </div>
-                                    <div className="col-span-4">
-                                        <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
-                                        <Input 
-                                            id={`quantity-${index}`} 
-                                            type="number" 
-                                            placeholder="0" 
-                                            value={item.quantity}
-                                            onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
-                                        />
-                                    </div>
-                                    <div className="col-span-1 flex items-end">
-                                        {items.length > 1 && (
-                                            <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8">
-                                                <X className="h-4 w-4" />
-                                            </Button>
-                                        )}
-                                    </div>
-                                </div>
+                 <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                     <Select value={String(selectedMonth)} onValueChange={(value) => setSelectedMonth(Number(value))}>
+                        <SelectTrigger className="w-full sm:w-[180px]">
+                            <SelectValue placeholder="Mois" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {months.map(month => (
+                                <SelectItem key={month.value} value={String(month.value)}>{month.label}</SelectItem>
                             ))}
-                             <Button variant="outline" onClick={handleAddItem}>
+                        </SelectContent>
+                    </Select>
+                     <Select value={String(selectedYear)} onValueChange={(value) => setSelectedYear(Number(value))}>
+                        <SelectTrigger className="w-full sm:w-[120px]">
+                            <SelectValue placeholder="Année" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {years.map(year => (
+                                <SelectItem key={year} value={String(year)}>{year}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <Dialog onOpenChange={(open) => !open && setItems([{ productName: '', quantity: '' }])}>
+                        <DialogTrigger asChild>
+                            <Button className="w-full sm:w-auto">
                                 <PlusCircle className="mr-2 h-4 w-4" />
-                                Ajouter un produit
+                                Nouvelle Distribution
                             </Button>
-                        </div>
-                        <DialogFooter>
-                            <Button type="submit">Enregistrer la distribution</Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-xl">
+                            <DialogHeader>
+                                <DialogTitle className="font-headline">Créer un nouveau bon de distribution</DialogTitle>
+                                <DialogDescription>
+                                    Remplissez les détails pour enregistrer une nouvelle distribution de produits.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="date" className="text-right">Date</Label>
+                                    <Input id="date" type="date" defaultValue={new Date().toISOString().substring(0, 10)} className="col-span-3" />
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="pos" className="text-right">Point de Vente</Label>
+                                     <Select>
+                                        <SelectTrigger className="col-span-3">
+                                            <SelectValue placeholder="Sélectionnez un point de vente" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {pointsOfSaleData.map(pos => (
+                                                <SelectItem key={pos.id} value={pos.id}>{pos.name}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+
+                                <div className="my-4 border-t"></div>
+                                
+                                <h3 className="font-medium text-lg mb-2">Produits à Distribuer</h3>
+                                {items.map((item, index) => (
+                                    <div key={index} className="grid grid-cols-12 items-center gap-2 border p-3 rounded-lg relative">
+                                         <div className="col-span-7">
+                                            <Label htmlFor={`itemName-${index}`} className="text-xs">Produit</Label>
+                                            <Input 
+                                                id={`itemName-${index}`} 
+                                                placeholder="ex: Croissant"
+                                                value={item.productName}
+                                                onChange={(e) => handleItemChange(index, 'productName', e.target.value)}
+                                            />
+                                        </div>
+                                        <div className="col-span-4">
+                                            <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
+                                            <Input 
+                                                id={`quantity-${index}`} 
+                                                type="number" 
+                                                placeholder="0" 
+                                                value={item.quantity}
+                                                onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
+                                            />
+                                        </div>
+                                        <div className="col-span-1 flex items-end">
+                                            {items.length > 1 && (
+                                                <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8">
+                                                    <X className="h-4 w-4" />
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                                 <Button variant="outline" onClick={handleAddItem}>
+                                    <PlusCircle className="mr-2 h-4 w-4" />
+                                    Ajouter un produit
+                                </Button>
+                            </div>
+                            <DialogFooter>
+                                <Button type="submit">Enregistrer la distribution</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+                </div>
             </div>
             
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -160,7 +197,7 @@ export default function DistributionPage() {
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold">{total}</div>
-                            <p className="text-xs text-muted-foreground">Unités totales reçues (historique)</p>
+                            <p className="text-xs text-muted-foreground">Unités reçues ce mois</p>
                         </CardContent>
                     </Card>
                 ))}
@@ -176,7 +213,7 @@ export default function DistributionPage() {
                         </CardHeader>
                         <CardContent className="space-y-2">
                              {logs.map((log) => (
-                                <Collapsible key={log.id} className="border-t first:border-t-0" defaultOpen>
+                                <Collapsible key={log.id} className="border-t first:border-t-0">
                                     <CollapsibleTrigger asChild>
                                         <div className="flex w-full justify-between items-center cursor-pointer hover:bg-muted/50 rounded-md p-2">
                                             <p className="font-semibold text-primary">{log.pointOfSaleName}</p>

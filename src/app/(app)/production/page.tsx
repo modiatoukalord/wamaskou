@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { productionData } from "@/lib/data";
 import { ArrowLeft, PlusCircle, ChevronDown, Package, PackageCheck, XCircle, Users } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -20,11 +19,12 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from "@/firebase";
-import { collection } from "firebase/firestore";
-import type { Product } from "@/lib/types";
+import { collection, addDoc } from "firebase/firestore";
+import type { Product, ProductionLog } from "@/lib/types";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 
 export default function ProductionPage() {
@@ -39,11 +39,28 @@ export default function ProductionPage() {
     const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
     const { data: productsData, isLoading: isLoadingProducts } = useCollection<Product>(productsQuery);
 
+    const productionLogsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'productionLogs') : null, [firestore]);
+    const { data: productionData, isLoading: isLoadingProduction } = useCollection<ProductionLog>(productionLogsQuery);
+
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
     const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
-    const [selectedProduct, setSelectedProduct] = useState<string>('');
+    
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const initialFormState = {
+        date: new Date().toISOString().substring(0, 10),
+        productName: '',
+        quantityProduced: '',
+        quantityFailed: '',
+        quantityForStaff: ''
+    };
+    const [newLog, setNewLog] = useState(initialFormState);
 
-    const years = Array.from(new Set(productionData.map(log => new Date(log.date).getFullYear()))).sort((a, b) => b - a);
+
+    const years = useMemo(() => {
+        if (!productionData) return [new Date().getFullYear()];
+        return Array.from(new Set(productionData.map(log => new Date(log.date).getFullYear()))).sort((a, b) => b - a);
+    }, [productionData]);
+
     const months = [
         { value: 0, label: "Janvier" }, { value: 1, label: "Février" }, { value: 2, label: "Mars" },
         { value: 3, label: "Avril" }, { value: 4, label: "Mai" }, { value: 5, label: "Juin" },
@@ -51,25 +68,71 @@ export default function ProductionPage() {
         { value: 9, label: "Octobre" }, { value: 10, label: "Novembre" }, { value: 11, label: "Décembre" },
     ];
 
-    const filteredData = productionData.filter(log => {
-        const logDate = new Date(log.date);
-        return logDate.getMonth() === selectedMonth && logDate.getFullYear() === selectedYear;
-    });
+    const filteredData = useMemo(() => {
+        if (!productionData) return [];
+        return productionData.filter(log => {
+            const logDate = new Date(log.date);
+            return logDate.getMonth() === selectedMonth && logDate.getFullYear() === selectedYear;
+        });
+    }, [productionData, selectedMonth, selectedYear]);
 
     // Group by date
-    const groupedByDate = filteredData.reduce((acc, log) => {
-        const date = log.date;
-        if (!acc[date]) {
-            acc[date] = [];
-        }
-        acc[date].push(log);
-        return acc;
-    }, {} as Record<string, typeof productionData>);
+    const groupedByDate = useMemo(() => {
+        return filteredData.reduce((acc, log) => {
+            const date = new Date(log.date).toISOString().split('T')[0];
+            if (!acc[date]) {
+                acc[date] = [];
+            }
+            acc[date].push(log);
+            return acc;
+        }, {} as Record<string, ProductionLog[]>);
+    }, [filteredData]);
     
-    const totalProduced = filteredData.reduce((sum, log) => sum + log.quantityProduced, 0);
-    const totalForSale = filteredData.reduce((sum, log) => sum + log.quantityForSale, 0);
-    const totalFailed = filteredData.reduce((sum, log) => sum + log.quantityFailed, 0);
-    const totalForStaff = filteredData.reduce((sum, log) => sum + log.quantityForStaff, 0);
+    const totals = useMemo(() => {
+        return filteredData.reduce((acc, log) => {
+            acc.totalProduced += log.quantityProduced;
+            acc.totalForSale += log.quantityForSale;
+            acc.totalFailed += log.quantityFailed;
+            acc.totalForStaff += log.quantityForStaff;
+            return acc;
+        }, { totalProduced: 0, totalForSale: 0, totalFailed: 0, totalForStaff: 0 });
+    }, [filteredData]);
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { id, value } = e.target;
+        setNewLog(prev => ({...prev, [id]: value}));
+    }
+
+    const handleSelectChange = (value: string) => {
+        setNewLog(prev => ({ ...prev, productName: value }));
+    };
+
+    const handleAddReport = () => {
+        if (!firestore || !user) return;
+        
+        const produced = parseInt(newLog.quantityProduced) || 0;
+        const failed = parseInt(newLog.quantityFailed) || 0;
+        const staff = parseInt(newLog.quantityForStaff) || 0;
+
+        if (!newLog.productName || produced <= 0) {
+            alert("Veuillez sélectionner un produit et entrer une quantité produite valide.");
+            return;
+        }
+
+        const reportToAdd: Omit<ProductionLog, 'id'> = {
+            date: newLog.date,
+            productName: newLog.productName,
+            quantityProduced: produced,
+            quantityFailed: failed,
+            quantityForStaff: staff,
+            quantityForSale: produced - failed - staff,
+        };
+
+        addDocumentNonBlocking(collection(firestore, 'productionLogs'), reportToAdd);
+
+        setNewLog(initialFormState);
+        setIsDialogOpen(false);
+    }
 
 
     return (
@@ -105,7 +168,7 @@ export default function ProductionPage() {
                             ))}
                         </SelectContent>
                     </Select>
-                    <Dialog>
+                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
                             <Button className="w-full sm:w-auto" disabled={!user}>
                                 <PlusCircle className="mr-2 h-4 w-4" />
@@ -122,11 +185,11 @@ export default function ProductionPage() {
                             <div className="grid gap-4 py-4">
                                  <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="date" className="text-right">Date</Label>
-                                    <Input id="date" type="date" defaultValue={new Date().toISOString().substring(0, 10)} className="col-span-3" />
+                                    <Input id="date" type="date" value={newLog.date} onChange={handleInputChange} className="col-span-3" />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="productName" className="text-right">Produit</Label>
-                                    <Select value={selectedProduct} onValueChange={setSelectedProduct}>
+                                    <Select value={newLog.productName} onValueChange={handleSelectChange}>
                                         <SelectTrigger className="col-span-3">
                                             <SelectValue placeholder="Sélectionnez un produit" />
                                         </SelectTrigger>
@@ -143,19 +206,19 @@ export default function ProductionPage() {
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="quantityProduced" className="text-right">Total Produit</Label>
-                                    <Input id="quantityProduced" type="number" placeholder="0" className="col-span-3" />
+                                    <Input id="quantityProduced" type="number" placeholder="0" value={newLog.quantityProduced} onChange={handleInputChange} className="col-span-3" />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="quantityFailed" className="text-right">Ratés</Label>
-                                    <Input id="quantityFailed" type="number" placeholder="0" className="col-span-3" />
+                                    <Input id="quantityFailed" type="number" placeholder="0" value={newLog.quantityFailed} onChange={handleInputChange} className="col-span-3" />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="quantityForStaff" className="text-right">Pour le Personnel</Label>
-                                    <Input id="quantityForStaff" type="number" placeholder="0" className="col-span-3" />
+                                    <Input id="quantityForStaff" type="number" placeholder="0" value={newLog.quantityForStaff} onChange={handleInputChange} className="col-span-3" />
                                 </div>
                             </div>
                             <DialogFooter>
-                                <Button type="submit">Enregistrer le rapport</Button>
+                                <Button type="submit" onClick={handleAddReport}>Enregistrer le rapport</Button>
                             </DialogFooter>
                         </DialogContent>
                     </Dialog>
@@ -169,7 +232,7 @@ export default function ProductionPage() {
                         <Package className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{totalProduced}</div>
+                        <div className="text-2xl font-bold">{totals.totalProduced}</div>
                         <p className="text-xs text-muted-foreground">Unités produites ce mois</p>
                     </CardContent>
                 </Card>
@@ -179,7 +242,7 @@ export default function ProductionPage() {
                         <PackageCheck className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{totalForSale}</div>
+                        <div className="text-2xl font-bold">{totals.totalForSale}</div>
                         <p className="text-xs text-muted-foreground">Unités prêtes à la vente</p>
                     </CardContent>
                 </Card>
@@ -189,7 +252,7 @@ export default function ProductionPage() {
                         <XCircle className="h-4 w-4 text-muted-foreground text-destructive" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold text-destructive">{totalFailed}</div>
+                        <div className="text-2xl font-bold text-destructive">{totals.totalFailed}</div>
                         <p className="text-xs text-muted-foreground">Unités non conformes</p>
                     </CardContent>
                 </Card>
@@ -199,14 +262,16 @@ export default function ProductionPage() {
                         <Users className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{totalForStaff}</div>
+                        <div className="text-2xl font-bold">{totals.totalForStaff}</div>
                         <p className="text-xs text-muted-foreground">Unités distribuées au personnel</p>
                     </CardContent>
                 </Card>
             </div>
 
             <div className="space-y-4">
-                {Object.keys(groupedByDate).length > 0 ? (
+                {isLoadingProduction ? (
+                    <Card><CardContent className="pt-6 text-center text-muted-foreground">Chargement des rapports...</CardContent></Card>
+                ) : Object.keys(groupedByDate).length > 0 ? (
                     Object.entries(groupedByDate).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime()).map(([date, logs]) => (
                         <Collapsible key={date} asChild defaultOpen>
                              <Card>
@@ -261,8 +326,5 @@ export default function ProductionPage() {
             </div>
         </div>
     );
-
-    
 }
-
     

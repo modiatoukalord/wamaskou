@@ -4,10 +4,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { salesData, pointsOfSaleData } from "@/lib/data";
 import { DollarSign, PlusCircle, ArrowLeft, ChevronDown, X, Calendar as CalendarIcon } from "lucide-react";
 import Link from "next/link";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
     Dialog,
     DialogContent,
@@ -24,18 +23,48 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { Sale } from "@/lib/types";
+import type { Sale, PointOfSale } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
+import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from "@/firebase";
+import { collection, query, where } from "firebase/firestore";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 
 export default function SalesPage() {
-    
+    const { firestore, user, auth, isUserLoading } = useFirebase();
+
+    useEffect(() => {
+        if (!isUserLoading && !user) {
+            initiateAnonymousSignIn(auth);
+        }
+    }, [isUserLoading, user, auth]);
+
+    const salesQuery = useMemoFirebase(() => {
+        if (!firestore || !user?.uid) return null;
+        return query(collection(firestore, 'orders'));
+    }, [firestore, user?.uid]);
+    const { data: salesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
+
+    const posQuery = useMemoFirebase(() => firestore ? collection(firestore, 'pointsOfSale') : null, [firestore]);
+    const { data: pointsOfSaleData, isLoading: isLoadingPos } = useCollection<PointOfSale>(posQuery);
+
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
     const [filterDate, setFilterDate] = useState<Date | undefined>();
+    
+    const initialSaleState = { 
+        type: 'wholesale' as Sale['type'], 
+        pointOfSaleId: '', 
+        customerName: '', 
+        status: 'Pending' as Sale['status'],
+    };
+    const [newSale, setNewSale] = useState(initialSaleState);
+    const [items, setItems] = useState([{ name: '', quantity: 1, unitPrice: '' }]);
 
     const filteredSales = useMemo(() => {
+        if (!salesData) return [];
         return salesData.filter(sale => {
             const saleDate = new Date(sale.date);
             const matchesDate = !filterDate || saleDate.toDateString() === filterDate.toDateString();
@@ -45,20 +74,19 @@ export default function SalesPage() {
 
             return matchesDate && matchesSearch;
         });
-    }, [searchTerm, filterDate]);
+    }, [searchTerm, filterDate, salesData]);
 
     const wholesaleOrders = filteredSales.filter(sale => sale.type === 'wholesale');
     const posSales = filteredSales.filter(sale => sale.type === 'pos');
 
     const todayRevenue = salesData
-        .filter(sale => new Date(sale.date).toDateString() === new Date().toDateString() && sale.status === 'Paid')
-        .reduce((sum, sale) => sum + sale.total, 0);
+        ?.filter(sale => new Date(sale.date).toDateString() === new Date().toDateString() && sale.status === 'Paid')
+        .reduce((sum, sale) => sum + sale.total, 0) || 0;
 
     const monthRevenue = salesData
-        .filter(sale => new Date(sale.date).getMonth() === new Date().getMonth() && sale.status === 'Paid')
-        .reduce((sum, sale) => sum + sale.total, 0);
+        ?.filter(sale => new Date(sale.date).getMonth() === new Date().getMonth() && sale.status === 'Paid')
+        .reduce((sum, sale) => sum + sale.total, 0) || 0;
 
-    const [items, setItems] = useState([{ name: '', quantity: 1, unitPrice: '' }]);
 
     const handleAddItem = () => {
         setItems([...items, { name: '', quantity: 1, unitPrice: '' }]);
@@ -75,8 +103,33 @@ export default function SalesPage() {
         const newItems = items.filter((_, i) => i !== index);
         setItems(newItems);
     };
+
+    const handleAddSale = () => {
+        if (!firestore || !user) return;
+
+        const total = items.reduce((sum, item) => sum + item.quantity * (parseFloat(item.unitPrice) || 0), 0);
+        const pointOfSale = pointsOfSaleData?.find(pos => pos.id === newSale.pointOfSaleId);
+
+        const saleToSave: Omit<Sale, 'id'> = {
+            ownerId: user.uid,
+            date: new Date().toISOString(),
+            total,
+            items: items.map(i => ({...i, unitPrice: parseFloat(i.unitPrice) || 0})),
+            type: newSale.type,
+            status: newSale.status,
+            customerName: newSale.type === 'wholesale' ? newSale.customerName : undefined,
+            pointOfSaleId: newSale.type === 'pos' ? newSale.pointOfSaleId : undefined,
+            pointOfSaleName: newSale.type === 'pos' ? pointOfSale?.name : undefined,
+        };
+
+        addDocumentNonBlocking(collection(firestore, 'orders'), saleToSave);
+
+        setItems([{ name: '', quantity: 1, unitPrice: '' }]);
+        setNewSale(initialSaleState);
+        setIsDialogOpen(false);
+    }
     
-    const SalesTable = ({ sales }: { sales: Sale[] }) => (
+    const SalesTable = ({ sales, isLoading }: { sales: Sale[], isLoading: boolean }) => (
          <Table>
             <TableHeader>
                 <TableRow>
@@ -89,11 +142,13 @@ export default function SalesPage() {
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {sales.map((sale) => (
+                {isLoading && <TableRow><TableCell colSpan={6} className="text-center">Chargement...</TableCell></TableRow>}
+                {!isLoading && sales.length === 0 && <TableRow><TableCell colSpan={6} className="text-center">Aucune vente trouvée.</TableCell></TableRow>}
+                {!isLoading && sales.map((sale) => (
                     <Collapsible key={sale.id} asChild>
                          <React.Fragment>
                             <TableRow>
-                                <TableCell className="font-medium">{sale.id}</TableCell>
+                                <TableCell className="font-medium">{sale.id.substring(0,6)}...</TableCell>
                                 <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
                                 <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
                                 <TableCell className="text-center">
@@ -160,9 +215,15 @@ export default function SalesPage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Ventes & Commandes</h1>
                 </div>
-                 <Dialog onOpenChange={(open) => !open && setItems([{ name: '', quantity: 1, unitPrice: '' }])}>
+                 <Dialog open={isDialogOpen} onOpenChange={(open) => {
+                     setIsDialogOpen(open);
+                     if (!open) {
+                        setItems([{ name: '', quantity: 1, unitPrice: '' }]);
+                        setNewSale(initialSaleState);
+                     }
+                 }}>
                     <DialogTrigger asChild>
-                        <Button>
+                        <Button disabled={!user}>
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Ajouter une vente
                         </Button>
@@ -177,7 +238,7 @@ export default function SalesPage() {
                         <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
                              <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="saleType" className="text-right">Type de Vente</Label>
-                                <Select>
+                                <Select value={newSale.type} onValueChange={(value: Sale['type']) => setNewSale(p => ({...p, type: value}))}>
                                     <SelectTrigger className="col-span-3">
                                         <SelectValue placeholder="Sélectionnez un type" />
                                     </SelectTrigger>
@@ -187,23 +248,27 @@ export default function SalesPage() {
                                     </SelectContent>
                                 </Select>
                             </div>
+                            {newSale.type === 'pos' && (
                              <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="pos" className="text-right">Point de Vente</Label>
-                                <Select>
+                                <Select value={newSale.pointOfSaleId} onValueChange={(value) => setNewSale(p => ({...p, pointOfSaleId: value}))}>
                                     <SelectTrigger className="col-span-3">
                                         <SelectValue placeholder="Sélectionnez un point de vente" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                       {pointsOfSaleData.map(pos => (
+                                       {(pointsOfSaleData || []).map(pos => (
                                           <SelectItem key={pos.id} value={pos.id}>{pos.name}</SelectItem>
                                        ))}
                                     </SelectContent>
                                 </Select>
                             </div>
+                            )}
+                            {newSale.type === 'wholesale' && (
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="customerName" className="text-right">Client</Label>
-                                <Input id="customerName" placeholder="Nom du client (si commande)" className="col-span-3" />
+                                <Input id="customerName" placeholder="Nom du client (si commande)" className="col-span-3" value={newSale.customerName} onChange={(e) => setNewSale(p => ({...p, customerName: e.target.value}))}/>
                             </div>
+                            )}
 
                             <div className="my-4 border-t"></div>
                             
@@ -254,7 +319,7 @@ export default function SalesPage() {
                             </Button>
                         </div>
                         <DialogFooter>
-                            <Button type="submit">Enregistrer la vente</Button>
+                            <Button type="button" onClick={handleAddSale}>Enregistrer la vente</Button>
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
@@ -328,10 +393,10 @@ export default function SalesPage() {
                     </CardHeader>
                     <CardContent>
                         <TabsContent value="wholesale">
-                            <SalesTable sales={wholesaleOrders} />
+                            <SalesTable sales={wholesaleOrders} isLoading={isLoadingSales} />
                         </TabsContent>
                         <TabsContent value="pos">
-                           <SalesTable sales={posSales} />
+                           <SalesTable sales={posSales} isLoading={isLoadingSales} />
                         </TabsContent>
                     </CardContent>
                 </Tabs>

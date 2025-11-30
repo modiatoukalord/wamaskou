@@ -1,5 +1,6 @@
 export type Sale = {
   id: string;
+  ownerId: string;
   customerName?: string; // Optional for PoS sales
   pointOfSaleId?: string;
   pointOfSaleName?: string;
@@ -99,4 +100,5 @@ export type DistributionLog = {
     }[];
 };
 
+    
     

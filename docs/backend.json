@@ -278,6 +278,79 @@
         "startTime",
         "endTime"
       ]
+    },
+    "PointOfSale": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "PointOfSale",
+      "type": "object",
+      "description": "Represents a point of sale location.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the point of sale."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the point of sale."
+        },
+        "location": {
+          "type": "string",
+          "description": "Physical location of the point of sale."
+        }
+      },
+      "required": ["id", "name", "location"]
+    },
+    "Sale": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Sale",
+      "type": "object",
+      "description": "Represents a sale or wholesale order.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "The UID of the user who created this sale record."
+        },
+        "date": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "total": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Paid", "Pending", "Cancelled"]
+        },
+        "type": {
+          "type": "string",
+          "enum": ["wholesale", "pos"]
+        },
+        "customerName": {
+          "type": "string"
+        },
+        "pointOfSaleId": {
+          "type": "string"
+        },
+        "pointOfSaleName": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "quantity": { "type": "number" },
+              "unitPrice": { "type": "number" }
+            },
+            "required": ["name", "quantity", "unitPrice"]
+          }
+        }
+      },
+      "required": ["id", "ownerId", "date", "total", "status", "type", "items"]
     }
   },
   "auth": {
@@ -291,15 +364,31 @@
       {
         "path": "/orders/{orderId}",
         "definition": {
-          "entityName": "Order",
+          "entityName": "Sale",
           "schema": {
-            "$ref": "#/backend/entities/Order"
+            "$ref": "#/backend/entities/Sale"
           },
-          "description": "Represents a customer order. Includes denormalized authorization data if needed (e.g., members map or ownerId).",
+          "description": "Represents a customer order or POS sale. Includes ownerId for security.",
           "params": [
             {
               "name": "orderId",
               "description": "Unique identifier for the order."
+            }
+          ]
+        }
+      },
+       {
+        "path": "/pointsOfSale/{pointOfSaleId}",
+        "definition": {
+          "entityName": "PointOfSale",
+          "schema": {
+            "$ref": "#/backend/entities/PointOfSale"
+          },
+          "description": "Represents a point of sale. Managed by authenticated users.",
+          "params": [
+            {
+              "name": "pointOfSaleId",
+              "description": "Unique identifier for the point of sale."
             }
           ]
         }

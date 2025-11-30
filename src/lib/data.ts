@@ -1,4 +1,4 @@
-import { Sale, InventoryItem, Expense, StaffMember, Shift, PayrollTransaction, ProductionLog } from '@/lib/types';
+import { Sale, InventoryItem, Expense, StaffMember, Shift, PayrollTransaction, ProductionLog, PointOfSale, DistributionLog } from '@/lib/types';
 
 export const salesData: Sale[] = [
   { id: 'ORD001', customerName: 'Alice Johnson', date: '2023-10-26', total: 45.5, status: 'Paid', items: [{ name: 'Sourdough Loaf', quantity: 2, unitPrice: 10.00 }, { name: 'Croissant', quantity: 5, unitPrice: 5.10 }] },
@@ -57,4 +57,54 @@ export const productionData: ProductionLog[] = [
     { id: 'PROD004', date: '2023-10-25', productName: 'Croissant', quantityProduced: 95, quantityFailed: 7, quantityForStaff: 10, quantityForSale: 78 },
     { id: 'PROD005', date: '2023-10-25', productName: 'Baguette', quantityProduced: 140, quantityFailed: 1, quantityForStaff: 5, quantityForSale: 134 },
     { id: 'PROD006', date: '2023-10-25', productName: 'Pain au chocolat', quantityProduced: 85, quantityFailed: 4, quantityForStaff: 8, quantityForSale: 73 },
+];
+
+export const pointsOfSaleData: PointOfSale[] = [
+    { id: 'POS001', name: 'Boutique Principale', location: '123 Rue de la Pâtisserie, Ville' },
+    { id: 'POS002', name: 'Marché Central', location: 'Stand 12, Marché Central, Ville' },
+    { id: 'POS003', name: 'Kiosque Plage', location: 'Promenade de la Mer, Ville' },
+];
+
+export const distributionData: DistributionLog[] = [
+    {
+        id: 'DIST001',
+        date: '2023-10-26',
+        pointOfSaleId: 'POS001',
+        pointOfSaleName: 'Boutique Principale',
+        items: [
+            { productName: 'Croissant', quantity: 50 },
+            { productName: 'Baguette', quantity: 80 },
+        ],
+    },
+    {
+        id: 'DIST002',
+        date: '2023-10-26',
+        pointOfSaleId: 'POS002',
+        pointOfSaleName: 'Marché Central',
+        items: [
+            { productName: 'Croissant', quantity: 35 },
+            { productName: 'Pain au chocolat', quantity: 64 },
+        ],
+    },
+    {
+        id: 'DIST003',
+        date: '2023-10-25',
+        pointOfSaleId: 'POS001',
+        pointOfSaleName: 'Boutique Principale',
+        items: [
+            { productName: 'Croissant', quantity: 40 },
+            { productName: 'Baguette', quantity: 70 },
+        ],
+    },
+     {
+        id: 'DIST004',
+        date: '2023-10-25',
+        pointOfSaleId: 'POS003',
+        pointOfSaleName: 'Kiosque Plage',
+        items: [
+            { productName: 'Croissant', quantity: 38 },
+            { productName: 'Baguette', quantity: 64 },
+            { productName: 'Pain au chocolat', quantity: 73 },
+        ],
+    },
 ];

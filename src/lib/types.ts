@@ -65,3 +65,20 @@ export type ProductionLog = {
     quantityForStaff: number;
     quantityForSale: number;
 }
+
+export type PointOfSale = {
+    id: string;
+    name: string;
+    location: string;
+};
+
+export type DistributionLog = {
+    id: string;
+    date: string;
+    pointOfSaleId: string;
+    pointOfSaleName: string;
+    items: {
+        productName: string;
+        quantity: number;
+    }[];
+};

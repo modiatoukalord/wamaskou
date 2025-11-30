@@ -1,0 +1,191 @@
+'use client';
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { distributionData, pointsOfSaleData } from "@/lib/data";
+import { ArrowLeft, PlusCircle, ChevronDown, X } from "lucide-react";
+import Link from "next/link";
+import { format } from "date-fns";
+import { fr } from "date-fns/locale";
+import React, { useState } from "react";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+
+export default function DistributionPage() {
+
+    const [items, setItems] = useState([{ productName: '', quantity: '' }]);
+
+    const handleAddItem = () => {
+        setItems([...items, { productName: '', quantity: '' }]);
+    };
+
+    const handleItemChange = (index: number, field: string, value: string) => {
+        const newItems = [...items];
+        // @ts-ignore
+        newItems[index][field] = value;
+        setItems(newItems);
+    };
+
+    const handleRemoveItem = (index: number) => {
+        const newItems = items.filter((_, i) => i !== index);
+        setItems(newItems);
+    };
+
+    const groupedByDate = distributionData.reduce((acc, log) => {
+        const date = log.date;
+        if (!acc[date]) {
+            acc[date] = [];
+        }
+        acc[date].push(log);
+        return acc;
+    }, {} as Record<string, typeof distributionData>);
+
+    return (
+        <div className="space-y-6">
+            <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                    <Button asChild variant="outline" size="icon">
+                        <Link href="/">
+                            <ArrowLeft className="h-4 w-4" />
+                            <span className="sr-only">Retour</span>
+                        </Link>
+                    </Button>
+                    <h1 className="text-3xl font-headline font-bold tracking-tight">Gestion de la Distribution</h1>
+                </div>
+                 <Dialog onOpenChange={(open) => !open && setItems([{ productName: '', quantity: '' }])}>
+                    <DialogTrigger asChild>
+                        <Button>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Nouvelle Distribution
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-xl">
+                        <DialogHeader>
+                            <DialogTitle className="font-headline">Créer un nouveau bon de distribution</DialogTitle>
+                            <DialogDescription>
+                                Remplissez les détails pour enregistrer une nouvelle distribution de produits.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="date" className="text-right">Date</Label>
+                                <Input id="date" type="date" defaultValue={new Date().toISOString().substring(0, 10)} className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="pos" className="text-right">Point de Vente</Label>
+                                 <Select>
+                                    <SelectTrigger className="col-span-3">
+                                        <SelectValue placeholder="Sélectionnez un point de vente" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {pointsOfSaleData.map(pos => (
+                                            <SelectItem key={pos.id} value={pos.id}>{pos.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+
+                            <div className="my-4 border-t"></div>
+                            
+                            <h3 className="font-medium text-lg mb-2">Produits à Distribuer</h3>
+                            {items.map((item, index) => (
+                                <div key={index} className="grid grid-cols-12 items-center gap-2 border p-3 rounded-lg relative">
+                                     <div className="col-span-7">
+                                        <Label htmlFor={`itemName-${index}`} className="text-xs">Produit</Label>
+                                        <Input 
+                                            id={`itemName-${index}`} 
+                                            placeholder="ex: Croissant"
+                                            value={item.productName}
+                                            onChange={(e) => handleItemChange(index, 'productName', e.target.value)}
+                                        />
+                                    </div>
+                                    <div className="col-span-4">
+                                        <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
+                                        <Input 
+                                            id={`quantity-${index}`} 
+                                            type="number" 
+                                            placeholder="0" 
+                                            value={item.quantity}
+                                            onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
+                                        />
+                                    </div>
+                                    <div className="col-span-1 flex items-end">
+                                        {items.length > 1 && (
+                                            <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8">
+                                                <X className="h-4 w-4" />
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+                            ))}
+                             <Button variant="outline" onClick={handleAddItem}>
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Ajouter un produit
+                            </Button>
+                        </div>
+                        <DialogFooter>
+                            <Button type="submit">Enregistrer la distribution</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </div>
+
+
+            <div className="space-y-4">
+                {Object.entries(groupedByDate).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime()).map(([date, logs]) => (
+                    <Card key={date}>
+                        <CardHeader>
+                            <CardTitle className="font-headline text-lg">{format(new Date(date), 'EEEE, dd MMMM yyyy', { locale: fr })}</CardTitle>
+                            <CardDescription>Bons de distribution pour cette journée.</CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                             {logs.map((log) => (
+                                <Collapsible key={log.id} className="border-t py-4" defaultOpen>
+                                    <CollapsibleTrigger asChild>
+                                        <div className="flex w-full justify-between items-center cursor-pointer">
+                                            <p className="font-semibold text-primary">{log.pointOfSaleName}</p>
+                                            <Button variant="ghost" size="sm">
+                                                Voir les détails
+                                                <ChevronDown className="h-4 w-4 ml-2" />
+                                            </Button>
+                                        </div>
+                                    </CollapsibleTrigger>
+                                    <CollapsibleContent>
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Produit</TableHead>
+                                                    <TableHead className="text-right">Quantité</TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {log.items.map((item, index) => (
+                                                    <TableRow key={index}>
+                                                        <TableCell>{item.productName}</TableCell>
+                                                        <TableCell className="text-right">{item.quantity}</TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </CollapsibleContent>
+                                </Collapsible>
+                             ))}
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
+        </div>
+    );
+}

@@ -55,6 +55,11 @@ export default function ProductionPage() {
     };
     const [newLog, setNewLog] = useState(initialFormState);
 
+    const productsMap = useMemo(() => {
+        if (!productsData) return new Map<string, Product>();
+        return new Map(productsData.map(p => [p.name, p]));
+    }, [productsData]);
+
 
     const years = useMemo(() => {
         if (!productionData) return [new Date().getFullYear()];
@@ -89,14 +94,27 @@ export default function ProductionPage() {
     }, [filteredData]);
     
     const totals = useMemo(() => {
+        const standardUnitValue = 100;
+        
         return filteredData.reduce((acc, log) => {
-            acc.totalProduced += log.quantityProduced;
-            acc.totalForSale += log.quantityForSale;
-            acc.totalFailed += log.quantityFailed;
-            acc.totalForStaff += log.quantityForStaff;
+            const product = productsMap.get(log.productName);
+            const price = product ? product.price : 0;
+            
+            if (price > 0) {
+                const valueProduced = log.quantityProduced * price;
+                const valueForSale = log.quantityForSale * price;
+                const valueFailed = log.quantityFailed * price;
+                const valueForStaff = log.quantityForStaff * price;
+
+                acc.totalProduced += valueProduced / standardUnitValue;
+                acc.totalForSale += valueForSale / standardUnitValue;
+                acc.totalFailed += valueFailed / standardUnitValue;
+                acc.totalForStaff += valueForStaff / standardUnitValue;
+            }
+            
             return acc;
         }, { totalProduced: 0, totalForSale: 0, totalFailed: 0, totalForStaff: 0 });
-    }, [filteredData]);
+    }, [filteredData, productsMap]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { id, value } = e.target;
@@ -232,8 +250,8 @@ export default function ProductionPage() {
                         <Package className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{totals.totalProduced}</div>
-                        <p className="text-xs text-muted-foreground">Unités produites ce mois</p>
+                        <div className="text-2xl font-bold">{Math.round(totals.totalProduced)}</div>
+                        <p className="text-xs text-muted-foreground">Équivalent unités de 100 Fcfa</p>
                     </CardContent>
                 </Card>
                 <Card>
@@ -242,8 +260,8 @@ export default function ProductionPage() {
                         <PackageCheck className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{totals.totalForSale}</div>
-                        <p className="text-xs text-muted-foreground">Unités prêtes à la vente</p>
+                        <div className="text-2xl font-bold">{Math.round(totals.totalForSale)}</div>
+                         <p className="text-xs text-muted-foreground">Équivalent unités de 100 Fcfa</p>
                     </CardContent>
                 </Card>
                  <Card>
@@ -252,8 +270,8 @@ export default function ProductionPage() {
                         <XCircle className="h-4 w-4 text-muted-foreground text-destructive" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold text-destructive">{totals.totalFailed}</div>
-                        <p className="text-xs text-muted-foreground">Unités non conformes</p>
+                        <div className="text-2xl font-bold text-destructive">{Math.round(totals.totalFailed)}</div>
+                         <p className="text-xs text-muted-foreground">Équivalent unités de 100 Fcfa</p>
                     </CardContent>
                 </Card>
                 <Card>
@@ -262,8 +280,8 @@ export default function ProductionPage() {
                         <Users className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{totals.totalForStaff}</div>
-                        <p className="text-xs text-muted-foreground">Unités distribuées au personnel</p>
+                        <div className="text-2xl font-bold">{Math.round(totals.totalForStaff)}</div>
+                        <p className="text-xs text-muted-foreground">Équivalent unités de 100 Fcfa</p>
                     </CardContent>
                 </Card>
             </div>

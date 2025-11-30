@@ -4,37 +4,27 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { PlusCircle, ArrowLeft, Edit, Check, ChevronDown, History, ArrowUp, ArrowDown } from "lucide-react";
+import { ArrowLeft, Edit, Check, ChevronDown, History, ArrowUp, ArrowDown } from "lucide-react";
 import type { InventoryItem, InventoryLog } from "@/lib/types";
 import Link from "next/link";
-import React, { useState, useEffect, useMemo } from "react";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@/components/ui/dialog"
+import React, { useState, useEffect } from "react";
+
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { useCollection, useFirebase, useMemoFirebase, initiateAnonymousSignIn } from '@/firebase';
 import { collection, doc, writeBatch } from 'firebase/firestore';
-import { addDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 
 function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLogs }: { items: InventoryItem[], isInventoryMode: boolean, onQuantityChange: (itemId: string, newQuantity: number) => void, inventoryLogs: InventoryLog[] | null }) {
-    const stockLevelText = {
-        'In Stock': 'En Stock',
-        'Low Stock': 'Stock Faible',
-        'Out of Stock': 'En Rupture'
-    };
+    
+    const getStockLevel = (item: InventoryItem) => {
+        if (item.quantity === 0) return { text: 'En Rupture', variant: 'destructive' as const };
+        if (item.criticalThreshold && item.quantity <= item.criticalThreshold) return { text: 'Stock Faible', variant: 'secondary' as const };
+        return { text: 'En Stock', variant: 'default' as const };
+    }
 
     const getItemHistory = (itemId: string) => {
         if (!inventoryLogs) return [];
@@ -75,7 +65,9 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLog
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {items.map((item) => (
+                {items.map((item) => {
+                    const stockLevel = getStockLevel(item);
+                    return (
                     <Collapsible asChild key={item.id}>
                         <>
                             <TableRow>
@@ -94,9 +86,9 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLog
                                 </TableCell>
                                 <TableCell>{item.unit}</TableCell>
                                 <TableCell className="text-center">
-                                    <Badge variant={item.stockLevel === 'In Stock' ? 'default' : item.stockLevel === 'Low Stock' ? 'secondary' : 'destructive'}
+                                    <Badge variant={stockLevel.variant}
                                         className="capitalize">
-                                        {stockLevelText[item.stockLevel]}
+                                        {stockLevel.text}
                                     </Badge>
                                 </TableCell>
                                 <TableCell className="text-center">
@@ -153,7 +145,8 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLog
                             </CollapsibleContent>
                         </>
                     </Collapsible>
-                ))}
+                    )
+                })}
             </TableBody>
         </Table>
     );
@@ -177,14 +170,13 @@ export default function InventoryPage() {
 
     const [localInventory, setLocalInventory] = useState<InventoryItem[]>([]);
     const [isInventoryMode, setIsInventoryMode] = useState(false);
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
-    
-    const initialNewItemState = { name: '', quantity: 0, unit: '', stockLevel: 'In Stock' as InventoryItem['stockLevel'], type: 'Ingredient' as InventoryItem['type'] };
-    const [newItem, setNewItem] = useState(initialNewItemState);
     
     useEffect(() => {
         if (inventoryData) {
-            setLocalInventory(inventoryData.filter(item => item.type === 'Ingredient'));
+            const sortedIngredients = inventoryData
+                .filter(item => item.type === 'Ingredient')
+                .sort((a,b) => a.name.localeCompare(b.name));
+            setLocalInventory(sortedIngredients);
         }
     }, [inventoryData]);
 
@@ -205,33 +197,17 @@ export default function InventoryPage() {
                 batch.update(docRef, { quantity: item.quantity });
             });
             batch.commit().catch(console.error); // TODO: Better error handling
+        } else if (!isInventoryMode && inventoryData) {
+            // "Faire l'inventaire" was clicked
+             const sortedIngredients = inventoryData
+                .filter(item => item.type === 'Ingredient')
+                .sort((a,b) => a.name.localeCompare(b.name));
+            setLocalInventory(sortedIngredients);
         }
         setIsInventoryMode(!isInventoryMode);
     };
 
-    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const { id, value } = e.target;
-        setNewItem(prev => ({ ...prev, [id]: id === 'quantity' ? parseInt(value) || 0 : value }));
-    };
-    
-    const handleSelectChange = (id: string, value: string) => {
-        setNewItem(prev => ({...prev, [id]: value}));
-    }
-
-    const handleAddItem = () => {
-        if (!firestore) return;
-        // Basic validation
-        if (!newItem.name || !newItem.unit) {
-            alert("Veuillez remplir le nom et l'unité.");
-            return;
-        }
-
-        addDocumentNonBlocking(collection(firestore, 'inventoryItems'), newItem);
-        setNewItem(initialNewItemState);
-        setIsDialogOpen(false);
-    }
-
-    const ingredients = isInventoryMode ? localInventory : (inventoryData?.filter(item => item.type === 'Ingredient') || []);
+    const ingredients = isInventoryMode ? localInventory : (inventoryData?.filter(item => item.type === 'Ingredient').sort((a, b) => a.name.localeCompare(b.name)) || []);
 
     return (
         <div className="space-y-6">
@@ -250,52 +226,6 @@ export default function InventoryPage() {
                         {isInventoryMode ? <Check className="mr-2 h-4 w-4" /> : <Edit className="mr-2 h-4 w-4" />}
                         {isInventoryMode ? "Terminer l'inventaire" : "Faire l'inventaire"}
                     </Button>
-                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                        <DialogTrigger asChild>
-                            <Button disabled={!user}>
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Ajouter un article
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="sm:max-w-[425px]">
-                            <DialogHeader>
-                                <DialogTitle className="font-headline">Ajouter un nouvel ingrédient</DialogTitle>
-                                <DialogDescription>
-                                    Remplissez les informations pour ajouter un nouvel ingrédient à votre inventaire.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <div className="grid gap-4 py-4">
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="name" className="text-right">Nom</Label>
-                                    <Input id="name" placeholder="ex: Farine" value={newItem.name} onChange={handleInputChange} className="col-span-3" />
-                                </div>
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="quantity" className="text-right">Quantité</Label>
-                                    <Input id="quantity" type="number" placeholder="0" value={newItem.quantity} onChange={handleInputChange} className="col-span-3" />
-                                </div>
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="unit" className="text-right">Unité</Label>
-                                    <Input id="unit" placeholder="ex: kg, litre, pcs" value={newItem.unit} onChange={handleInputChange} className="col-span-3" />
-                                </div>
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="stockLevel" className="text-right">Niveau</Label>
-                                    <Select value={newItem.stockLevel} onValueChange={(value) => handleSelectChange('stockLevel', value)}>
-                                        <SelectTrigger className="col-span-3">
-                                            <SelectValue placeholder="Sélectionnez un niveau" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="In Stock">En Stock</SelectItem>
-                                            <SelectItem value="Low Stock">Stock Faible</SelectItem>
-                                            <SelectItem value="Out of Stock">En Rupture</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                            </div>
-                            <DialogFooter>
-                                <Button type="button" onClick={handleAddItem}>Enregistrer l'article</Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
                 </div>
             </div>
 
@@ -314,6 +244,12 @@ export default function InventoryPage() {
                             onQuantityChange={handleQuantityChange}
                             inventoryLogs={inventoryLogsData}
                         />
+                    )}
+                     {!isInventoryLoading && ingredients.length === 0 && (
+                        <div className="text-center p-10 text-muted-foreground">
+                            <p>Aucun ingrédient trouvé.</p>
+                            <Button variant="link" asChild><Link href="/settings">Commencez par ajouter des ingrédients dans les paramètres.</Link></Button>
+                        </div>
                     )}
                 </CardContent>
             </Card>

@@ -174,19 +174,19 @@ export default function DistributionPage() {
                             <CardTitle className="font-headline text-lg">{format(new Date(date), 'EEEE, dd MMMM yyyy', { locale: fr })}</CardTitle>
                             <CardDescription>Bons de distribution pour cette journée.</CardDescription>
                         </CardHeader>
-                        <CardContent>
+                        <CardContent className="space-y-2">
                              {logs.map((log) => (
-                                <Collapsible key={log.id} className="border-t py-4" defaultOpen>
+                                <Collapsible key={log.id} className="border-t first:border-t-0" defaultOpen>
                                     <CollapsibleTrigger asChild>
-                                        <div className="flex w-full justify-between items-center cursor-pointer">
+                                        <div className="flex w-full justify-between items-center cursor-pointer hover:bg-muted/50 rounded-md p-2">
                                             <p className="font-semibold text-primary">{log.pointOfSaleName}</p>
-                                            <Button variant="ghost" size="sm">
+                                            <Button variant="ghost" size="sm" className="group">
                                                 Voir les détails
-                                                <ChevronDown className="h-4 w-4 ml-2" />
+                                                <ChevronDown className="h-4 w-4 ml-2 transition-transform duration-200 group-data-[state=open]:rotate-180" />
                                             </Button>
                                         </div>
                                     </CollapsibleTrigger>
-                                    <CollapsibleContent>
+                                    <CollapsibleContent className="px-2">
                                         <Table>
                                             <TableHeader>
                                                 <TableRow>

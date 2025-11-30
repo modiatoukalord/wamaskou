@@ -1,109 +1,133 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, BarChart2, LineChartIcon } from 'lucide-react';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { salesData, expensesData, distributionData, pointsOfSaleData } from '@/lib/data';
 import { format, getWeek, getYear, getMonth, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from "@/firebase";
+import { collection, query, where } from "firebase/firestore";
+import type { Sale, Expense, DistributionLog, PointOfSale } from "@/lib/types";
 
 
 type Period = 'day' | 'week' | 'month' | 'year';
 type ChartType = 'bar' | 'line';
 
-const processData = (period: Period) => {
-    const financials: Record<string, { name: string; revenus: number; depenses: number }> = {};
 
-    const getPeriodKey = (date: Date): string => {
-        switch (period) {
-            case 'day':
-                return format(date, 'yyyy-MM-dd');
-            case 'week':
-                return `${getYear(date)}-W${getWeek(date, { locale: fr })}`;
-            case 'month':
-                return format(date, 'yyyy-MM', { locale: fr });
-            case 'year':
-                return getYear(date).toString();
-            default:
-                return format(date, 'yyyy-MM', { locale: fr });
+export default function ReportsPage() {
+    const { firestore, user, auth, isUserLoading } = useFirebase();
+
+    useEffect(() => {
+        if (!isUserLoading && !user) {
+            initiateAnonymousSignIn(auth);
         }
-    };
+    }, [isUserLoading, user, auth]);
+
+    // Firestore data hooks
+    const salesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'orders'), where('status', '==', 'Paid')) : null, [firestore]);
+    const { data: salesData, isLoading: salesLoading } = useCollection<Sale>(salesQuery);
+
+    const expensesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'expenses')) : null, [firestore]);
+    const { data: expensesData, isLoading: expensesLoading } = useCollection<Expense>(expensesQuery);
     
-    const getLabel = (key: string): string => {
-         switch (period) {
-            case 'day':
-                return format(parseISO(key), 'd MMM', { locale: fr });
-            case 'week':
-                const [year, weekNum] = key.split('-W');
-                return `Sem. ${weekNum}`;
-            case 'month':
-                 const [monthYear, monthNum] = key.split('-');
-                 return format(new Date(parseInt(monthYear), parseInt(monthNum) -1), 'MMM yyyy', { locale: fr });
-            case 'year':
-                return key;
-            default:
-                return key;
-        }
-    }
+    const distributionQuery = useMemoFirebase(() => firestore ? collection(firestore, 'distributionLogs') : null, [firestore]);
+    const { data: distributionData, isLoading: distLoading } = useCollection<DistributionLog>(distributionQuery);
 
-    salesData.forEach(sale => {
-        if (sale.status === 'Paid') {
-            const date = new Date(sale.date);
+    const posQuery = useMemoFirebase(() => firestore ? collection(firestore, 'pointsOfSale') : null, [firestore]);
+    const { data: pointsOfSaleData, isLoading: posLoading } = useCollection<PointOfSale>(posQuery);
+
+
+    const [period, setPeriod] = useState<Period>('month');
+    const [chartType, setChartType] = useState<ChartType>('bar');
+    
+    const financialChartData = useMemo(() => {
+        const financials: Record<string, { name: string; revenus: number; depenses: number }> = {};
+        if (!salesData || !expensesData) return [];
+
+        const getPeriodKey = (date: Date): string => {
+            switch (period) {
+                case 'day':
+                    return format(date, 'yyyy-MM-dd');
+                case 'week':
+                    return `${getYear(date)}-W${getWeek(date, { locale: fr })}`;
+                case 'month':
+                    return format(date, 'yyyy-MM', { locale: fr });
+                case 'year':
+                    return getYear(date).toString();
+                default:
+                    return format(date, 'yyyy-MM', { locale: fr });
+            }
+        };
+        
+        const getLabel = (key: string): string => {
+             switch (period) {
+                case 'day':
+                    return format(parseISO(key), 'd MMM', { locale: fr });
+                case 'week':
+                    return `Sem. ${key.split('-W')[1]}`;
+                case 'month':
+                     const [monthYear, monthNum] = key.split('-');
+                     return format(new Date(parseInt(monthYear), parseInt(monthNum) -1), 'MMM yyyy', { locale: fr });
+                case 'year':
+                    return key;
+                default:
+                    return key;
+            }
+        }
+
+        salesData.forEach(sale => {
+            if (sale.status === 'Paid') {
+                const date = new Date(sale.date);
+                const key = getPeriodKey(date);
+                if (!financials[key]) {
+                    financials[key] = { name: getLabel(key), revenus: 0, depenses: 0 };
+                }
+                financials[key].revenus += sale.total;
+            }
+        });
+
+        expensesData.forEach(expense => {
+            const date = new Date(expense.date);
             const key = getPeriodKey(date);
             if (!financials[key]) {
                 financials[key] = { name: getLabel(key), revenus: 0, depenses: 0 };
             }
-            financials[key].revenus += sale.total;
-        }
-    });
+            financials[key].depenses += expense.amount;
+        });
 
-    expensesData.forEach(expense => {
-        const date = new Date(expense.date);
-        const key = getPeriodKey(date);
-        if (!financials[key]) {
-            financials[key] = { name: getLabel(key), revenus: 0, depenses: 0 };
-        }
-        financials[key].depenses += expense.amount;
-    });
+        const sortedData = Object.values(financials).sort((a, b) => {
+            // This is a simplified sort, which may not be perfect for all period types.
+            // For a production app, convert keys back to dates for sorting.
+            return a.name.localeCompare(b.name, fr.code);
+        });
 
-    const sortedData = Object.values(financials).sort((a, b) => {
-        // A more robust sorting logic is needed here. For now, simple string sort.
-        // This is tricky because keys are different formats (yyyy-MM-dd, yyyy-Www, yyyy-MM, yyyy)
-        // A proper implementation would convert keys back to dates before sorting.
-        return a.name.localeCompare(b.name, fr.code);
-    });
+        return sortedData;
+    }, [period, salesData, expensesData]);
 
-    return sortedData;
-};
-
-
-export default function ReportsPage() {
-    const [period, setPeriod] = useState<Period>('month');
-    const [chartType, setChartType] = useState<ChartType>('bar');
-    const financialChartData = processData(period);
 
     const inventoryFlowData = useMemo(() => {
-    return pointsOfSaleData.map(pos => {
-        const totalDistributed = distributionData
-            .filter(dist => dist.pointOfSaleId === pos.id)
-            .reduce((sum, dist) => sum + dist.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
+        if (!pointsOfSaleData || !distributionData || !salesData) return [];
+        return pointsOfSaleData.map(pos => {
+            const totalDistributed = distributionData
+                .filter(dist => dist.pointOfSaleId === pos.id)
+                .reduce((sum, dist) => sum + dist.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
 
-        const totalSold = salesData
-            .filter(sale => sale.pointOfSaleId === pos.id && sale.type === 'pos')
-            .reduce((sum, sale) => sum + sale.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
+            const totalSold = salesData
+                .filter(sale => sale.pointOfSaleId === pos.id && sale.type === 'pos')
+                .reduce((sum, sale) => sum + sale.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
 
-        return {
-            name: pos.name,
-            distribue: totalDistributed,
-            vendu: totalSold,
-            invendu: totalDistributed - totalSold
-        };
-    });
-    }, []);
+            return {
+                name: pos.name,
+                distribue: totalDistributed,
+                vendu: totalSold,
+                invendu: totalDistributed - totalSold
+            };
+        });
+    }, [pointsOfSaleData, distributionData, salesData]);
 
 
     const ChartTooltipContent = ({ active, payload, label }: any) => {
@@ -120,6 +144,8 @@ export default function ReportsPage() {
       
         return null;
       };
+      
+    const isLoading = salesLoading || expensesLoading || distLoading || posLoading;
 
     return (
         <div className="space-y-6">
@@ -161,12 +187,13 @@ export default function ReportsPage() {
                     </div>
                 </CardHeader>
                 <CardContent>
+                    {isLoading ? <div className="text-center p-10">Chargement des données...</div> : (
                     <ResponsiveContainer width="100%" height={400}>
                         {chartType === 'bar' ? (
                             <BarChart data={financialChartData}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                                 <XAxis dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} />
-                                <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value} Fcfa`}/>
+                                <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value.toLocaleString()} Fcfa`}/>
                                 <Tooltip
                                     content={<ChartTooltipContent />}
                                 />
@@ -178,7 +205,7 @@ export default function ReportsPage() {
                             <LineChart data={financialChartData}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                                 <XAxis dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} />
-                                <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value} Fcfa`}/>
+                                <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value.toLocaleString()} Fcfa`}/>
                                 <Tooltip
                                      content={<ChartTooltipContent />}
                                 />
@@ -188,6 +215,7 @@ export default function ReportsPage() {
                             </LineChart>
                         )}
                     </ResponsiveContainer>
+                    )}
                 </CardContent>
             </Card>
 
@@ -199,6 +227,7 @@ export default function ReportsPage() {
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
+                    {isLoading ? <div className="text-center p-10">Chargement des données...</div> : (
                     <ResponsiveContainer width="100%" height={400}>
                         <BarChart data={inventoryFlowData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
                             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
@@ -211,8 +240,11 @@ export default function ReportsPage() {
                             <Bar dataKey="invendu" fill="hsl(var(--destructive))" name="Invendu" radius={[4, 4, 0, 0]} />
                         </BarChart>
                     </ResponsiveContainer>
+                    )}
                 </CardContent>
             </Card>
         </div>
     );
 }
+
+    

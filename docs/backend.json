@@ -131,9 +131,12 @@
           "type": "string",
           "description": "Unique identifier for the inventory item."
         },
-        "productID": {
-          "type": "string",
-          "description": "Reference to Product. (Relationship: Product 1:1 InventoryItem)"
+        "name": {
+            "type": "string"
+        },
+        "type": {
+            "type": "string",
+            "enum": ["Ingredient", "Finished Good"]
         },
         "quantity": {
           "type": "number",
@@ -143,6 +146,10 @@
           "type": "string",
           "description": "Unit of measurement for the item (e.g., kg, lbs, units)."
         },
+        "criticalThreshold": {
+            "type": "number",
+            "description": "The critical stock level threshold for this ingredient."
+        },
         "lastRestockDate": {
           "type": "string",
           "description": "Date the item was last restocked.",
@@ -151,7 +158,8 @@
       },
       "required": [
         "id",
-        "productID",
+        "name",
+        "type",
         "quantity",
         "unit"
       ]

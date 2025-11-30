@@ -22,6 +22,7 @@ export type InventoryItem = {
   quantity: number;
   unit: string;
   stockLevel: 'In Stock' | 'Low Stock' | 'Out of Stock';
+  criticalThreshold?: number;
 };
 
 export type InventoryLog = {
@@ -106,3 +107,5 @@ export type DistributionLog = {
         quantity: number;
     }[];
 };
+
+    

@@ -24,9 +24,9 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from "@/firebase";
-import { collection, doc } from "firebase/firestore";
+import { collection, doc, query, where } from "firebase/firestore";
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import type { Product, PointOfSale } from "@/lib/types";
+import type { Product, PointOfSale, InventoryItem } from "@/lib/types";
 
 
 export default function SettingsPage() {
@@ -51,6 +51,14 @@ export default function SettingsPage() {
     const [isPosDialogOpen, setIsPosDialogOpen] = useState(false);
     const [editingPos, setEditingPos] = useState<PointOfSale | null>(null);
     const [newPos, setNewPos] = useState({ name: '', location: '' });
+
+    // Ingredients
+    const ingredientsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'inventoryItems'), where('type', '==', 'Ingredient')) : null, [firestore]);
+    const { data: ingredientsData, isLoading: isLoadingIngredients } = useCollection<InventoryItem>(ingredientsQuery);
+    const [isIngredientDialogOpen, setIsIngredientDialogOpen] = useState(false);
+    const [editingIngredient, setEditingIngredient] = useState<InventoryItem | null>(null);
+    const [newIngredient, setNewIngredient] = useState({ name: '', unit: '', criticalThreshold: '' });
+
 
     // Handlers for Products
     const handleProductInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -128,6 +136,56 @@ export default function SettingsPage() {
         if (!firestore) return;
         if (confirm("Êtes-vous sûr de vouloir supprimer ce point de vente ?")) {
             deleteDocumentNonBlocking(doc(firestore, 'pointsOfSale', posId));
+        }
+    };
+
+    // Handlers for Ingredients
+    const handleIngredientInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { id, value } = e.target;
+        setNewIngredient(prev => ({ ...prev, [id]: value }));
+    };
+
+    const handleSaveIngredient = () => {
+        if (!firestore || !user) return;
+        if (!newIngredient.name || !newIngredient.unit) {
+            alert("Le nom et l'unité de l'ingrédient sont requis.");
+            return;
+        }
+
+        const ingredientData = {
+            name: newIngredient.name,
+            unit: newIngredient.unit,
+            criticalThreshold: parseFloat(newIngredient.criticalThreshold) || 0,
+            type: 'Ingredient' as const,
+            quantity: 0, // Initial quantity
+            stockLevel: 'In Stock' as const, // Default stock level
+        };
+        
+        if (editingIngredient) {
+            updateDocumentNonBlocking(doc(firestore, 'inventoryItems', editingIngredient.id), {
+                name: newIngredient.name,
+                unit: newIngredient.unit,
+                criticalThreshold: parseFloat(newIngredient.criticalThreshold) || 0,
+            });
+        } else {
+            addDocumentNonBlocking(collection(firestore, 'inventoryItems'), ingredientData);
+        }
+
+        setIsIngredientDialogOpen(false);
+        setEditingIngredient(null);
+        setNewIngredient({ name: '', unit: '', criticalThreshold: '' });
+    };
+
+    const handleEditIngredient = (ingredient: InventoryItem) => {
+        setEditingIngredient(ingredient);
+        setNewIngredient({ name: ingredient.name, unit: ingredient.unit, criticalThreshold: String(ingredient.criticalThreshold || '') });
+        setIsIngredientDialogOpen(true);
+    };
+    
+    const handleDeleteIngredient = (ingredientId: string) => {
+        if (!firestore) return;
+        if (confirm("Êtes-vous sûr de vouloir supprimer cet ingrédient ?")) {
+            deleteDocumentNonBlocking(doc(firestore, 'inventoryItems', ingredientId));
         }
     };
 
@@ -223,6 +281,86 @@ export default function SettingsPage() {
             </CardContent>
         </Card>
 
+         {/* Ingredients Management */}
+        <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                    <CardTitle className="font-headline">Gestion des Ingrédients</CardTitle>
+                    <CardDescription>Ajoutez des ingrédients et définissez leurs seuils de stock critiques.</CardDescription>
+                </div>
+                <Dialog open={isIngredientDialogOpen} onOpenChange={(open) => {
+                    setIsIngredientDialogOpen(open);
+                    if (!open) {
+                        setEditingIngredient(null);
+                        setNewIngredient({ name: '', unit: '', criticalThreshold: '' });
+                    }
+                }}>
+                    <DialogTrigger asChild>
+                        <Button disabled={!user}>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Nouvel Ingrédient
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle className="font-headline">{editingIngredient ? 'Modifier' : 'Ajouter'} un ingrédient</DialogTitle>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="name" className="text-right">Nom</Label>
+                                <Input id="name" value={newIngredient.name} onChange={handleIngredientInputChange} className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="unit" className="text-right">Unité</Label>
+                                <Input id="unit" value={newIngredient.unit} placeholder="ex: kg, litre, pièce" onChange={handleIngredientInputChange} className="col-span-3" />
+                            </div>
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="criticalThreshold" className="text-right">Seuil Critique</Label>
+                                <Input id="criticalThreshold" type="number" placeholder="ex: 10" value={newIngredient.criticalThreshold} onChange={handleIngredientInputChange} className="col-span-3" />
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button onClick={handleSaveIngredient}>Enregistrer</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Nom</TableHead>
+                            <TableHead>Unité</TableHead>
+                            <TableHead className="text-right">Seuil Critique</TableHead>
+                            <TableHead className="w-[50px]"></TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {isLoadingIngredients && <TableRow><TableCell colSpan={4} className="text-center">Chargement...</TableCell></TableRow>}
+                        {ingredientsData?.map((ingredient) => (
+                        <TableRow key={ingredient.id}>
+                            <TableCell className="font-medium">{ingredient.name}</TableCell>
+                            <TableCell>{ingredient.unit}</TableCell>
+                            <TableCell className="text-right">{ingredient.criticalThreshold || 'N/A'}</TableCell>
+                            <TableCell className="text-right">
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent>
+                                        <DropdownMenuItem onClick={() => handleEditIngredient(ingredient)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => handleDeleteIngredient(ingredient.id)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </TableCell>
+                        </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </CardContent>
+        </Card>
+
+
         {/* Points of Sale Management */}
         <Card>
             <CardHeader className="flex flex-row items-center justify-between">
@@ -298,3 +436,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
+    

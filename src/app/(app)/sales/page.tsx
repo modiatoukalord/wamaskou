@@ -190,8 +190,8 @@ export default function SalesPage() {
                         </TableHeader>
                         <TableBody>
                             {salesData.map((sale) => (
-                                <Collapsible asChild key={sale.id}>
-                                    <>
+                                <Collapsible key={sale.id} asChild>
+                                     <React.Fragment>
                                         <TableRow>
                                             <TableCell className="font-medium">{sale.id}</TableCell>
                                             <TableCell>{new Date(sale.date).toLocaleDateString()}</TableCell>
@@ -240,7 +240,7 @@ export default function SalesPage() {
                                                 </TableCell>
                                             </tr>
                                         </CollapsibleContent>
-                                    </>
+                                    </React.Fragment>
                                 </Collapsible>
                             ))}
                         </TableBody>

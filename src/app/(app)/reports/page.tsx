@@ -1,13 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ArrowLeft, BarChart2, LineChartIcon } from 'lucide-react';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { salesData, expensesData } from '@/lib/data';
+import { salesData, expensesData, distributionData, pointsOfSaleData } from '@/lib/data';
 import { format, getWeek, getYear, getMonth, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
@@ -84,7 +84,27 @@ const processData = (period: Period) => {
 export default function ReportsPage() {
     const [period, setPeriod] = useState<Period>('month');
     const [chartType, setChartType] = useState<ChartType>('bar');
-    const chartData = processData(period);
+    const financialChartData = processData(period);
+
+    const inventoryFlowData = useMemo(() => {
+    return pointsOfSaleData.map(pos => {
+        const totalDistributed = distributionData
+            .filter(dist => dist.pointOfSaleId === pos.id)
+            .reduce((sum, dist) => sum + dist.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
+
+        const totalSold = salesData
+            .filter(sale => sale.pointOfSaleId === pos.id && sale.type === 'pos')
+            .reduce((sum, sale) => sum + sale.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
+
+        return {
+            name: pos.name,
+            distribue: totalDistributed,
+            vendu: totalSold,
+            invendu: totalDistributed - totalSold
+        };
+    });
+    }, []);
+
 
     const ChartTooltipContent = ({ active, payload, label }: any) => {
         if (active && payload && payload.length) {
@@ -92,7 +112,7 @@ export default function ReportsPage() {
             <div className="bg-background/80 backdrop-blur-sm p-3 border border-border rounded-lg shadow-lg">
               <p className="label font-bold text-foreground">{label}</p>
               {payload.map((pld: any, index: number) => (
-                  <p key={index} style={{ color: pld.fill }}>{`${pld.name}: ${pld.value.toFixed(2)} Fcfa`}</p>
+                  <p key={index} style={{ color: pld.fill }}>{`${pld.name}: ${pld.value.toLocaleString()}`}</p>
               ))}
             </div>
           );
@@ -111,7 +131,7 @@ export default function ReportsPage() {
                             <span className="sr-only">Retour</span>
                         </Link>
                     </Button>
-                    <h1 className="text-3xl font-headline font-bold tracking-tight text-stone-800">Rapports Financiers</h1>
+                    <h1 className="text-3xl font-headline font-bold tracking-tight text-stone-800">Rapports</h1>
                 </div>
             </div>
 
@@ -143,7 +163,7 @@ export default function ReportsPage() {
                 <CardContent>
                     <ResponsiveContainer width="100%" height={400}>
                         {chartType === 'bar' ? (
-                            <BarChart data={chartData}>
+                            <BarChart data={financialChartData}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                                 <XAxis dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} />
                                 <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value} Fcfa`}/>
@@ -155,7 +175,7 @@ export default function ReportsPage() {
                                 <Bar dataKey="depenses" fill="hsl(var(--destructive))" name="Dépenses" radius={[4, 4, 0, 0]} />
                             </BarChart>
                         ) : (
-                            <LineChart data={chartData}>
+                            <LineChart data={financialChartData}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                                 <XAxis dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} />
                                 <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value} Fcfa`}/>
@@ -167,6 +187,29 @@ export default function ReportsPage() {
                                 <Line type="monotone" dataKey="depenses" strokeWidth={2} stroke="hsl(var(--destructive))" name="Dépenses" dot={{ r: 4, fill: "hsl(var(--destructive))" }} activeDot={{ r: 6 }}/>
                             </LineChart>
                         )}
+                    </ResponsiveContainer>
+                </CardContent>
+            </Card>
+
+            <Card className="bg-white/80 backdrop-blur-sm">
+                <CardHeader>
+                    <CardTitle className="font-headline text-stone-800">Analyse des Flux de Produits par Point de Vente</CardTitle>
+                    <CardDescription className="text-stone-600">
+                        Comparaison des quantités distribuées, vendues et invendues (historique complet).
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <ResponsiveContainer width="100%" height={400}>
+                        <BarChart data={inventoryFlowData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
+                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                            <XAxis dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} />
+                            <YAxis stroke="hsl(var(--foreground))" fontSize={12} />
+                            <Tooltip content={<ChartTooltipContent />} />
+                            <Legend wrapperStyle={{fontSize: "14px"}}/>
+                            <Bar dataKey="distribue" fill="hsl(var(--secondary))" name="Distribué" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="vendu" fill="hsl(var(--primary))" name="Vendu" radius={[4, 4, 0, 0]} />
+                            <Bar dataKey="invendu" fill="hsl(var(--destructive))" name="Invendu" radius={[4, 4, 0, 0]} />
+                        </BarChart>
                     </ResponsiveContainer>
                 </CardContent>
             </Card>

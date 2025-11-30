@@ -11,6 +11,7 @@ import { fr } from "date-fns/locale";
 import React, { useState } from "react";
 import {
     Dialog,
+    DialogTrigger,
     DialogContent,
     DialogDescription,
     DialogFooter,
@@ -212,5 +213,3 @@ export default function DistributionPage() {
         </div>
     );
 }
-
-    

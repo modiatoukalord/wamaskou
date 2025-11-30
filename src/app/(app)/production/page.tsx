@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { productionData } from "@/lib/data";
-import { ArrowLeft, PlusCircle } from "lucide-react";
+import { ArrowLeft, PlusCircle, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 
 export default function ProductionPage() {
@@ -35,7 +36,7 @@ export default function ProductionPage() {
 
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-4">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                     <Button asChild variant="outline" size="icon">
@@ -89,38 +90,52 @@ export default function ProductionPage() {
                 </Dialog>
             </div>
 
-            {Object.entries(groupedByDate).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime()).map(([date, logs]) => (
-                <Card key={date}>
-                    <CardHeader>
-                        <CardTitle className="font-headline">{format(new Date(date), 'EEEE, dd MMMM yyyy', { locale: fr })}</CardTitle>
-                        <CardDescription>Rapport de production pour cette journée.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Table>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Produit</TableHead>
-                                    <TableHead className="text-right">Total Produit</TableHead>
-                                    <TableHead className="text-right text-destructive">Ratés</TableHead>
-                                    <TableHead className="text-right text-amber-600">Pour le Personnel</TableHead>
-                                    <TableHead className="text-right font-bold text-primary">Pour la Vente</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {logs.map((log) => (
-                                    <TableRow key={log.id}>
-                                        <TableCell className="font-medium">{log.productName}</TableCell>
-                                        <TableCell className="text-right">{log.quantityProduced}</TableCell>
-                                        <TableCell className="text-right text-destructive">{log.quantityFailed}</TableCell>
-                                        <TableCell className="text-right text-amber-600">{log.quantityForStaff}</TableCell>
-                                        <TableCell className="text-right font-bold text-primary">{log.quantityForSale}</TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </CardContent>
-                </Card>
-            ))}
+            <div className="space-y-4">
+                {Object.entries(groupedByDate).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime()).map(([date, logs]) => (
+                    <Collapsible key={date} asChild>
+                         <Card>
+                            <CollapsibleTrigger asChild>
+                                <div className="flex items-center justify-between cursor-pointer p-6">
+                                    <div>
+                                        <CardTitle className="font-headline text-lg">{format(new Date(date), 'EEEE, dd MMMM yyyy', { locale: fr })}</CardTitle>
+                                        <CardDescription className="mt-1">Rapport de production pour cette journée.</CardDescription>
+                                    </div>
+                                    <Button variant="ghost" size="icon">
+                                        <ChevronDown className="h-5 w-5 transition-transform duration-200" />
+                                        <span className="sr-only">Voir les détails</span>
+                                    </Button>
+                                </div>
+                            </CollapsibleTrigger>
+                            <CollapsibleContent>
+                                <CardContent className="pt-0">
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Produit</TableHead>
+                                                <TableHead className="text-right">Total Produit</TableHead>
+                                                <TableHead className="text-right text-destructive">Ratés</TableHead>
+                                                <TableHead className="text-right text-amber-600">Pour le Personnel</TableHead>
+                                                <TableHead className="text-right font-bold text-primary">Pour la Vente</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {logs.map((log) => (
+                                                <TableRow key={log.id}>
+                                                    <TableCell className="font-medium">{log.productName}</TableCell>
+                                                    <TableCell className="text-right">{log.quantityProduced}</TableCell>
+                                                    <TableCell className="text-right text-destructive">{log.quantityFailed}</TableCell>
+                                                    <TableCell className="text-right text-amber-600">{log.quantityForStaff}</TableCell>
+                                                    <TableCell className="text-right font-bold text-primary">{log.quantityForSale}</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                    </Table>
+                                </CardContent>
+                            </CollapsibleContent>
+                        </Card>
+                    </Collapsible>
+                ))}
+            </div>
         </div>
     );
 }

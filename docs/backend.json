@@ -1,0 +1,405 @@
+{
+  "entities": {
+    "Order": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Order",
+      "type": "object",
+      "description": "Represents a customer order.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the order."
+        },
+        "orderDate": {
+          "type": "string",
+          "description": "Date the order was placed.",
+          "format": "date-time"
+        },
+        "customerName": {
+          "type": "string",
+          "description": "Name of the customer who placed the order."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Total amount of the order."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "Payment method used for the order."
+        },
+        "status": {
+          "type": "string",
+          "description": "Current status of the order (e.g., pending, processing, completed)."
+        },
+        "orderItemIds": {
+          "type": "array",
+          "description": "References to OrderItems. (Relationship: Order 1:N OrderItem)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "orderDate",
+        "customerName",
+        "totalAmount",
+        "paymentMethod",
+        "status"
+      ]
+    },
+    "OrderItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "OrderItem",
+      "type": "object",
+      "description": "Represents an item within an order.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the order item."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Reference to Order. (Relationship: Order 1:N OrderItem)"
+        },
+        "productId": {
+          "type": "string",
+          "description": "Reference to Product. (Relationship: Product 1:N OrderItem)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Quantity of the product in the order item."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "Price of one unit of the product at the time of the order."
+        }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "productId",
+        "quantity",
+        "unitPrice"
+      ]
+    },
+    "Product": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Product",
+      "type": "object",
+      "description": "Represents a product sold by the bakery.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the product."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the product."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the product."
+        },
+        "price": {
+          "type": "number",
+          "description": "Price of the product."
+        },
+        "category": {
+          "type": "string",
+          "description": "Category of the product."
+        },
+        "inventoryId": {
+          "type": "string",
+          "description": "Reference to InventoryItem. (Relationship: Product 1:1 InventoryItem)"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "price",
+        "category"
+      ]
+    },
+    "InventoryItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "InventoryItem",
+      "type": "object",
+      "description": "Represents an item in the inventory.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the inventory item."
+        },
+        "productID": {
+          "type": "string",
+          "description": "Reference to Product. (Relationship: Product 1:1 InventoryItem)"
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Quantity of the item in inventory."
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unit of measurement for the item (e.g., kg, lbs, units)."
+        },
+        "lastRestockDate": {
+          "type": "string",
+          "description": "Date the item was last restocked.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "productID",
+        "quantity",
+        "unit"
+      ]
+    },
+    "Expense": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Expense",
+      "type": "object",
+      "description": "Represents a daily operational expense.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the expense."
+        },
+        "date": {
+          "type": "string",
+          "description": "Date the expense was incurred.",
+          "format": "date-time"
+        },
+        "category": {
+          "type": "string",
+          "description": "Category of the expense (e.g., rent, utilities, supplies)."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount of the expense."
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the expense."
+        }
+      },
+      "required": [
+        "id",
+        "date",
+        "category",
+        "amount"
+      ]
+    },
+    "Employee": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Employee",
+      "type": "object",
+      "description": "Represents an employee of the bakery.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the employee."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "First name of the employee."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Last name of the employee."
+        },
+        "position": {
+          "type": "string",
+          "description": "Job position of the employee."
+        },
+        "hourlyRate": {
+          "type": "number",
+          "description": "Hourly rate of the employee."
+        },
+        "scheduleIds": {
+          "type": "array",
+          "description": "References to Schedules. (Relationship: Employee 1:N Schedule)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "position",
+        "hourlyRate"
+      ]
+    },
+    "Schedule": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Schedule",
+      "type": "object",
+      "description": "Represents an employee's work schedule.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the schedule."
+        },
+        "employeeId": {
+          "type": "string",
+          "description": "Reference to Employee. (Relationship: Employee 1:N Schedule)"
+        },
+        "date": {
+          "type": "string",
+          "description": "Date of the work schedule.",
+          "format": "date-time"
+        },
+        "startTime": {
+          "type": "string",
+          "description": "Start time of the work schedule."
+        },
+        "endTime": {
+          "type": "string",
+          "description": "End time of the work schedule."
+        }
+      },
+      "required": [
+        "id",
+        "employeeId",
+        "date",
+        "startTime",
+        "endTime"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/orders/{orderId}",
+        "definition": {
+          "entityName": "Order",
+          "schema": {
+            "$ref": "#/backend/entities/Order"
+          },
+          "description": "Represents a customer order. Includes denormalized authorization data if needed (e.g., members map or ownerId).",
+          "params": [
+            {
+              "name": "orderId",
+              "description": "Unique identifier for the order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/orders/{orderId}/orderItems/{orderItemId}",
+        "definition": {
+          "entityName": "OrderItem",
+          "schema": {
+            "$ref": "#/backend/entities/OrderItem"
+          },
+          "description": "Represents an item within a customer order.",
+          "params": [
+            {
+              "name": "orderId",
+              "description": "Unique identifier for the order."
+            },
+            {
+              "name": "orderItemId",
+              "description": "Unique identifier for the order item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/products/{productId}",
+        "definition": {
+          "entityName": "Product",
+          "schema": {
+            "$ref": "#/backend/entities/Product"
+          },
+          "description": "Represents a product sold by the bakery. Includes denormalized authorization data if needed (e.g., members map or ownerId).",
+          "params": [
+            {
+              "name": "productId",
+              "description": "Unique identifier for the product."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/inventoryItems/{inventoryItemId}",
+        "definition": {
+          "entityName": "InventoryItem",
+          "schema": {
+            "$ref": "#/backend/entities/InventoryItem"
+          },
+          "description": "Represents an item in the inventory. Includes denormalized authorization data if needed (e.g., members map or ownerId).",
+          "params": [
+            {
+              "name": "inventoryItemId",
+              "description": "Unique identifier for the inventory item."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/expenses/{expenseId}",
+        "definition": {
+          "entityName": "Expense",
+          "schema": {
+            "$ref": "#/backend/entities/Expense"
+          },
+          "description": "Represents a daily operational expense. Includes denormalized authorization data if needed (e.g., members map or ownerId).",
+          "params": [
+            {
+              "name": "expenseId",
+              "description": "Unique identifier for the expense."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/employees/{employeeId}",
+        "definition": {
+          "entityName": "Employee",
+          "schema": {
+            "$ref": "#/backend/entities/Employee"
+          },
+          "description": "Represents an employee of the bakery. Includes denormalized authorization data if needed (e.g., members map or ownerId).",
+          "params": [
+            {
+              "name": "employeeId",
+              "description": "Unique identifier for the employee."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/employees/{employeeId}/schedules/{scheduleId}",
+        "definition": {
+          "entityName": "Schedule",
+          "schema": {
+            "$ref": "#/backend/entities/Schedule"
+          },
+          "description": "Represents an employee's work schedule.",
+          "params": [
+            {
+              "name": "employeeId",
+              "description": "Unique identifier for the employee."
+            },
+            {
+              "name": "scheduleId",
+              "description": "Unique identifier for the schedule."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to manage bakery operations, including orders, inventory, expenses, and employee schedules. User authentication is enabled via password and anonymous login.  The structure prioritizes Authorization Independence and QAPs. Path-based ownership is used for user-specific data (none in the current schema but considered for future expansion) and collaborative data uses membership maps. Data clarity is achieved through explicit state modeling and predictable schema.\n\n*   **Orders and Order Items:** Orders are stored in a top-level `orders` collection. OrderItems are stored as a subcollection of orders (`/orders/{orderId}/orderItems/{orderItemId}`). This reflects the 1:N relationship and enables efficient querying of items within a specific order.\n*   **Products and Inventory:** Products and InventoryItems maintain a 1:1 relationship. Products are stored in a `products` collection, while inventory items reside in an `inventoryItems` collection. While a subcollection might seem logical, a top-level collection allows for simpler queries across all inventory, and the `productID` field establishes the link. Inventory could also be tracked as a subcollection of products if granular product-level inventory control is needed.\n*   **Expenses:** Expenses are stored in a `expenses` collection. Given the nature of financial data, access should be strictly controlled.\n*   **Employees and Schedules:** Similar to Orders and OrderItems, Employees are stored in the `employees` collection, and their Schedules are in a subcollection `employees/{employeeId}/schedules/{scheduleId}`. This structure supports efficient querying of schedules for a specific employee.\n\n**Authorization Independence:**  Since roles are not present in the current schema, any authorization constraints would need to be incorporated into the documents themselves. Consider storing an `ownerId` on documents where ownership matters, and potentially a `members` map for collaborative scenarios.  For example, if certain employees can only view specific expense categories, then `allowedViewers` field can be added to the document.\n\n**QAPs Support:**  Structural segregation is achieved through the separation of data into distinct collections based on entity type.  For example, `orders`, `products`, `expenses`, and `employees` are all in separate collections. If certain products were \"featured\" and should have public read access, while others were private drafts only accessible to admins, they would need to be in separate collections (`featured_products`, `draft_products`).\n\n**Scalability:** Using subcollections allows for scalability because querying a subcollection is isolated to a specific parent document. This approach prevents collection-wide scans and improves query performance as the database grows.\n"
+  }
+}

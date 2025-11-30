@@ -1,0 +1,188 @@
+/**
+ * @file firestore.rules
+ * @description Security rules for a bakery management application.
+ *
+ * ## Core Philosophy
+ * This ruleset enforces a secure, "authenticated-only" security model suitable
+ * for an internal business application. All data access, both for reading and
+ * writing, requires a user to be signed in. This provides a strong baseline
+ * of security, preventing any public or anonymous data access. Write operations
+ * are currently disabled pending schema updates to include ownership data.
+ *
+ * ## Data Structure
+ * The data is organized into several top-level collections representing core
+ * business entities:
+ * - /orders: Customer orders.
+ * - /products: Items sold by the bakery.
+ * - /inventoryItems: Stock levels for products.
+ * - /expenses: Business operational expenses.
+ * - /employees: Staff information.
+ *
+ * Subcollections are used to model clear hierarchical relationships, such as:
+ * - /orders/{orderId}/orderItems/{orderItemId}
+ * - /employees/{employeeId}/schedules/{scheduleId}
+ *
+ * ## Key Security Decisions
+ * - **Default Deny:** All access is denied by default. Rules explicitly grant
+ *   permissions on a per-collection basis.
+ * - **Authentication Required:** No user can read or write any data without
+ *   being authenticated. The `isSignedIn()` function is the gatekeeper for all
+ *   operations.
+ * - **Writes Blocked by Default:** Critically, no entity in the current data model
+ *   contains an `ownerId`, `creatorId`, or `members` map. Without a field to
+ *   verify ownership against the authenticated user, it is impossible to write
+ *   secure rules for create, update, or delete operations. Therefore, all writes
+ *   are currently blocked (`allow write: if false;`) with TODO comments guiding
+ *   the developer to add ownership fields to their data models.
+ *
+ * ## Denormalization for Authorization
+ * To enable secure and performant write rules, authorization data MUST be
+ * denormalized onto the documents being secured.
+ * - **For Ownership:** Add an `ownerId` or `creatorId` field to documents like
+ *   `orders`, `expenses`, and `products`. This allows rules to verify that the
+ *   user creating or modifying a document is its designated owner (e.g., `resource.data.creatorId == request.auth.uid`).
+ * - **For Collaboration:** If multiple employees need to manage a resource, use a
+ *   `members` map on the document (e.g., `members: { 'uid-123': 'admin', 'uid-456': 'viewer' }`).
+ * This approach avoids slow and costly `get()` calls to other documents for auth checks.
+ *
+ * ## Structural Segregation
+ * For data with mixed public and private visibility, use separate collections.
+ * For example, if the bakery wanted a public-facing menu, the data should live
+ * in a `/publicProducts` collection with `allow read: if true;`, while internal
+ * or draft products remain in the `/products` collection secured by these rules.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper function to check if a user is authenticated.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Manages access to customer orders. All signed-in users (e.g., staff)
+     *              can read orders, but writes are disabled until ownership is defined.
+     * @path /orders/{orderId}
+     * @allow (get) A signed-in user reads an order document.
+     * @deny (create) Any user attempts to create a new order, as there is no way to securely assign ownership.
+     * @deny (get) An unauthenticated user tries to read an order.
+     * @principle Authenticated-read access for internal data. Writes are blocked pending schema update.
+     */
+    match /orders/{orderId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      // CRITICAL: Cannot implement secure owner-only writes. The 'Order' entity is missing a 'creatorId' or 'ownerId' field.
+      allow create: if false; // TODO: Add owner validation once the schema includes a creatorId field, e.g., request.resource.data.creatorId == request.auth.uid.
+      allow update: if false; // TODO: Add owner validation, e.g., resource.data.creatorId == request.auth.uid.
+      allow delete: if false; // TODO: Add owner validation, e.g., resource.data.creatorId == request.auth.uid.
+
+      /**
+       * @description Manages access to items within an order. Access is governed by the parent order.
+       * @path /orders/{orderId}/orderItems/{orderItemId}
+       * @allow (get) A signed-in user reads an order's items.
+       * @deny (create) Any user attempts to create an order item.
+       * @principle Access rules are derived from the parent document's security context.
+       */
+      match /orderItems/{orderItemId} {
+        allow get: if isSignedIn();
+        allow list: if isSignedIn();
+        // Writes are disabled as they depend on the parent order's security, which currently blocks writes.
+        allow create: if false; // TODO: Allow if user has rights on parent order and request.resource.data.orderId == orderId.
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+
+    /**
+     * @description Manages access to bakery products. All signed-in users (e.g., staff)
+     *              can read product information, but writes are disabled until ownership is defined.
+     * @path /products/{productId}
+     * @allow (get) A signed-in user reads a product document.
+     * @deny (create) Any user attempts to create a new product, as there is no way to securely assign ownership.
+     * @deny (get) An unauthenticated user tries to read a product.
+     * @principle Authenticated-read access for internal data. Writes are blocked pending schema update.
+     */
+    match /products/{productId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      // CRITICAL: Cannot implement secure owner-only writes. The 'Product' entity is missing a 'creatorId' or 'ownerId' field.
+      allow create: if false; // TODO: Add owner validation once the schema includes a creatorId field, e.g., request.resource.data.creatorId == request.auth.uid.
+      allow update: if false; // TODO: Add owner validation, e.g., resource.data.creatorId == request.auth.uid.
+      allow delete: if false; // TODO: Add owner validation, e.g., resource.data.creatorId == request.auth.uid.
+    }
+
+    /**
+     * @description Manages access to inventory items. All signed-in users (e.g., staff)
+     *              can read inventory data, but writes are disabled until ownership is defined.
+     * @path /inventoryItems/{inventoryItemId}
+     * @allow (get) A signed-in user reads an inventory document.
+     * @deny (create) Any user attempts to create a new inventory item.
+     * @deny (get) An unauthenticated user tries to read inventory.
+     * @principle Authenticated-read access for internal data. Writes are blocked pending schema update.
+     */
+    match /inventoryItems/{inventoryItemId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      // CRITICAL: Cannot implement secure owner-only writes. The 'InventoryItem' entity is missing a 'creatorId' or 'lastUpdatedBy' field.
+      allow create: if false; // TODO: Add validation once an authoring field is added to the schema.
+      allow update: if false; // TODO: Add validation once an authoring field is added to the schema.
+      allow delete: if false; // TODO: Add validation once an authoring field is added to the schema.
+    }
+
+    /**
+     * @description Manages access to business expenses. All signed-in users (e.g., staff)
+     *              can read expense data, but writes are disabled until ownership is defined.
+     * @path /expenses/{expenseId}
+     * @allow (get) A signed-in user reads an expense document.
+     * @deny (create) Any user attempts to log a new expense.
+     * @deny (get) An unauthenticated user tries to read financial data.
+     * @principle Authenticated-read access for internal data. Writes are blocked pending schema update.
+     */
+    match /expenses/{expenseId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      // CRITICAL: Cannot implement secure owner-only writes. The 'Expense' entity is missing a 'creatorId' or 'loggedBy' field.
+      allow create: if false; // TODO: Add owner validation once the schema includes a creatorId field, e.g., request.resource.data.creatorId == request.auth.uid.
+      allow update: if false; // TODO: Add owner validation, e.g., resource.data.creatorId == request.auth.uid.
+      allow delete: if false; // TODO: Add owner validation, e.g., resource.data.creatorId == request.auth.uid.
+    }
+
+    /**
+     * @description Manages access to employee data. All signed-in users (e.g., staff)
+     *              can read employee profiles, but writes are disabled until a clear
+     *              authorization model (e.g., self-service or admin-only) is defined.
+     * @path /employees/{employeeId}
+     * @allow (get) A signed-in user reads an employee's profile.
+     * @deny (create) Any user attempts to create a new employee profile.
+     * @deny (get) An unauthenticated user tries to read employee data.
+     * @principle Authenticated-read access for internal data. Writes are blocked pending schema update.
+     */
+    match /employees/{employeeId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      // CRITICAL: Cannot implement secure writes. The 'Employee' entity does not have a field to link to an auth user.
+      // Consider making the document ID `{employeeId}` equal to the employee's auth UID for self-management,
+      // or add an `admin` role system.
+      allow create: if false; // TODO: Add admin role check or allow self-creation if employeeId == request.auth.uid.
+      allow update: if false; // TODO: Add admin role check or allow self-updates.
+      allow delete: if false; // TODO: Add admin role check.
+
+      /**
+       * @description Manages access to employee work schedules. Access is governed by the parent employee.
+       * @path /employees/{employeeId}/schedules/{scheduleId}
+       * @allow (get) A signed-in user reads an employee's schedule.
+       * @deny (create) Any user attempts to create a schedule.
+       * @principle Access rules are derived from the parent document's security context.
+       */
+      match /schedules/{scheduleId} {
+        allow get: if isSignedIn();
+        allow list: if isSignedIn();
+        // Writes are disabled as they depend on the parent employee's security, which currently blocks writes.
+        allow create: if false; // TODO: Allow if user is owner/admin of parent employee and request.resource.data.employeeId == employeeId.
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}

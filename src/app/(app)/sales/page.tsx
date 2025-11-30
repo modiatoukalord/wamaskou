@@ -5,9 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { salesData, pointsOfSaleData } from "@/lib/data";
-import { DollarSign, PlusCircle, ArrowLeft, ChevronDown, X } from "lucide-react";
+import { DollarSign, PlusCircle, ArrowLeft, ChevronDown, X, Calendar as CalendarIcon } from "lucide-react";
 import Link from "next/link";
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
     Dialog,
     DialogContent,
@@ -15,20 +15,39 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { format } from "date-fns";
+import { fr } from "date-fns/locale";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Sale } from "@/lib/types";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
+
 
 export default function SalesPage() {
     
-    const wholesaleOrders = salesData.filter(sale => sale.type === 'wholesale');
-    const posSales = salesData.filter(sale => sale.type === 'pos');
+    const [searchTerm, setSearchTerm] = useState('');
+    const [filterDate, setFilterDate] = useState<Date | undefined>();
+
+    const filteredSales = useMemo(() => {
+        return salesData.filter(sale => {
+            const saleDate = new Date(sale.date);
+            const matchesDate = !filterDate || saleDate.toDateString() === filterDate.toDateString();
+            
+            const clientName = sale.type === 'wholesale' ? sale.customerName || '' : sale.pointOfSaleName || '';
+            const matchesSearch = clientName.toLowerCase().includes(searchTerm.toLowerCase());
+
+            return matchesDate && matchesSearch;
+        });
+    }, [searchTerm, filterDate]);
+
+    const wholesaleOrders = filteredSales.filter(sale => sale.type === 'wholesale');
+    const posSales = filteredSales.filter(sale => sale.type === 'pos');
 
     const todayRevenue = salesData
         .filter(sale => new Date(sale.date).toDateString() === new Date().toDateString() && sale.status === 'Paid')
@@ -162,7 +181,7 @@ export default function SalesPage() {
                                         <SelectValue placeholder="Sélectionnez un type" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="wholesale">Commande en gros</SelectItem>
+                                        <SelectItem value="wholesale">Commande</SelectItem>
                                         <SelectItem value="pos">Vente en Point de Vente</SelectItem>
                                     </SelectContent>
                                 </Select>
@@ -182,7 +201,7 @@ export default function SalesPage() {
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="customerName" className="text-right">Client</Label>
-                                <Input id="customerName" placeholder="Nom du client (si commande en gros)" className="col-span-3" />
+                                <Input id="customerName" placeholder="Nom du client (si commande)" className="col-span-3" />
                             </div>
 
                             <div className="my-4 border-t"></div>
@@ -263,11 +282,48 @@ export default function SalesPage() {
 
             <Card>
                  <Tabs defaultValue="wholesale">
-                    <CardHeader>
-                        <TabsList className="grid w-full grid-cols-2">
+                    <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <TabsList className="grid w-full grid-cols-2 md:w-auto">
                             <TabsTrigger value="wholesale">Commande</TabsTrigger>
                             <TabsTrigger value="pos">Ventes par Point de Vente</TabsTrigger>
                         </TabsList>
+                        <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
+                            <Input
+                                placeholder="Filtrer par client/PdV..."
+                                value={searchTerm}
+                                onChange={(e) => setSearchTerm(e.target.value)}
+                                className="w-full md:w-auto"
+                            />
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                    "w-full justify-start text-left font-normal md:w-auto",
+                                    !filterDate && "text-muted-foreground"
+                                    )}
+                                >
+                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                    {filterDate ? format(filterDate, "PPP", { locale: fr }) : <span>Choisir une date</span>}
+                                </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0">
+                                <Calendar
+                                    mode="single"
+                                    selected={filterDate}
+                                    onSelect={setFilterDate}
+                                    initialFocus
+                                    locale={fr}
+                                />
+                                </PopoverContent>
+                            </Popover>
+                             {filterDate && (
+                                <Button variant="ghost" onClick={() => setFilterDate(undefined)}>
+                                    <X className="mr-2 h-4 w-4" />
+                                    Effacer
+                                </Button>
+                            )}
+                        </div>
                     </CardHeader>
                     <CardContent>
                         <TabsContent value="wholesale">
@@ -282,3 +338,5 @@ export default function SalesPage() {
         </div>
     );
 }
+
+    

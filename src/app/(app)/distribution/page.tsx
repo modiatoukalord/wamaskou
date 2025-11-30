@@ -3,12 +3,12 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { distributionData, pointsOfSaleData } from "@/lib/data";
+import { distributionData, pointsOfSaleData, productionData } from "@/lib/data";
 import { ArrowLeft, PlusCircle, ChevronDown, X, Building } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import React, { useState } from "react";
+import React, { useState, useMemo } from "react";
 import {
     Dialog,
     DialogTrigger,
@@ -28,8 +28,9 @@ export default function DistributionPage() {
     const [items, setItems] = useState([{ productName: '', quantity: '' }]);
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
     const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+    const [dialogDate, setDialogDate] = useState(new Date().toISOString().substring(0, 10));
 
-    const years = Array.from(new Set(distributionData.map(log => new Date(log.date).getFullYear()))).sort((a, b) => b - a);
+    const years = Array.from(new Set([...distributionData, ...productionData].map(log => new Date(log.date).getFullYear()))).sort((a, b) => b - a);
     const months = [
         { value: 0, label: "Janvier" }, { value: 1, label: "Février" }, { value: 2, label: "Mars" },
         { value: 3, label: "Avril" }, { value: 4, label: "Mai" }, { value: 5, label: "Juin" },
@@ -75,6 +76,38 @@ export default function DistributionPage() {
         return acc;
     }, {} as Record<string, number>);
 
+    const availableStock = useMemo(() => {
+        const selectedDate = new Date(dialogDate).toDateString();
+
+        const productionForDay = productionData.filter(p => new Date(p.date).toDateString() === selectedDate);
+        const distributionForDay = distributionData.filter(d => new Date(d.date).toDateString() === selectedDate);
+        
+        const stock: Record<string, number> = {};
+
+        // Calculate total vendable production for the day
+        productionForDay.forEach(prod => {
+            if (!stock[prod.productName]) {
+                stock[prod.productName] = 0;
+            }
+            stock[prod.productName] += prod.quantityForSale;
+        });
+
+        // Subtract already distributed items for the day
+        distributionForDay.forEach(dist => {
+            dist.items.forEach(item => {
+                if (stock[item.productName]) {
+                    stock[item.productName] -= item.quantity;
+                }
+            });
+        });
+
+        return stock;
+    }, [dialogDate]);
+
+    const allProducts = useMemo(() => {
+        return Array.from(new Set(productionData.map(p => p.productName))).sort();
+    }, []);
+
 
     return (
         <div className="space-y-6">
@@ -116,17 +149,17 @@ export default function DistributionPage() {
                                 Nouvelle Distribution
                             </Button>
                         </DialogTrigger>
-                        <DialogContent className="sm:max-w-xl">
+                        <DialogContent className="sm:max-w-2xl">
                             <DialogHeader>
                                 <DialogTitle className="font-headline">Créer un nouveau bon de distribution</DialogTitle>
                                 <DialogDescription>
-                                    Remplissez les détails pour enregistrer une nouvelle distribution de produits.
+                                    Remplissez les détails pour enregistrer une nouvelle distribution de produits. Le stock disponible est basé sur la production vendable du jour.
                                 </DialogDescription>
                             </DialogHeader>
                             <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="date" className="text-right">Date</Label>
-                                    <Input id="date" type="date" defaultValue={new Date().toISOString().substring(0, 10)} className="col-span-3" />
+                                    <Input id="date" type="date" value={dialogDate} onChange={(e) => setDialogDate(e.target.value)} className="col-span-3" />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="pos" className="text-right">Point de Vente</Label>
@@ -149,21 +182,36 @@ export default function DistributionPage() {
                                     <div key={index} className="grid grid-cols-12 items-center gap-2 border p-3 rounded-lg relative">
                                          <div className="col-span-7">
                                             <Label htmlFor={`itemName-${index}`} className="text-xs">Produit</Label>
-                                            <Input 
-                                                id={`itemName-${index}`} 
-                                                placeholder="ex: Croissant"
+                                            <Select
                                                 value={item.productName}
-                                                onChange={(e) => handleItemChange(index, 'productName', e.target.value)}
-                                            />
+                                                onValueChange={(value) => handleItemChange(index, 'productName', value)}
+                                            >
+                                                <SelectTrigger id={`itemName-${index}`}>
+                                                    <SelectValue placeholder="Sélectionnez un produit" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {allProducts.map(product => (
+                                                        <SelectItem key={product} value={product}>
+                                                            {product} (Dispo: {availableStock[product] || 0})
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
                                         </div>
                                         <div className="col-span-4">
                                             <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
                                             <Input 
                                                 id={`quantity-${index}`} 
                                                 type="number" 
-                                                placeholder="0" 
+                                                placeholder="0"
+                                                max={item.productName ? availableStock[item.productName] : undefined}
                                                 value={item.quantity}
                                                 onChange={(e) => handleItemChange(index, 'quantity', e.target.value)}
+                                                className={
+                                                    item.productName && parseInt(item.quantity) > (availableStock[item.productName] || 0)
+                                                    ? "border-destructive focus-visible:ring-destructive"
+                                                    : ""
+                                                }
                                             />
                                         </div>
                                         <div className="col-span-1 flex items-end">
@@ -173,6 +221,11 @@ export default function DistributionPage() {
                                                 </Button>
                                             )}
                                         </div>
+                                         {item.productName && parseInt(item.quantity) > (availableStock[item.productName] || 0) && (
+                                            <p className="col-span-12 text-xs text-destructive mt-1">
+                                                La quantité dépasse le stock vendable disponible ({availableStock[item.productName] || 0}).
+                                            </p>
+                                        )}
                                     </div>
                                 ))}
                                  <Button variant="outline" onClick={handleAddItem}>

@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { distributionData, pointsOfSaleData } from "@/lib/data";
-import { ArrowLeft, PlusCircle, ChevronDown, X } from "lucide-react";
+import { ArrowLeft, PlusCircle, ChevronDown, X, Building } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -16,7 +16,6 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
-    DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -51,6 +50,15 @@ export default function DistributionPage() {
         acc[date].push(log);
         return acc;
     }, {} as Record<string, typeof distributionData>);
+    
+    const totalsByPOS = distributionData.reduce((acc, log) => {
+        if (!acc[log.pointOfSaleName]) {
+            acc[log.pointOfSaleName] = 0;
+        }
+        acc[log.pointOfSaleName] += log.items.reduce((sum, item) => sum + item.quantity, 0);
+        return acc;
+    }, {} as Record<string, number>);
+
 
     return (
         <div className="space-y-6">
@@ -141,6 +149,21 @@ export default function DistributionPage() {
                     </DialogContent>
                 </Dialog>
             </div>
+            
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                 {Object.entries(totalsByPOS).map(([posName, total]) => (
+                    <Card key={posName}>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">{posName}</CardTitle>
+                            <Building className="h-4 w-4 text-muted-foreground" />
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">{total}</div>
+                            <p className="text-xs text-muted-foreground">Unités totales reçues (historique)</p>
+                        </CardContent>
+                    </Card>
+                ))}
+            </div>
 
 
             <div className="space-y-4">
@@ -189,3 +212,5 @@ export default function DistributionPage() {
         </div>
     );
 }
+
+    

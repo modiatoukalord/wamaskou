@@ -81,7 +81,7 @@ export default function PayrollPage() {
                         <TableCell className="text-right">{staff.hourlyRate.toFixed(2)} Fcfa</TableCell>
                         <TableCell className="text-right font-medium">{staff.monthlySalary ? `${staff.monthlySalary.toLocaleString('fr-FR')} Fcfa` : 'N/A'}</TableCell>
                         <TableCell className="text-center">
-                             <DialogTrigger asChild>
+                             <DialogTrigger>
                                 <Button variant="outline" size="sm" onClick={() => setSelectedStaff(staff)}>
                                     <Send className="mr-2 h-3 w-3" />
                                     Payer

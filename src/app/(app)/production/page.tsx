@@ -250,7 +250,7 @@ export default function ProductionPage() {
                         <Package className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{Math.round(totals.totalProduced)}</div>
+                        <div className="text-2xl font-bold">{Math.floor(totals.totalProduced)}</div>
                         <p className="text-xs text-muted-foreground">Équivalent unités de 100 Fcfa</p>
                     </CardContent>
                 </Card>
@@ -260,7 +260,7 @@ export default function ProductionPage() {
                         <PackageCheck className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{Math.round(totals.totalForSale)}</div>
+                        <div className="text-2xl font-bold">{Math.floor(totals.totalForSale)}</div>
                          <p className="text-xs text-muted-foreground">Équivalent unités de 100 Fcfa</p>
                     </CardContent>
                 </Card>
@@ -270,7 +270,7 @@ export default function ProductionPage() {
                         <XCircle className="h-4 w-4 text-muted-foreground text-destructive" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold text-destructive">{Math.round(totals.totalFailed)}</div>
+                        <div className="text-2xl font-bold text-destructive">{Math.floor(totals.totalFailed)}</div>
                          <p className="text-xs text-muted-foreground">Équivalent unités de 100 Fcfa</p>
                     </CardContent>
                 </Card>
@@ -280,7 +280,7 @@ export default function ProductionPage() {
                         <Users className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{Math.round(totals.totalForStaff)}</div>
+                        <div className="text-2xl font-bold">{Math.floor(totals.totalForStaff)}</div>
                         <p className="text-xs text-muted-foreground">Équivalent unités de 100 Fcfa</p>
                     </CardContent>
                 </Card>
@@ -345,4 +345,5 @@ export default function ProductionPage() {
         </div>
     );
 }
+    
     

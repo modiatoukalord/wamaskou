@@ -3,12 +3,11 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { distributionData, pointsOfSaleData, productionData } from "@/lib/data";
 import { ArrowLeft, PlusCircle, ChevronDown, X, Building } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
     Dialog,
     DialogTrigger,
@@ -22,15 +21,46 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from "@/firebase";
+import { collection, addDoc } from "firebase/firestore";
+import type { Product, PointOfSale, ProductionLog, DistributionLog } from "@/lib/types";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+
 
 export default function DistributionPage() {
+    const { firestore, user, auth, isUserLoading } = useFirebase();
 
+    useEffect(() => {
+        if (!isUserLoading && !user) {
+            initiateAnonymousSignIn(auth);
+        }
+    }, [isUserLoading, user, auth]);
+
+    const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
+    const { data: productsData, isLoading: isLoadingProducts } = useCollection<Product>(productsQuery);
+
+    const posQuery = useMemoFirebase(() => firestore ? collection(firestore, 'pointsOfSale') : null, [firestore]);
+    const { data: pointsOfSaleData, isLoading: isLoadingPos } = useCollection<PointOfSale>(posQuery);
+
+    const distributionLogsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'distributionLogs') : null, [firestore]);
+    const { data: distributionData, isLoading: isLoadingDistribution } = useCollection<DistributionLog>(distributionLogsQuery);
+
+    const productionLogsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'productionLogs') : null, [firestore]);
+    const { data: productionData, isLoading: isLoadingProduction } = useCollection<ProductionLog>(productionLogsQuery);
+
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [items, setItems] = useState([{ productName: '', quantity: '' }]);
+    const [selectedPointOfSaleId, setSelectedPointOfSaleId] = useState('');
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
     const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
     const [dialogDate, setDialogDate] = useState(new Date().toISOString().substring(0, 10));
 
-    const years = Array.from(new Set([...distributionData, ...productionData].map(log => new Date(log.date).getFullYear()))).sort((a, b) => b - a);
+    const years = useMemo(() => {
+        if (!distributionData && !productionData) return [new Date().getFullYear()];
+        const allLogs = [...(distributionData || []), ...(productionData || [])];
+        return Array.from(new Set(allLogs.map(log => new Date(log.date).getFullYear()))).sort((a, b) => b - a);
+    }, [distributionData, productionData]);
+
     const months = [
         { value: 0, label: "Janvier" }, { value: 1, label: "Février" }, { value: 2, label: "Mars" },
         { value: 3, label: "Avril" }, { value: 4, label: "Mai" }, { value: 5, label: "Juin" },
@@ -38,10 +68,13 @@ export default function DistributionPage() {
         { value: 9, label: "Octobre" }, { value: 10, label: "Novembre" }, { value: 11, label: "Décembre" },
     ];
 
-    const filteredData = distributionData.filter(log => {
-        const logDate = new Date(log.date);
-        return logDate.getMonth() === selectedMonth && logDate.getFullYear() === selectedYear;
-    });
+    const filteredData = useMemo(() => {
+        if (!distributionData) return [];
+        return distributionData.filter(log => {
+            const logDate = new Date(log.date);
+            return logDate.getMonth() === selectedMonth && logDate.getFullYear() === selectedYear;
+        });
+    }, [distributionData, selectedMonth, selectedYear]);
 
     const handleAddItem = () => {
         setItems([...items, { productName: '', quantity: '' }]);
@@ -59,25 +92,67 @@ export default function DistributionPage() {
         setItems(newItems);
     };
 
-    const groupedByDate = filteredData.reduce((acc, log) => {
-        const date = log.date;
-        if (!acc[date]) {
-            acc[date] = [];
+    const handleSaveDistribution = () => {
+        if (!firestore || !user || !selectedPointOfSaleId) {
+            alert("Veuillez sélectionner un point de vente.");
+            return;
         }
-        acc[date].push(log);
-        return acc;
-    }, {} as Record<string, typeof distributionData>);
+
+        const validItems = items
+            .filter(item => item.productName && parseInt(item.quantity) > 0)
+            .map(item => ({
+                productName: item.productName,
+                quantity: parseInt(item.quantity)
+            }));
+
+        if (validItems.length === 0) {
+            alert("Veuillez ajouter au moins un produit avec une quantité valide.");
+            return;
+        }
+
+        const pointOfSale = pointsOfSaleData?.find(pos => pos.id === selectedPointOfSaleId);
+
+        const distributionLog: Omit<DistributionLog, 'id'> = {
+            date: dialogDate,
+            pointOfSaleId: selectedPointOfSaleId,
+            pointOfSaleName: pointOfSale?.name || 'Inconnu',
+            items: validItems
+        };
+
+        addDocumentNonBlocking(collection(firestore, 'distributionLogs'), distributionLog);
+
+        setIsDialogOpen(false);
+        setItems([{ productName: '', quantity: '' }]);
+        setSelectedPointOfSaleId('');
+    };
+
+    const groupedByDate = useMemo(() => {
+        if (!filteredData) return {};
+        return filteredData.reduce((acc, log) => {
+            const date = log.date;
+            if (!acc[date]) {
+                acc[date] = [];
+            }
+            acc[date].push(log);
+            return acc;
+        }, {} as Record<string, DistributionLog[]>);
+    }, [filteredData]);
     
-    const totalsByPOS = filteredData.reduce((acc, log) => {
-        if (!acc[log.pointOfSaleName]) {
-            acc[log.pointOfSaleName] = 0;
-        }
-        acc[log.pointOfSaleName] += log.items.reduce((sum, item) => sum + item.quantity, 0);
-        return acc;
-    }, {} as Record<string, number>);
+    const totalsByPOS = useMemo(() => {
+        if (!filteredData) return {};
+        return filteredData.reduce((acc, log) => {
+            if (!acc[log.pointOfSaleName]) {
+                acc[log.pointOfSaleName] = 0;
+            }
+            acc[log.pointOfSaleName] += log.items.reduce((sum, item) => sum + item.quantity, 0);
+            return acc;
+        }, {} as Record<string, number>);
+    }, [filteredData]);
 
     const availableStock = useMemo(() => {
         const selectedDate = new Date(dialogDate).toDateString();
+
+        if (!productionData || !distributionData) return {};
 
         const productionForDay = productionData.filter(p => new Date(p.date).toDateString() === selectedDate);
         const distributionForDay = distributionData.filter(d => new Date(d.date).toDateString() === selectedDate);
@@ -102,11 +177,12 @@ export default function DistributionPage() {
         });
 
         return stock;
-    }, [dialogDate]);
+    }, [dialogDate, productionData, distributionData]);
 
     const allProducts = useMemo(() => {
-        return Array.from(new Set(productionData.map(p => p.productName))).sort();
-    }, []);
+        if (!productsData) return [];
+        return Array.from(new Set(productsData.map(p => p.name))).sort();
+    }, [productsData]);
 
 
     return (
@@ -142,9 +218,15 @@ export default function DistributionPage() {
                             ))}
                         </SelectContent>
                     </Select>
-                    <Dialog onOpenChange={(open) => !open && setItems([{ productName: '', quantity: '' }])}>
+                    <Dialog onOpenChange={(open) => {
+                        setIsDialogOpen(open);
+                        if (!open) {
+                            setItems([{ productName: '', quantity: '' }]);
+                            setSelectedPointOfSaleId('');
+                        }
+                    }}>
                         <DialogTrigger asChild>
-                            <Button className="w-full sm:w-auto">
+                            <Button className="w-full sm:w-auto" disabled={!user}>
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Nouvelle Distribution
                             </Button>
@@ -163,12 +245,13 @@ export default function DistributionPage() {
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="pos" className="text-right">Point de Vente</Label>
-                                     <Select>
+                                     <Select value={selectedPointOfSaleId} onValueChange={setSelectedPointOfSaleId}>
                                         <SelectTrigger className="col-span-3">
                                             <SelectValue placeholder="Sélectionnez un point de vente" />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {pointsOfSaleData.map(pos => (
+                                            {isLoadingPos && <SelectItem value="loading" disabled>Chargement...</SelectItem>}
+                                            {pointsOfSaleData?.map(pos => (
                                                 <SelectItem key={pos.id} value={pos.id}>{pos.name}</SelectItem>
                                             ))}
                                         </SelectContent>
@@ -190,7 +273,7 @@ export default function DistributionPage() {
                                                     <SelectValue placeholder="Sélectionnez un produit" />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {allProducts.map(product => (
+                                                    {isLoadingProducts ? <SelectItem value="loading" disabled>Chargement...</SelectItem> : allProducts.map(product => (
                                                         <SelectItem key={product} value={product}>
                                                             {product} (Dispo: {availableStock[product] || 0})
                                                         </SelectItem>
@@ -234,7 +317,7 @@ export default function DistributionPage() {
                                 </Button>
                             </div>
                             <DialogFooter>
-                                <Button type="submit">Enregistrer la distribution</Button>
+                                <Button type="submit" onClick={handleSaveDistribution}>Enregistrer la distribution</Button>
                             </DialogFooter>
                         </DialogContent>
                     </Dialog>
@@ -258,7 +341,9 @@ export default function DistributionPage() {
 
 
             <div className="space-y-4">
-                {Object.entries(groupedByDate).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime()).map(([date, logs]) => (
+                {isLoadingDistribution ? (
+                     <Card><CardContent className="pt-6 text-center text-muted-foreground">Chargement...</CardContent></Card>
+                ): Object.keys(groupedByDate).length > 0 ? (Object.entries(groupedByDate).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime()).map(([date, logs]) => (
                     <Card key={date}>
                         <CardHeader>
                             <CardTitle className="font-headline text-lg">{format(new Date(date), 'EEEE, dd MMMM yyyy', { locale: fr })}</CardTitle>
@@ -298,8 +383,16 @@ export default function DistributionPage() {
                              ))}
                         </CardContent>
                     </Card>
-                ))}
+                ))) : (
+                     <Card>
+                        <CardContent className="pt-6">
+                            <p className="text-center text-muted-foreground">Aucune distribution trouvée pour {months.find(m => m.value === selectedMonth)?.label} {selectedYear}.</p>
+                        </CardContent>
+                    </Card>
+                )}
             </div>
         </div>
     );
 }
+
+    

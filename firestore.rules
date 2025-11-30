@@ -125,6 +125,11 @@ service cloud.firestore {
        allow read: if isSignedIn();
        allow write: if isSignedIn();
     }
+    
+    match /distributionLogs/{logId} {
+       allow read: if isSignedIn();
+       allow write: if isSignedIn();
+    }
 
 
     /**
@@ -169,4 +174,5 @@ service cloud.firestore {
   }
 }
 
+    
     

@@ -20,12 +20,30 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import React, { useState } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 export default function ProductionPage() {
 
+    const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
+    const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+
+    const years = Array.from(new Set(productionData.map(log => new Date(log.date).getFullYear()))).sort((a, b) => b - a);
+    const months = [
+        { value: 0, label: "Janvier" }, { value: 1, label: "Février" }, { value: 2, label: "Mars" },
+        { value: 3, label: "Avril" }, { value: 4, label: "Mai" }, { value: 5, label: "Juin" },
+        { value: 6, label: "Juillet" }, { value: 7, label: "Août" }, { value: 8, label: "Septembre" },
+        { value: 9, label: "Octobre" }, { value: 10, label: "Novembre" }, { value: 11, label: "Décembre" },
+    ];
+
+    const filteredData = productionData.filter(log => {
+        const logDate = new Date(log.date);
+        return logDate.getMonth() === selectedMonth && logDate.getFullYear() === selectedYear;
+    });
+
     // Group by date
-    const groupedByDate = productionData.reduce((acc, log) => {
+    const groupedByDate = filteredData.reduce((acc, log) => {
         const date = log.date;
         if (!acc[date]) {
             acc[date] = [];
@@ -37,7 +55,7 @@ export default function ProductionPage() {
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                     <Button asChild variant="outline" size="icon">
                         <Link href="/">
@@ -47,94 +65,124 @@ export default function ProductionPage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Suivi de Production</h1>
                 </div>
-                <Dialog>
-                    <DialogTrigger asChild>
-                        <Button>
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            Ajouter un rapport
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-[425px]">
-                        <DialogHeader>
-                            <DialogTitle className="font-headline">Ajouter un rapport de production</DialogTitle>
-                            <DialogDescription>
-                                Remplissez les détails ci-dessous. La quantité pour la vente sera calculée automatiquement.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                             <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="date" className="text-right">Date</Label>
-                                <Input id="date" type="date" defaultValue={new Date().toISOString().substring(0, 10)} className="col-span-3" />
+                 <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                    <Select value={String(selectedMonth)} onValueChange={(value) => setSelectedMonth(Number(value))}>
+                        <SelectTrigger className="w-full sm:w-[180px]">
+                            <SelectValue placeholder="Mois" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {months.map(month => (
+                                <SelectItem key={month.value} value={String(month.value)}>{month.label}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                     <Select value={String(selectedYear)} onValueChange={(value) => setSelectedYear(Number(value))}>
+                        <SelectTrigger className="w-full sm:w-[120px]">
+                            <SelectValue placeholder="Année" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {years.map(year => (
+                                <SelectItem key={year} value={String(year)}>{year}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <Dialog>
+                        <DialogTrigger asChild>
+                            <Button className="w-full sm:w-auto">
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Ajouter un rapport
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-[425px]">
+                            <DialogHeader>
+                                <DialogTitle className="font-headline">Ajouter un rapport de production</DialogTitle>
+                                <DialogDescription>
+                                    Remplissez les détails ci-dessous. La quantité pour la vente sera calculée automatiquement.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <div className="grid gap-4 py-4">
+                                 <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="date" className="text-right">Date</Label>
+                                    <Input id="date" type="date" defaultValue={new Date().toISOString().substring(0, 10)} className="col-span-3" />
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="productName" className="text-right">Produit</Label>
+                                    <Input id="productName" placeholder="ex: Croissant" className="col-span-3" />
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="quantityProduced" className="text-right">Total Produit</Label>
+                                    <Input id="quantityProduced" type="number" placeholder="0" className="col-span-3" />
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="quantityFailed" className="text-right">Ratés</Label>
+                                    <Input id="quantityFailed" type="number" placeholder="0" className="col-span-3" />
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="quantityForStaff" className="text-right">Pour le Personnel</Label>
+                                    <Input id="quantityForStaff" type="number" placeholder="0" className="col-span-3" />
+                                </div>
                             </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="productName" className="text-right">Produit</Label>
-                                <Input id="productName" placeholder="ex: Croissant" className="col-span-3" />
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="quantityProduced" className="text-right">Total Produit</Label>
-                                <Input id="quantityProduced" type="number" placeholder="0" className="col-span-3" />
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="quantityFailed" className="text-right">Ratés</Label>
-                                <Input id="quantityFailed" type="number" placeholder="0" className="col-span-3" />
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="quantityForStaff" className="text-right">Pour le Personnel</Label>
-                                <Input id="quantityForStaff" type="number" placeholder="0" className="col-span-3" />
-                            </div>
-                        </div>
-                        <DialogFooter>
-                            <Button type="submit">Enregistrer le rapport</Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
+                            <DialogFooter>
+                                <Button type="submit">Enregistrer le rapport</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+                </div>
             </div>
 
             <div className="space-y-4">
-                {Object.entries(groupedByDate).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime()).map(([date, logs]) => (
-                    <Collapsible key={date} asChild>
-                         <Card>
-                            <CollapsibleTrigger asChild>
-                                <div className="flex items-center justify-between cursor-pointer p-6">
-                                    <div>
-                                        <CardTitle className="font-headline text-lg">{format(new Date(date), 'EEEE, dd MMMM yyyy', { locale: fr })}</CardTitle>
-                                        <CardDescription className="mt-1">Rapport de production pour cette journée.</CardDescription>
+                {Object.keys(groupedByDate).length > 0 ? (
+                    Object.entries(groupedByDate).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime()).map(([date, logs]) => (
+                        <Collapsible key={date} asChild defaultOpen>
+                             <Card>
+                                <CollapsibleTrigger asChild>
+                                    <div className="flex items-center justify-between cursor-pointer p-6">
+                                        <div>
+                                            <CardTitle className="font-headline text-lg">{format(new Date(date), 'EEEE, dd MMMM yyyy', { locale: fr })}</CardTitle>
+                                            <CardDescription className="mt-1">Rapport de production pour cette journée.</CardDescription>
+                                        </div>
+                                        <Button variant="ghost" size="icon" className="group">
+                                            <ChevronDown className="h-5 w-5 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                                            <span className="sr-only">Voir les détails</span>
+                                        </Button>
                                     </div>
-                                    <Button variant="ghost" size="icon">
-                                        <ChevronDown className="h-5 w-5 transition-transform duration-200" />
-                                        <span className="sr-only">Voir les détails</span>
-                                    </Button>
-                                </div>
-                            </CollapsibleTrigger>
-                            <CollapsibleContent>
-                                <CardContent className="pt-0">
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                <TableHead>Produit</TableHead>
-                                                <TableHead className="text-right">Total Produit</TableHead>
-                                                <TableHead className="text-right text-destructive">Ratés</TableHead>
-                                                <TableHead className="text-right text-amber-600">Pour le Personnel</TableHead>
-                                                <TableHead className="text-right font-bold text-primary">Pour la Vente</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {logs.map((log) => (
-                                                <TableRow key={log.id}>
-                                                    <TableCell className="font-medium">{log.productName}</TableCell>
-                                                    <TableCell className="text-right">{log.quantityProduced}</TableCell>
-                                                    <TableCell className="text-right text-destructive">{log.quantityFailed}</TableCell>
-                                                    <TableCell className="text-right text-amber-600">{log.quantityForStaff}</TableCell>
-                                                    <TableCell className="text-right font-bold text-primary">{log.quantityForSale}</TableCell>
+                                </CollapsibleTrigger>
+                                <CollapsibleContent>
+                                    <CardContent className="pt-0">
+                                        <Table>
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Produit</TableHead>
+                                                    <TableHead className="text-right">Total Produit</TableHead>
+                                                    <TableHead className="text-right text-destructive">Ratés</TableHead>
+                                                    <TableHead className="text-right text-amber-600">Pour le Personnel</TableHead>
+                                                    <TableHead className="text-right font-bold text-primary">Pour la Vente</TableHead>
                                                 </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </CardContent>
-                            </CollapsibleContent>
-                        </Card>
-                    </Collapsible>
-                ))}
+                                            </TableHeader>
+                                            <TableBody>
+                                                {logs.map((log) => (
+                                                    <TableRow key={log.id}>
+                                                        <TableCell className="font-medium">{log.productName}</TableCell>
+                                                        <TableCell className="text-right">{log.quantityProduced}</TableCell>
+                                                        <TableCell className="text-right text-destructive">{log.quantityFailed}</TableCell>
+                                                        <TableCell className="text-right text-amber-600">{log.quantityForStaff}</TableCell>
+                                                        <TableCell className="text-right font-bold text-primary">{log.quantityForSale}</TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </CardContent>
+                                </CollapsibleContent>
+                            </Card>
+                        </Collapsible>
+                    ))
+                ) : (
+                    <Card>
+                        <CardContent className="pt-6">
+                            <p className="text-center text-muted-foreground">Aucun rapport de production trouvé pour {months.find(m => m.value === selectedMonth)?.label} {selectedYear}.</p>
+                        </CardContent>
+                    </Card>
+                )}
             </div>
         </div>
     );

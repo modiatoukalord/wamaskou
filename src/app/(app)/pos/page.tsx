@@ -2,8 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { salesData, pointsOfSaleData } from "@/lib/data";
-import { ArrowLeft, DollarSign, ShoppingCart, Star } from "lucide-react";
+import { salesData, pointsOfSaleData, distributionData } from "@/lib/data";
+import { ArrowLeft, DollarSign, ShoppingCart, ArchiveX } from "lucide-react";
 import Link from "next/link";
 import React, { useState, useMemo } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -30,22 +30,27 @@ export default function POSPerformancePage() {
                        saleDate.getMonth() === selectedMonth &&
                        saleDate.getFullYear() === selectedYear;
             });
+            
+            const posDistribution = distributionData.filter(dist => {
+                const distDate = new Date(dist.date);
+                return dist.pointOfSaleId === pos.id &&
+                       distDate.getMonth() === selectedMonth &&
+                       distDate.getFullYear() === selectedYear;
+            });
 
             const totalRevenue = posSales.reduce((sum, sale) => sum + sale.total, 0);
-            const totalSales = posSales.length;
+            const totalSalesCount = posSales.length;
 
-            const productQuantities = posSales.flatMap(sale => sale.items).reduce((acc, item) => {
-                acc[item.name] = (acc[item.name] || 0) + item.quantity;
-                return acc;
-            }, {} as Record<string, number>);
+            const totalDistributed = posDistribution.reduce((sum, dist) => sum + dist.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
+            const totalSold = posSales.reduce((sum, sale) => sum + sale.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
+            const unsoldItems = totalDistributed - totalSold;
 
-            const topProduct = Object.entries(productQuantities).sort(([, a], [, b]) => b - a)[0];
 
             return {
                 ...pos,
                 totalRevenue,
-                totalSales,
-                topProduct: topProduct ? `${topProduct[0]} (${topProduct[1]})` : 'N/A',
+                totalSales: totalSalesCount,
+                unsoldItems: unsoldItems > 0 ? unsoldItems : 0, // Ensure it's not negative
             };
         });
     }, [selectedMonth, selectedYear]);
@@ -109,10 +114,10 @@ export default function POSPerformancePage() {
                                 </div>
                             </div>
                              <div className="flex items-center p-4 bg-muted/50 rounded-lg">
-                                <Star className="h-6 w-6 text-amber-500 mr-4" />
+                                <ArchiveX className="h-6 w-6 text-destructive mr-4" />
                                 <div>
-                                    <p className="text-sm text-muted-foreground">Top Produit</p>
-                                    <p className="text-lg font-bold">{pos.topProduct}</p>
+                                    <p className="text-sm text-muted-foreground">Articles Invendus</p>
+                                    <p className="text-lg font-bold">{pos.unsoldItems} Unités</p>
                                 </div>
                             </div>
                         </CardContent>

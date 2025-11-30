@@ -146,39 +146,26 @@ service cloud.firestore {
     }
 
     /**
-     * @description Manages access to employee data. All signed-in users (e.g., staff)
-     *              can read employee profiles, but writes are disabled until a clear
-     *              authorization model (e.g., self-service or admin-only) is defined.
+     * @description Manages access to employee data. For this internal app,
+     *              all signed-in users (staff) can read and manage employee profiles.
      * @path /employees/{employeeId}
-     * @allow (get) A signed-in user reads an employee's profile.
-     * @deny (create) Any user attempts to create a new employee profile.
-     * @deny (get) An unauthenticated user tries to read employee data.
-     * @principle Authenticated-read access for internal data. Writes are blocked pending schema update.
+     * @allow (read, write) Any signed-in user can manage employee data.
+     * @principle Authenticated read/write for internal data management.
      */
     match /employees/{employeeId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
-      // CRITICAL: Cannot implement secure writes. The 'Employee' entity does not have a field to link to an auth user.
-      // Consider making the document ID `{employeeId}` equal to the employee's auth UID for self-management,
-      // or add an `admin` role system.
-      allow create: if false; // TODO: Add admin role check or allow self-creation if employeeId == request.auth.uid.
-      allow update: if false; // TODO: Add admin role check or allow self-updates.
-      allow delete: if false; // TODO: Add admin role check.
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
 
       /**
-       * @description Manages access to employee work schedules. Access is governed by the parent employee.
+       * @description Manages access to employee work schedules. Access is governed
+       *              by the parent employee, so any signed-in user can manage schedules.
        * @path /employees/{employeeId}/schedules/{scheduleId}
-       * @allow (get) A signed-in user reads an employee's schedule.
-       * @deny (create) Any user attempts to create a schedule.
+       * @allow (read, write) A signed-in user can manage an employee's schedule.
        * @principle Access rules are derived from the parent document's security context.
        */
       match /schedules/{scheduleId} {
-        allow get: if isSignedIn();
-        allow list: if isSignedIn();
-        // Writes are disabled as they depend on the parent employee's security, which currently blocks writes.
-        allow create: if false; // TODO: Allow if user is owner/admin of parent employee and request.resource.data.employeeId == employeeId.
-        allow update: if false;
-        allow delete: if false;
+        allow read: if isSignedIn();
+        allow write: if isSignedIn();
       }
     }
   }

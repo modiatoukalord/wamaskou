@@ -8,7 +8,7 @@ import { inventoryData, inventoryLogsData } from "@/lib/data";
 import { PlusCircle, ArrowLeft, Edit, Check, ChevronDown, History } from "lucide-react";
 import type { InventoryItem } from "@/lib/types";
 import Link from "next/link";
-import { useState } from "react";
+import React, { useState } from "react";
 import {
     Dialog,
     DialogContent,
@@ -25,13 +25,23 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 
-
 function InventoryTable({ items, isInventoryMode, onQuantityChange }: { items: InventoryItem[], isInventoryMode: boolean, onQuantityChange: (itemId: string, newQuantity: number) => void }) {
     const stockLevelText = {
         'In Stock': 'En Stock',
         'Low Stock': 'Stock Faible',
         'Out of Stock': 'En Rupture'
     };
+
+    const getItemHistory = (itemId: string) => {
+        return inventoryLogsData
+            .map(log => ({
+                date: log.date,
+                itemLog: log.items.find(item => item.itemId === itemId)
+            }))
+            .filter(entry => entry.itemLog)
+            .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    };
+
     return (
         <Table>
             <TableHeader>
@@ -40,32 +50,71 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange }: { items: I
                     <TableHead>Quantité</TableHead>
                     <TableHead>Unité</TableHead>
                     <TableHead className="text-center">Niveau de stock</TableHead>
+                    <TableHead className="text-center w-[120px]">Historique</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
                 {items.map((item) => (
-                    <TableRow key={item.id}>
-                        <TableCell className="font-medium">{item.name}</TableCell>
-                        <TableCell>
-                            {isInventoryMode ? (
-                                <Input
-                                    type="number"
-                                    defaultValue={item.quantity}
-                                    onChange={(e) => onQuantityChange(item.id, parseInt(e.target.value, 10) || 0)}
-                                    className="w-24"
-                                />
-                            ) : (
-                                item.quantity
-                            )}
-                        </TableCell>
-                        <TableCell>{item.unit}</TableCell>
-                        <TableCell className="text-center">
-                            <Badge variant={item.stockLevel === 'In Stock' ? 'default' : item.stockLevel === 'Low Stock' ? 'secondary' : 'destructive'}
-                                className="capitalize">
-                                {stockLevelText[item.stockLevel]}
-                            </Badge>
-                        </TableCell>
-                    </TableRow>
+                    <Collapsible asChild key={item.id}>
+                        <>
+                            <TableRow>
+                                <TableCell className="font-medium">{item.name}</TableCell>
+                                <TableCell>
+                                    {isInventoryMode ? (
+                                        <Input
+                                            type="number"
+                                            defaultValue={item.quantity}
+                                            onChange={(e) => onQuantityChange(item.id, parseInt(e.target.value, 10) || 0)}
+                                            className="w-24"
+                                        />
+                                    ) : (
+                                        item.quantity
+                                    )}
+                                </TableCell>
+                                <TableCell>{item.unit}</TableCell>
+                                <TableCell className="text-center">
+                                    <Badge variant={item.stockLevel === 'In Stock' ? 'default' : item.stockLevel === 'Low Stock' ? 'secondary' : 'destructive'}
+                                        className="capitalize">
+                                        {stockLevelText[item.stockLevel]}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell className="text-center">
+                                    <CollapsibleTrigger asChild>
+                                        <Button variant="ghost" size="sm" className="group">
+                                            <History className="h-4 w-4 mr-1" />
+                                            Voir
+                                            <ChevronDown className="h-4 w-4 ml-1 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                                        </Button>
+                                    </CollapsibleTrigger>
+                                </TableCell>
+                            </TableRow>
+                            <CollapsibleContent asChild>
+                                <tr className="bg-muted/50">
+                                    <TableCell colSpan={5} className="p-0">
+                                        <div className="p-4">
+                                            <h4 className="font-semibold mb-2 px-2">Historique pour : {item.name}</h4>
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow>
+                                                        <TableHead className="pl-4">Date</TableHead>
+                                                        <TableHead className="text-right pr-4">Quantité Enregistrée</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                    {getItemHistory(item.id).map((log, index) => (
+                                                        <TableRow key={index}>
+                                                            <TableCell className="pl-4">{format(new Date(log.date), 'dd MMMM yyyy', { locale: fr })}</TableCell>
+                                                            <TableCell className="text-right pr-4">{log.itemLog!.quantity} {log.itemLog!.unit}</TableCell>
+                                                        </TableRow>
+                                                    ))}
+                                                </TableBody>
+                                            </Table>
+                                        </div>
+                                    </TableCell>
+                                </tr>
+                            </CollapsibleContent>
+                        </>
+                    </Collapsible>
                 ))}
             </TableBody>
         </Table>
@@ -84,8 +133,6 @@ export default function InventoryPage() {
             )
         );
     };
-
-    const sortedLogs = [...inventoryLogsData].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
     return (
         <div className="space-y-6">
@@ -156,6 +203,7 @@ export default function InventoryPage() {
             <Card>
                 <CardHeader>
                     <CardTitle className="font-headline">Stock Actuel des Ingrédients</CardTitle>
+                    <CardDescription>Cliquez sur "Faire l'inventaire" pour modifier les quantités. Utilisez l'icône d'historique pour voir les relevés précédents pour chaque article.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <InventoryTable 
@@ -163,49 +211,6 @@ export default function InventoryPage() {
                         isInventoryMode={isInventoryMode}
                         onQuantityChange={handleQuantityChange}
                     />
-                </CardContent>
-            </Card>
-
-            <Card>
-                <CardHeader>
-                    <div className="flex items-center gap-2">
-                        <History className="h-5 w-5 text-muted-foreground" />
-                        <CardTitle className="font-headline">Historique des Inventaires</CardTitle>
-                    </div>
-                    <CardDescription>Consultez les précédents relevés de stock.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                     {sortedLogs.map((log) => (
-                        <Collapsible key={log.id} className="border-t first:border-t-0">
-                            <CollapsibleTrigger asChild>
-                                <div className="flex w-full justify-between items-center cursor-pointer hover:bg-muted/50 rounded-md p-3">
-                                    <p className="font-semibold text-primary">{format(new Date(log.date), 'dd MMMM yyyy', { locale: fr })}</p>
-                                    <Button variant="ghost" size="sm" className="group">
-                                        Voir les détails
-                                        <ChevronDown className="h-4 w-4 ml-2 transition-transform duration-200 group-data-[state=open]:rotate-180" />
-                                    </Button>
-                                </div>
-                            </CollapsibleTrigger>
-                            <CollapsibleContent className="px-3 pb-3">
-                                <Table>
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Article</TableHead>
-                                            <TableHead className="text-right">Quantité Enregistrée</TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {log.items.map((item, index) => (
-                                            <TableRow key={index}>
-                                                <TableCell>{item.itemName}</TableCell>
-                                                <TableCell className="text-right">{item.quantity} {item.unit}</TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
-                            </CollapsibleContent>
-                        </Collapsible>
-                     ))}
                 </CardContent>
             </Card>
         </div>

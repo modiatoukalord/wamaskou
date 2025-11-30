@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { productionData } from "@/lib/data";
-import { ArrowLeft, PlusCircle, ChevronDown } from "lucide-react";
+import { ArrowLeft, PlusCircle, ChevronDown, Package, PackageCheck, XCircle, Users } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -51,6 +51,11 @@ export default function ProductionPage() {
         acc[date].push(log);
         return acc;
     }, {} as Record<string, typeof productionData>);
+    
+    const totalProduced = filteredData.reduce((sum, log) => sum + log.quantityProduced, 0);
+    const totalForSale = filteredData.reduce((sum, log) => sum + log.quantityForSale, 0);
+    const totalFailed = filteredData.reduce((sum, log) => sum + log.quantityFailed, 0);
+    const totalForStaff = filteredData.reduce((sum, log) => sum + log.quantityForStaff, 0);
 
 
     return (
@@ -130,6 +135,49 @@ export default function ProductionPage() {
                 </div>
             </div>
 
+             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Production Totale</CardTitle>
+                        <Package className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{totalProduced}</div>
+                        <p className="text-xs text-muted-foreground">Unités produites ce mois</p>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Production Vendable</CardTitle>
+                        <PackageCheck className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{totalForSale}</div>
+                        <p className="text-xs text-muted-foreground">Unités prêtes à la vente</p>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Produits Ratés</CardTitle>
+                        <XCircle className="h-4 w-4 text-muted-foreground text-destructive" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold text-destructive">{totalFailed}</div>
+                        <p className="text-xs text-muted-foreground">Unités non conformes</p>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Pour le Personnel</CardTitle>
+                        <Users className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{totalForStaff}</div>
+                        <p className="text-xs text-muted-foreground">Unités distribuées au personnel</p>
+                    </CardContent>
+                </Card>
+            </div>
+
             <div className="space-y-4">
                 {Object.keys(groupedByDate).length > 0 ? (
                     Object.entries(groupedByDate).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime()).map(([date, logs]) => (
@@ -186,4 +234,5 @@ export default function ProductionPage() {
             </div>
         </div>
     );
-}
+
+    

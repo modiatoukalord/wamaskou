@@ -8,6 +8,7 @@ import { inventoryData } from "@/lib/data";
 import { PlusCircle, ArrowLeft } from "lucide-react";
 import type { InventoryItem } from "@/lib/types";
 import Link from "next/link";
+import { useState } from "react";
 
 function InventoryTable({ items }: { items: InventoryItem[] }) {
     const stockLevelText = {
@@ -46,7 +47,23 @@ function InventoryTable({ items }: { items: InventoryItem[] }) {
 
 
 export default function InventoryPage() {
-    const ingredients = inventoryData.filter(item => item.type === 'Ingredient');
+    const [ingredients, setIngredients] = useState<InventoryItem[]>(inventoryData.filter(item => item.type === 'Ingredient'));
+
+    const handleAddItem = () => {
+        // This is a placeholder action. In a real app, you'd likely open a dialog
+        // or add a new empty row that can be edited.
+        console.log("Add item button clicked");
+        const newItem: InventoryItem = {
+            id: `INV${Math.floor(Math.random() * 1000)}`,
+            name: 'Nouvel Article',
+            type: 'Ingredient',
+            quantity: 0,
+            unit: 'kg',
+            stockLevel: 'Out of Stock'
+        };
+        // For demonstration, we'll just add a new item to the list.
+        // setIngredients([...ingredients, newItem]);
+    };
 
     return (
         <div className="space-y-6">
@@ -60,7 +77,7 @@ export default function InventoryPage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Inventaire des Ingrédients</h1>
                 </div>
-                <Button>
+                <Button onClick={handleAddItem}>
                     <PlusCircle className="mr-2 h-4 w-4" />
                     Ajouter un article
                 </Button>

@@ -158,7 +158,6 @@ export default function SettingsPage() {
             criticalThreshold: parseFloat(newIngredient.criticalThreshold) || 0,
             type: 'Ingredient' as const,
             quantity: 0, // Initial quantity
-            stockLevel: 'In Stock' as const, // Default stock level
         };
         
         if (editingIngredient) {
@@ -436,5 +435,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    

@@ -7,6 +7,7 @@ import { productionData } from "@/lib/data";
 import { ArrowLeft, PlusCircle } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
+import { fr } from "date-fns/locale";
 import {
     Dialog,
     DialogContent,

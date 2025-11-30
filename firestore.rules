@@ -1,3 +1,4 @@
+
 /**
  * @file firestore.rules
  * @description Security rules for a bakery management application.
@@ -124,10 +125,8 @@ service cloud.firestore {
     match /inventoryItems/{inventoryItemId} {
       allow get: if isSignedIn();
       allow list: if isSignedIn();
-      // CRITICAL: Cannot implement secure owner-only writes. The 'InventoryItem' entity is missing a 'creatorId' or 'lastUpdatedBy' field.
-      allow create: if false; // TODO: Add validation once an authoring field is added to the schema.
-      allow update: if false; // TODO: Add validation once an authoring field is added to the schema.
-      allow delete: if false; // TODO: Add validation once an authoring field is added to the schema.
+      // Allow create, update, delete for any signed-in user for internal management.
+      allow write: if isSignedIn();
     }
 
     /**
@@ -184,4 +183,5 @@ service cloud.firestore {
     }
   }
 }
+
     

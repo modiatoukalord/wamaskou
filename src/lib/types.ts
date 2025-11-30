@@ -23,6 +23,17 @@ export type InventoryItem = {
   stockLevel: 'In Stock' | 'Low Stock' | 'Out of Stock';
 };
 
+export type InventoryLog = {
+    id: string;
+    date: string;
+    items: {
+        itemId: string;
+        itemName: string;
+        quantity: number;
+        unit: string;
+    }[];
+};
+
 export type Expense = {
   id: string;
   date: string;

@@ -1,4 +1,4 @@
-import { Sale, InventoryItem, Expense, StaffMember, Shift, PayrollTransaction, ProductionLog, PointOfSale, DistributionLog } from '@/lib/types';
+import { Sale, InventoryItem, Expense, StaffMember, Shift, PayrollTransaction, ProductionLog, PointOfSale, DistributionLog, InventoryLog } from '@/lib/types';
 
 export const salesData: Sale[] = [
   { id: 'ORD001', customerName: 'Alice Johnson', date: '2023-10-26', total: 45.5, status: 'Paid', type: 'wholesale', items: [{ name: 'Sourdough Loaf', quantity: 2, unitPrice: 10.00 }, { name: 'Croissant', quantity: 5, unitPrice: 5.10 }] },
@@ -21,6 +21,26 @@ export const inventoryData: InventoryItem[] = [
   { id: 'INV007', name: 'Baguette', type: 'Finished Good', quantity: 20, unit: 'pcs', stockLevel: 'In Stock' },
   { id: 'INV008', name: 'Chocolate Chips', type: 'Ingredient', quantity: 10, unit: 'kg', stockLevel: 'In Stock' },
   { id: 'INV009', name: 'Vanilla Extract', type: 'Ingredient', quantity: 0, unit: 'liters', stockLevel: 'Out of Stock' },
+];
+
+export const inventoryLogsData: InventoryLog[] = [
+    {
+        id: 'LOG001',
+        date: '2023-10-25',
+        items: [
+            { itemId: 'INV001', itemName: 'All-Purpose Flour', quantity: 55, unit: 'kg' },
+            { itemId: 'INV003', itemName: 'Unsalted Butter', quantity: 8, unit: 'kg' },
+        ]
+    },
+    {
+        id: 'LOG002',
+        date: '2023-10-18',
+        items: [
+            { itemId: 'INV001', itemName: 'All-Purpose Flour', quantity: 60, unit: 'kg' },
+            { itemId: 'INV002', itemName: 'Granulated Sugar', quantity: 30, unit: 'kg' },
+            { itemId: 'INV003', itemName: 'Unsalted Butter', quantity: 10, unit: 'kg' },
+        ]
+    },
 ];
 
 export const expensesData: Expense[] = [

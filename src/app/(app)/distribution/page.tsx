@@ -22,7 +22,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from "@/firebase";
-import { collection, addDoc } from "firebase/firestore";
+import { collection } from "firebase/firestore";
 import type { Product, PointOfSale, ProductionLog, DistributionLog } from "@/lib/types";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
@@ -58,6 +58,7 @@ export default function DistributionPage() {
     const years = useMemo(() => {
         if (!distributionData && !productionData) return [new Date().getFullYear()];
         const allLogs = [...(distributionData || []), ...(productionData || [])];
+        if (allLogs.length === 0) return [new Date().getFullYear()];
         return Array.from(new Set(allLogs.map(log => new Date(log.date).getFullYear()))).sort((a, b) => b - a);
     }, [distributionData, productionData]);
 
@@ -218,7 +219,7 @@ export default function DistributionPage() {
                             ))}
                         </SelectContent>
                     </Select>
-                    <Dialog onOpenChange={(open) => {
+                    <Dialog open={isDialogOpen} onOpenChange={(open) => {
                         setIsDialogOpen(open);
                         if (!open) {
                             setItems([{ productName: '', quantity: '' }]);
@@ -394,5 +395,3 @@ export default function DistributionPage() {
         </div>
     );
 }
-
-    

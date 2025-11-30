@@ -131,21 +131,19 @@ service cloud.firestore {
     }
 
     /**
-     * @description Manages access to business expenses. All signed-in users (e.g., staff)
-     *              can read expense data, but writes are disabled until ownership is defined.
+     * @description Manages access to business expenses. Authenticated users can
+     *              create expenses and read only their own expenses.
      * @path /expenses/{expenseId}
-     * @allow (get) A signed-in user reads an expense document.
-     * @deny (create) Any user attempts to log a new expense.
-     * @deny (get) An unauthenticated user tries to read financial data.
-     * @principle Authenticated-read access for internal data. Writes are blocked pending schema update.
+     * @allow (create) An authenticated user creates a new expense and correctly sets themself as the owner.
+     * @allow (list) An authenticated user requests a list of their own expenses.
+     * @allow (get) An authenticated user reads one of their own expense documents.
+     * @deny (update, delete) All updates and deletes are disallowed for financial record integrity.
      */
     match /expenses/{expenseId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
-      // CRITICAL: Cannot implement secure owner-only writes. The 'Expense' entity is missing a 'creatorId' or 'loggedBy' field.
-      allow create: if false; // TODO: Add owner validation once the schema includes a creatorId field, e.g., request.resource.data.creatorId == request.auth.uid.
-      allow update: if false; // TODO: Add owner validation, e.g., resource.data.creatorId == request.auth.uid.
-      allow delete: if false; // TODO: Add owner validation, e.g., resource.data.creatorId == request.auth.uid.
+      allow list: if isSignedIn() && request.query.where.get('ownerId', [''])[0] == request.auth.uid;
+      allow get: if isSignedIn() && get(/databases/$(database)/documents/expenses/$(expenseId)).data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if false;
     }
 
     /**
@@ -186,3 +184,4 @@ service cloud.firestore {
     }
   }
 }
+    

@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { staffData, scheduleData } from "@/lib/data";
 import { PlusCircle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import {
@@ -19,9 +18,55 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-
+import React, { useState, useEffect } from 'react';
+import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from '@/firebase';
+import { collection, addDoc } from 'firebase/firestore';
+import type { StaffMember, Shift } from '@/lib/types';
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 export default function StaffPage() {
+    const { firestore, user, auth, isUserLoading } = useFirebase();
+
+    useEffect(() => {
+        if (!isUserLoading && !user) {
+            initiateAnonymousSignIn(auth);
+        }
+    }, [isUserLoading, user, auth]);
+
+    const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
+    const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
+    
+    // Note: This fetches ALL schedules. For a larger app, you'd query schedules for specific employees or date ranges.
+    // For now, we assume a single top-level 'schedules' collection. Let's create it if it doesn't exist.
+    const schedulesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'schedules') : null, [firestore]);
+    const { data: scheduleData, isLoading: isLoadingSchedules } = useCollection<Shift>(schedulesQuery);
+
+
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const initialNewStaffState = { name: '', role: '' as StaffMember['role'], email: '', phone: '', hourlyRate: 0, monthlySalary: 0 };
+    const [newStaff, setNewStaff] = useState(initialNewStaffState);
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { id, value } = e.target;
+        setNewStaff(prev => ({ ...prev, [id]: id === 'hourlyRate' || id === 'monthlySalary' ? parseFloat(value) || 0 : value }));
+    };
+
+    const handleSelectChange = (value: StaffMember['role']) => {
+        setNewStaff(prev => ({ ...prev, role: value }));
+    };
+
+    const handleAddEmployee = () => {
+        if (!firestore || !user) return;
+        if (!newStaff.name || !newStaff.role || !newStaff.email) {
+            alert("Veuillez remplir le nom, le rôle et l'email.");
+            return;
+        }
+
+        addDocumentNonBlocking(collection(firestore, 'employees'), newStaff);
+
+        setNewStaff(initialNewStaffState);
+        setIsDialogOpen(false);
+    };
 
   return (
     <div className="space-y-6">
@@ -35,9 +80,9 @@ export default function StaffPage() {
             </Button>
             <h1 className="text-3xl font-headline font-bold tracking-tight">Gestion du Personnel</h1>
         </div>
-        <Dialog>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button>
+            <Button disabled={!user}>
               <PlusCircle className="mr-2 h-4 w-4" />
               Ajouter un employé
             </Button>
@@ -54,20 +99,20 @@ export default function StaffPage() {
                 <Label htmlFor="name" className="text-right">
                   Nom
                 </Label>
-                <Input id="name" placeholder="ex: Jean Dupont" className="col-span-3" />
+                <Input id="name" placeholder="ex: Jean Dupont" value={newStaff.name} onChange={handleInputChange} className="col-span-3" />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="role" className="text-right">
                   Rôle
                 </Label>
-                 <Select>
+                 <Select value={newStaff.role} onValueChange={handleSelectChange}>
                     <SelectTrigger className="col-span-3">
                         <SelectValue placeholder="Sélectionnez un rôle" />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="baker">Pâtissier</SelectItem>
-                        <SelectItem value="cashier">Caissier</SelectItem>
-                        <SelectItem value="manager">Manager</SelectItem>
+                        <SelectItem value="Baker">Pâtissier</SelectItem>
+                        <SelectItem value="Cashier">Caissier</SelectItem>
+                        <SelectItem value="Manager">Manager</SelectItem>
                     </SelectContent>
                 </Select>
               </div>
@@ -75,29 +120,29 @@ export default function StaffPage() {
                 <Label htmlFor="email" className="text-right">
                   Email
                 </Label>
-                <Input id="email" type="email" placeholder="ex: email@example.com" className="col-span-3" />
+                <Input id="email" type="email" placeholder="ex: email@example.com" value={newStaff.email} onChange={handleInputChange} className="col-span-3" />
               </div>
                <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="phone" className="text-right">
                   Téléphone
                 </Label>
-                <Input id="phone" type="tel" placeholder="ex: 123-456-7890" className="col-span-3" />
+                <Input id="phone" type="tel" placeholder="ex: 123-456-7890" value={newStaff.phone} onChange={handleInputChange} className="col-span-3" />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="hourlyRate" className="text-right">
                   Taux Horaire
                 </Label>
-                <Input id="hourlyRate" type="number" placeholder="0.00" className="col-span-3" />
+                <Input id="hourlyRate" type="number" placeholder="0.00" value={newStaff.hourlyRate} onChange={handleInputChange} className="col-span-3" />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="monthlySalary" className="text-right">
                   Salaire Mensuel
                 </Label>
-                <Input id="monthlySalary" type="number" placeholder="0.00" className="col-span-3" />
+                <Input id="monthlySalary" type="number" placeholder="0.00" value={newStaff.monthlySalary || ''} onChange={handleInputChange} className="col-span-3" />
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit">Enregistrer l'employé</Button>
+              <Button type="button" onClick={handleAddEmployee}>Enregistrer l'employé</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -117,7 +162,12 @@ export default function StaffPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {staffData.map((staff) => (
+                {isLoadingStaff && (
+                    <TableRow>
+                        <TableCell colSpan={3} className="text-center">Chargement du personnel...</TableCell>
+                    </TableRow>
+                )}
+                {staffData && staffData.map((staff) => (
                   <TableRow key={staff.id}>
                     <TableCell className="font-medium">{staff.name}</TableCell>
                     <TableCell>
@@ -129,6 +179,11 @@ export default function StaffPage() {
                     </TableCell>
                   </TableRow>
                 ))}
+                {!isLoadingStaff && (!staffData || staffData.length === 0) && (
+                     <TableRow>
+                        <TableCell colSpan={3} className="text-center">Aucun employé trouvé. Commencez par en ajouter un.</TableCell>
+                    </TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>
@@ -149,13 +204,23 @@ export default function StaffPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {scheduleData.slice(0, 5).map((shift) => (
+                 {isLoadingSchedules && (
+                    <TableRow>
+                        <TableCell colSpan={3} className="text-center">Chargement du planning...</TableCell>
+                    </TableRow>
+                )}
+                {scheduleData && scheduleData.slice(0, 5).map((shift) => (
                   <TableRow key={shift.id}>
                     <TableCell>{new Date(shift.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</TableCell>
                     <TableCell className="font-medium">{shift.staffName}</TableCell>
                     <TableCell>{shift.startTime} - {shift.endTime}</TableCell>
                   </TableRow>
                 ))}
+                 {!isLoadingSchedules && (!scheduleData || scheduleData.length === 0) && (
+                     <TableRow>
+                        <TableCell colSpan={3} className="text-center">Aucun planning trouvé.</TableCell>
+                    </TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>
@@ -163,3 +228,5 @@ export default function StaffPage() {
     </div>
   );
 }
+
+    

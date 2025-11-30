@@ -207,36 +207,35 @@
           "type": "string",
           "description": "Unique identifier for the employee."
         },
-        "firstName": {
+        "name": {
           "type": "string",
-          "description": "First name of the employee."
+          "description": "Full name of the employee."
         },
-        "lastName": {
+        "role": {
           "type": "string",
-          "description": "Last name of the employee."
-        },
-        "position": {
-          "type": "string",
+          "enum": ["Baker", "Cashier", "Manager"],
           "description": "Job position of the employee."
+        },
+        "email": {
+            "type": "string",
+            "format": "email"
+        },
+        "phone": {
+            "type": "string"
         },
         "hourlyRate": {
           "type": "number",
           "description": "Hourly rate of the employee."
         },
-        "scheduleIds": {
-          "type": "array",
-          "description": "References to Schedules. (Relationship: Employee 1:N Schedule)",
-          "items": {
-            "type": "string"
-          }
+        "monthlySalary": {
+            "type": "number",
+            "description": "Optional fixed monthly salary."
         }
       },
       "required": [
-        "id",
-        "firstName",
-        "lastName",
-        "position",
-        "hourlyRate"
+        "name",
+        "role",
+        "email"
       ]
     },
     "Schedule": {
@@ -252,6 +251,10 @@
         "employeeId": {
           "type": "string",
           "description": "Reference to Employee. (Relationship: Employee 1:N Schedule)"
+        },
+        "staffName": {
+            "type": "string",
+            "description": "Denormalized name of the employee for easy display."
         },
         "date": {
           "type": "string",
@@ -270,6 +273,7 @@
       "required": [
         "id",
         "employeeId",
+        "staffName",
         "date",
         "startTime",
         "endTime"
@@ -385,18 +389,14 @@
         }
       },
       {
-        "path": "/employees/{employeeId}/schedules/{scheduleId}",
+        "path": "/schedules/{scheduleId}",
         "definition": {
           "entityName": "Schedule",
           "schema": {
             "$ref": "#/backend/entities/Schedule"
           },
-          "description": "Represents an employee's work schedule.",
+          "description": "Represents an employee's work schedule. Stored top-level for easy cross-employee queries.",
           "params": [
-            {
-              "name": "employeeId",
-              "description": "Unique identifier for the employee."
-            },
             {
               "name": "scheduleId",
               "description": "Unique identifier for the schedule."
@@ -405,7 +405,7 @@
         }
       }
     ],
-    "reasoning": "The Firestore structure is designed to manage bakery operations, including orders, inventory, expenses, and employee schedules. User authentication is enabled via password and anonymous login.  The structure prioritizes Authorization Independence and QAPs. Path-based ownership is used for user-specific data (none in the current schema but considered for future expansion) and collaborative data uses membership maps. Data clarity is achieved through explicit state modeling and predictable schema.\n\n*   **Orders and Order Items:** Orders are stored in a top-level `orders` collection. OrderItems are stored as a subcollection of orders (`/orders/{orderId}/orderItems/{orderItemId}`). This reflects the 1:N relationship and enables efficient querying of items within a specific order.\n*   **Products and Inventory:** Products and InventoryItems maintain a 1:1 relationship. Products are stored in a `products` collection, while inventory items reside in an `inventoryItems` collection. While a subcollection might seem logical, a top-level collection allows for simpler queries across all inventory, and the `productID` field establishes the link. Inventory could also be tracked as a subcollection of products if granular product-level inventory control is needed.\n*   **Expenses:** Expenses are stored in a `expenses` collection. Given the nature of financial data, access should be strictly controlled.\n*   **Employees and Schedules:** Similar to Orders and OrderItems, Employees are stored in the `employees` collection, and their Schedules are in a subcollection `employees/{employeeId}/schedules/{scheduleId}`. This structure supports efficient querying of schedules for a specific employee.\n\n**Authorization Independence:**  Since roles are not present in the current schema, any authorization constraints would need to be incorporated into the documents themselves. Consider storing an `ownerId` on documents where ownership matters, and potentially a `members` map for collaborative scenarios.  For example, if certain employees can only view specific expense categories, then `allowedViewers` field can be added to the document.\n\n**QAPs Support:**  Structural segregation is achieved through the separation of data into distinct collections based on entity type.  For example, `orders`, `products`, `expenses`, and `employees` are all in separate collections. If certain products were \"featured\" and should have public read access, while others were private drafts only accessible to admins, they would need to be in separate collections (`featured_products`, `draft_products`).\n\n**Scalability:** Using subcollections allows for scalability because querying a subcollection is isolated to a specific parent document. This approach prevents collection-wide scans and improves query performance as the database grows.\n"
+    "reasoning": "The Firestore structure is designed to manage bakery operations, including orders, inventory, expenses, and employee schedules. User authentication is enabled via password and anonymous login.  The structure prioritizes Authorization Independence and QAPs. Path-based ownership is used for user-specific data (none in the current schema but considered for future expansion) and collaborative data uses membership maps. Data clarity is achieved through explicit state modeling and predictable schema.\n\n*   **Orders and Order Items:** Orders are stored in a top-level `orders` collection. OrderItems are stored as a subcollection of orders (`/orders/{orderId}/orderItems/{orderItemId}`). This reflects the 1:N relationship and enables efficient querying of items within a specific order.\n*   **Products and Inventory:** Products and InventoryItems maintain a 1:1 relationship. Products are stored in a `products` collection, while inventory items reside in an `inventoryItems` collection. While a subcollection might seem logical, a top-level collection allows for simpler queries across all inventory, and the `productID` field establishes the link. Inventory could also be tracked as a subcollection of products if granular product-level inventory control is needed.\n*   **Expenses:** Expenses are stored in a `expenses` collection. Given the nature of financial data, access should be strictly controlled.\n*   **Employees and Schedules:** Employees are stored in a top-level `employees` collection. Schedules are also stored in a top-level `schedules` collection for easier querying across all employees (e.g., 'show me the full schedule for next week'). The `employeeId` field links a schedule to an employee.\n\n**Authorization Independence:**  Since roles are not present in the current schema, any authorization constraints would need to be incorporated into the documents themselves. Consider storing an `ownerId` on documents where ownership matters, and potentially a `members` map for collaborative scenarios.  For example, if certain employees can only view specific expense categories, then `allowedViewers` field can be added to the document.\n\n**QAPs Support:**  Structural segregation is achieved through the separation of data into distinct collections based on entity type.  For example, `orders`, `products`, `expenses`, and `employees` are all in separate collections. If certain products were \"featured\" and should have public read access, while others were private drafts only accessible to admins, they would need to be in separate collections (`featured_products`, `draft_products`).\n\n**Scalability:** Using subcollections allows for scalability because querying a subcollection is isolated to a specific parent document. This approach prevents collection-wide scans and improves query performance as the database grows.\n"
   }
 }
     

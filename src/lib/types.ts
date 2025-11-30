@@ -40,6 +40,7 @@ export type Expense = {
   category: 'Ingredients' | 'Utilities' | 'Wages' | 'Marketing' | 'Other';
   description: string;
   amount: number;
+  ownerId: string;
 };
 
 export type StaffMember = {
@@ -89,6 +90,7 @@ export type PointOfSale = {
 export type DistributionLog = {
     id: string;
     date: string;
+
     pointOfSaleId: string;
     pointOfSaleName: string;
     items: {
@@ -96,3 +98,5 @@ export type DistributionLog = {
         quantity: number;
     }[];
 };
+
+    

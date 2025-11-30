@@ -265,7 +265,7 @@ export default function SalesPage() {
                  <Tabs defaultValue="wholesale">
                     <CardHeader>
                         <TabsList className="grid w-full grid-cols-2">
-                            <TabsTrigger value="wholesale">Commandes en gros</TabsTrigger>
+                            <TabsTrigger value="wholesale">Commande</TabsTrigger>
                             <TabsTrigger value="pos">Ventes par Point de Vente</TabsTrigger>
                         </TabsList>
                     </CardHeader>

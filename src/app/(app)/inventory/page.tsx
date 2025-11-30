@@ -9,6 +9,19 @@ import { PlusCircle, ArrowLeft } from "lucide-react";
 import type { InventoryItem } from "@/lib/types";
 import Link from "next/link";
 import { useState } from "react";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 
 function InventoryTable({ items }: { items: InventoryItem[] }) {
     const stockLevelText = {
@@ -49,22 +62,6 @@ function InventoryTable({ items }: { items: InventoryItem[] }) {
 export default function InventoryPage() {
     const [ingredients, setIngredients] = useState<InventoryItem[]>(inventoryData.filter(item => item.type === 'Ingredient'));
 
-    const handleAddItem = () => {
-        // This is a placeholder action. In a real app, you'd likely open a dialog
-        // or add a new empty row that can be edited.
-        console.log("Add item button clicked");
-        const newItem: InventoryItem = {
-            id: `INV${Math.floor(Math.random() * 1000)}`,
-            name: 'Nouvel Article',
-            type: 'Ingredient',
-            quantity: 0,
-            unit: 'kg',
-            stockLevel: 'Out of Stock'
-        };
-        // For demonstration, we'll just add a new item to the list.
-        // setIngredients([...ingredients, newItem]);
-    };
-
     return (
         <div className="space-y-6">
             <div className="flex items-center justify-between">
@@ -77,10 +74,52 @@ export default function InventoryPage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Inventaire des Ingrédients</h1>
                 </div>
-                <Button onClick={handleAddItem}>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Ajouter un article
-                </Button>
+                 <Dialog>
+                    <DialogTrigger asChild>
+                        <Button>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Ajouter un article
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-[425px]">
+                        <DialogHeader>
+                            <DialogTitle className="font-headline">Ajouter un nouvel ingrédient</DialogTitle>
+                            <DialogDescription>
+                                Remplissez les informations pour ajouter un nouvel ingrédient à votre inventaire.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="name" className="text-right">Nom</Label>
+                                <Input id="name" placeholder="ex: Farine" className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="quantity" className="text-right">Quantité</Label>
+                                <Input id="quantity" type="number" placeholder="0" className="col-span-3" />
+                            </div>
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="unit" className="text-right">Unité</Label>
+                                <Input id="unit" placeholder="ex: kg, litre, pcs" className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="stockLevel" className="text-right">Niveau</Label>
+                                <Select>
+                                    <SelectTrigger className="col-span-3">
+                                        <SelectValue placeholder="Sélectionnez un niveau" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="In Stock">En Stock</SelectItem>
+                                        <SelectItem value="Low Stock">Stock Faible</SelectItem>
+                                        <SelectItem value="Out of Stock">En Rupture</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+                        <DialogFooter>
+                            <Button type="submit">Enregistrer l'article</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </div>
 
             <Card>

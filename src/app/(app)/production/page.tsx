@@ -20,14 +20,28 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from "@/firebase";
+import { collection } from "firebase/firestore";
+import type { Product } from "@/lib/types";
 
 
 export default function ProductionPage() {
+    const { firestore, user, auth, isUserLoading } = useFirebase();
+
+    useEffect(() => {
+        if (!isUserLoading && !user) {
+            initiateAnonymousSignIn(auth);
+        }
+    }, [isUserLoading, user, auth]);
+
+    const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
+    const { data: productsData, isLoading: isLoadingProducts } = useCollection<Product>(productsQuery);
 
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
     const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+    const [selectedProduct, setSelectedProduct] = useState<string>('');
 
     const years = Array.from(new Set(productionData.map(log => new Date(log.date).getFullYear()))).sort((a, b) => b - a);
     const months = [
@@ -93,7 +107,7 @@ export default function ProductionPage() {
                     </Select>
                     <Dialog>
                         <DialogTrigger asChild>
-                            <Button className="w-full sm:w-auto">
+                            <Button className="w-full sm:w-auto" disabled={!user}>
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Ajouter un rapport
                             </Button>
@@ -112,7 +126,20 @@ export default function ProductionPage() {
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="productName" className="text-right">Produit</Label>
-                                    <Input id="productName" placeholder="ex: Croissant" className="col-span-3" />
+                                    <Select value={selectedProduct} onValueChange={setSelectedProduct}>
+                                        <SelectTrigger className="col-span-3">
+                                            <SelectValue placeholder="Sélectionnez un produit" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {isLoadingProducts ? (
+                                                <SelectItem value="loading" disabled>Chargement...</SelectItem>
+                                            ) : (
+                                                productsData?.map(product => (
+                                                    <SelectItem key={product.id} value={product.name}>{product.name}</SelectItem>
+                                                ))
+                                            )}
+                                        </SelectContent>
+                                    </Select>
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="quantityProduced" className="text-right">Total Produit</Label>
@@ -234,5 +261,8 @@ export default function ProductionPage() {
             </div>
         </div>
     );
+
+    
+}
 
     

@@ -21,7 +21,6 @@
  *
  * Subcollections are used to model clear hierarchical relationships, such as:
  * - /orders/{orderId}/orderItems/{orderItemId}
- * - /employees/{employeeId}/schedules/{scheduleId}
  *
  * ## Key Security Decisions
  * - **Default Deny:** All access is denied by default. Rules explicitly grant
@@ -63,12 +62,10 @@ service cloud.firestore {
 
     /**
      * @description Manages access to customer orders. All signed-in users (e.g., staff)
-     *              can read orders, but writes are disabled until ownership is defined.
+     *              can read and create orders.
      * @path /orders/{orderId}
-     * @allow (get) A signed-in user reads an order document.
-     * @deny (create) Any user attempts to create a new order, as there is no way to securely assign ownership.
-     * @deny (get) An unauthenticated user tries to read an order.
-     * @principle Authenticated-read access for internal data. Writes are blocked pending schema update.
+     * @allow (read, write) A signed-in user reads or creates an order document.
+     * @principle Authenticated-read/write access for internal data.
      */
     match /orders/{orderId} {
       allow read: if isSignedIn();
@@ -85,6 +82,11 @@ service cloud.firestore {
         allow read: if isSignedIn();
         allow write: if isSignedIn();
       }
+    }
+    
+    match /pointsOfSale/{pointOfSaleId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
     }
 
     /**
@@ -103,18 +105,19 @@ service cloud.firestore {
 
     /**
      * @description Manages access to inventory items. All signed-in users (e.g., staff)
-     *              can read inventory data, but writes are disabled until ownership is defined.
+     *              can read and write inventory data for internal management.
      * @path /inventoryItems/{inventoryItemId}
-     * @allow (get) A signed-in user reads an inventory document.
-     * @deny (create) Any user attempts to create a new inventory item.
-     * @deny (get) An unauthenticated user tries to read inventory.
-     * @principle Authenticated-read access for internal data. Writes are blocked pending schema update.
+     * @allow (read, write) Any signed-in user can manage inventory.
+     * @principle Authenticated read/write for internal data.
      */
     match /inventoryItems/{inventoryItemId} {
-      allow get: if isSignedIn();
-      allow list: if isSignedIn();
-      // Allow create, update, delete for any signed-in user for internal management.
+      allow read: if isSignedIn();
       allow write: if isSignedIn();
+    }
+
+    match /inventoryLogs/{logId} {
+       allow read: if isSignedIn();
+       allow write: if isSignedIn();
     }
 
     /**
@@ -143,18 +146,18 @@ service cloud.firestore {
     match /employees/{employeeId} {
       allow read: if isSignedIn();
       allow write: if isSignedIn();
+    }
 
-      /**
-       * @description Manages access to employee work schedules. Access is governed
-       *              by the parent employee, so any signed-in user can manage schedules.
-       * @path /employees/{employeeId}/schedules/{scheduleId}
-       * @allow (read, write) A signed-in user can manage an employee's schedule.
-       * @principle Access rules are derived from the parent document's security context.
-       */
-      match /schedules/{scheduleId} {
-        allow read: if isSignedIn();
-        allow write: if isSignedIn();
-      }
+    /**
+     * @description Manages employee work schedules. For this internal app,
+     *              all signed-in users (staff) can read and manage schedules.
+     * @path /schedules/{scheduleId}
+     * @allow (read, write) Any signed-in user can manage schedule data.
+     * @principle Authenticated read/write for internal data management.
+     */
+    match /schedules/{scheduleId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
     }
   }
 }

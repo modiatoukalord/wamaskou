@@ -184,19 +184,6 @@ export default function SalesPage() {
                                 <Label htmlFor="customerName" className="text-right">Client</Label>
                                 <Input id="customerName" placeholder="Nom du client (si commande en gros)" className="col-span-3" />
                             </div>
-                             <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="status" className="text-right">Statut</Label>
-                                <Select>
-                                    <SelectTrigger className="col-span-3">
-                                        <SelectValue placeholder="Sélectionnez un statut" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="Paid">Payé</SelectItem>
-                                        <SelectItem value="Pending">En attente</SelectItem>
-                                        <SelectItem value="Cancelled">Annulé</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
 
                             <div className="my-4 border-t"></div>
                             

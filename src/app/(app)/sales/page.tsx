@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { salesData } from "@/lib/data";
+import { salesData, pointsOfSaleData } from "@/lib/data";
 import { DollarSign, PlusCircle, ArrowLeft, ChevronDown, X } from "lucide-react";
 import Link from "next/link";
 import React, { useState } from "react";
@@ -22,9 +22,14 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { format } from "date-fns";
-
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { Sale } from "@/lib/types";
 
 export default function SalesPage() {
+    
+    const wholesaleOrders = salesData.filter(sale => sale.type === 'wholesale');
+    const posSales = salesData.filter(sale => sale.type === 'pos');
+
     const todayRevenue = salesData
         .filter(sale => new Date(sale.date).toDateString() === new Date().toDateString() && sale.status === 'Paid')
         .reduce((sum, sale) => sum + sale.total, 0);
@@ -50,6 +55,77 @@ export default function SalesPage() {
         const newItems = items.filter((_, i) => i !== index);
         setItems(newItems);
     };
+    
+    const SalesTable = ({ sales }: { sales: Sale[] }) => (
+         <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead className="w-[120px]">ID Commande</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Client / Point de Vente</TableHead>
+                    <TableHead className="text-center">Statut</TableHead>
+                    <TableHead className="text-right">Total Commande</TableHead>
+                    <TableHead className="w-12" />
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {sales.map((sale) => (
+                    <Collapsible key={sale.id} asChild>
+                         <React.Fragment>
+                            <TableRow>
+                                <TableCell className="font-medium">{sale.id}</TableCell>
+                                <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
+                                <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
+                                <TableCell className="text-center">
+                                    <Badge variant={sale.status === 'Paid' ? 'default' : sale.status === 'Pending' ? 'secondary' : 'destructive'}
+                                        className="capitalize">
+                                        {sale.status === 'Paid' ? 'Payé' : sale.status === 'Pending' ? 'En attente' : 'Annulé'}
+                                    </Badge>
+                                </TableCell>
+                                <TableCell className="text-right font-bold">{sale.total.toFixed(2)} Fcfa</TableCell>
+                                <TableCell>
+                                    <CollapsibleTrigger asChild>
+                                        <Button variant="ghost" size="icon">
+                                            <ChevronDown className="h-4 w-4" />
+                                            <span className="sr-only">Voir détails</span>
+                                        </Button>
+                                    </CollapsibleTrigger>
+                                </TableCell>
+                            </TableRow>
+                            <CollapsibleContent asChild>
+                                <tr className="bg-muted/50">
+                                    <TableCell colSpan={6} className="p-0">
+                                        <div className="p-4">
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow>
+                                                        <TableHead className="pl-12">Article</TableHead>
+                                                        <TableHead className="text-right">PU</TableHead>
+                                                        <TableHead className="text-right">Quantité</TableHead>
+                                                        <TableHead className="text-right pr-12">Total Article</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                {sale.items.map((item, index) => (
+                                                    <TableRow key={`${sale.id}-${index}`} className="border-none">
+                                                        <TableCell className="pl-12">{item.name}</TableCell>
+                                                        <TableCell className="text-right">{item.unitPrice.toFixed(2)} Fcfa</TableCell>
+                                                        <TableCell className="text-right">{item.quantity}</TableCell>
+                                                        <TableCell className="text-right pr-12">{(item.quantity * item.unitPrice).toFixed(2)} Fcfa</TableCell>
+                                                    </TableRow>
+                                                ))}
+                                                </TableBody>
+                                            </Table>
+                                        </div>
+                                    </TableCell>
+                                </tr>
+                            </CollapsibleContent>
+                        </React.Fragment>
+                    </Collapsible>
+                ))}
+            </TableBody>
+        </Table>
+    );
 
 
     return (
@@ -79,9 +155,34 @@ export default function SalesPage() {
                             </DialogDescription>
                         </DialogHeader>
                         <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="saleType" className="text-right">Type de Vente</Label>
+                                <Select>
+                                    <SelectTrigger className="col-span-3">
+                                        <SelectValue placeholder="Sélectionnez un type" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="wholesale">Commande en gros</SelectItem>
+                                        <SelectItem value="pos">Vente en Point de Vente</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="pos" className="text-right">Point de Vente</Label>
+                                <Select>
+                                    <SelectTrigger className="col-span-3">
+                                        <SelectValue placeholder="Sélectionnez un point de vente" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                       {pointsOfSaleData.map(pos => (
+                                          <SelectItem key={pos.id} value={pos.id}>{pos.name}</SelectItem>
+                                       ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="customerName" className="text-right">Client</Label>
-                                <Input id="customerName" placeholder="Nom du client" className="col-span-3" />
+                                <Input id="customerName" placeholder="Nom du client (si commande en gros)" className="col-span-3" />
                             </div>
                              <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="status" className="text-right">Statut</Label>
@@ -155,7 +256,7 @@ export default function SalesPage() {
             <div className="grid gap-4 md:grid-cols-2">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Revenu d'aujourd'hui</CardTitle>
+                        <CardTitle className="text-sm font-medium">Revenu d'aujourd'hui (Total)</CardTitle>
                         <DollarSign className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
@@ -164,7 +265,7 @@ export default function SalesPage() {
                 </Card>
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Revenu de ce mois</CardTitle>
+                        <CardTitle className="text-sm font-medium">Revenu de ce mois (Total)</CardTitle>
                         <DollarSign className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
@@ -174,79 +275,22 @@ export default function SalesPage() {
             </div>
 
             <Card>
-                <CardHeader>
-                    <CardTitle className="font-headline">Détail des commandes</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Table>
-                        <TableHeader>
-                            <TableRow>
-                                <TableHead className="w-[120px]">ID Commande</TableHead>
-                                <TableHead>Date</TableHead>
-                                <TableHead>Client</TableHead>
-                                <TableHead className="text-center">Statut</TableHead>
-                                <TableHead className="text-right">Total Commande</TableHead>
-                                <TableHead className="w-12" />
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {salesData.map((sale) => (
-                                <Collapsible key={sale.id} asChild>
-                                     <React.Fragment>
-                                        <TableRow>
-                                            <TableCell className="font-medium">{sale.id}</TableCell>
-                                            <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
-                                            <TableCell>{sale.customerName}</TableCell>
-                                            <TableCell className="text-center">
-                                                <Badge variant={sale.status === 'Paid' ? 'default' : sale.status === 'Pending' ? 'secondary' : 'destructive'}
-                                                    className="capitalize">
-                                                    {sale.status === 'Paid' ? 'Payé' : sale.status === 'Pending' ? 'En attente' : 'Annulé'}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell className="text-right font-bold">{sale.total.toFixed(2)} Fcfa</TableCell>
-                                            <TableCell>
-                                                <CollapsibleTrigger asChild>
-                                                    <Button variant="ghost" size="icon">
-                                                        <ChevronDown className="h-4 w-4" />
-                                                        <span className="sr-only">Voir détails</span>
-                                                    </Button>
-                                                </CollapsibleTrigger>
-                                            </TableCell>
-                                        </TableRow>
-                                        <CollapsibleContent asChild>
-                                            <tr className="bg-muted/50">
-                                                <TableCell colSpan={6} className="p-0">
-                                                    <div className="p-4">
-                                                        <Table>
-                                                            <TableHeader>
-                                                                <TableRow>
-                                                                    <TableHead className="pl-12">Article</TableHead>
-                                                                    <TableHead className="text-right">PU</TableHead>
-                                                                    <TableHead className="text-right">Quantité</TableHead>
-                                                                    <TableHead className="text-right pr-12">Total Article</TableHead>
-                                                                </TableRow>
-                                                            </TableHeader>
-                                                            <TableBody>
-                                                            {sale.items.map((item, index) => (
-                                                                <TableRow key={`${sale.id}-${index}`} className="border-none">
-                                                                    <TableCell className="pl-12">{item.name}</TableCell>
-                                                                    <TableCell className="text-right">{item.unitPrice.toFixed(2)} Fcfa</TableCell>
-                                                                    <TableCell className="text-right">{item.quantity}</TableCell>
-                                                                    <TableCell className="text-right pr-12">{(item.quantity * item.unitPrice).toFixed(2)} Fcfa</TableCell>
-                                                                </TableRow>
-                                                            ))}
-                                                            </TableBody>
-                                                        </Table>
-                                                    </div>
-                                                </TableCell>
-                                            </tr>
-                                        </CollapsibleContent>
-                                    </React.Fragment>
-                                </Collapsible>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </CardContent>
+                 <Tabs defaultValue="wholesale">
+                    <CardHeader>
+                        <TabsList className="grid w-full grid-cols-2">
+                            <TabsTrigger value="wholesale">Commandes en gros</TabsTrigger>
+                            <TabsTrigger value="pos">Ventes par Point de Vente</TabsTrigger>
+                        </TabsList>
+                    </CardHeader>
+                    <CardContent>
+                        <TabsContent value="wholesale">
+                            <SalesTable sales={wholesaleOrders} />
+                        </TabsContent>
+                        <TabsContent value="pos">
+                           <SalesTable sales={posSales} />
+                        </TabsContent>
+                    </CardContent>
+                </Tabs>
             </Card>
         </div>
     );

@@ -1,9 +1,12 @@
 export type Sale = {
   id: string;
-  customerName: string;
+  customerName?: string; // Optional for PoS sales
+  pointOfSaleId?: string;
+  pointOfSaleName?: string;
   date: string;
   total: number;
   status: 'Paid' | 'Pending' | 'Cancelled';
+  type: 'wholesale' | 'pos';
   items: {
     name: string;
     quantity: number;

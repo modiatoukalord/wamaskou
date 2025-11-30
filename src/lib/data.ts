@@ -1,11 +1,12 @@
 import { Sale, InventoryItem, Expense, StaffMember, Shift, PayrollTransaction, ProductionLog, PointOfSale, DistributionLog } from '@/lib/types';
 
 export const salesData: Sale[] = [
-  { id: 'ORD001', customerName: 'Alice Johnson', date: '2023-10-26', total: 45.5, status: 'Paid', items: [{ name: 'Sourdough Loaf', quantity: 2, unitPrice: 10.00 }, { name: 'Croissant', quantity: 5, unitPrice: 5.10 }] },
-  { id: 'ORD002', customerName: 'Bob Williams', date: '2023-10-26', total: 22.0, status: 'Paid', items: [{ name: 'Chocolate Chip Cookies', quantity: 12, unitPrice: 1.83 }] },
-  { id: 'ORD003', customerName: 'Charlie Brown', date: '2023-10-25', total: 15.75, status: 'Pending', items: [{ name: 'Blueberry Muffin', quantity: 3, unitPrice: 3.25 }, { name: 'Coffee', quantity: 1, unitPrice: 6.00 }] },
-  { id: 'ORD004', customerName: 'Diana Prince', date: '2023-10-24', total: 8.5, status: 'Paid', items: [{ name: 'Baguette', quantity: 1, unitPrice: 5.50 }, { name: 'Butter', quantity: 1, unitPrice: 3.00 }] },
-  { id: 'ORD005', customerName: 'Ethan Hunt', date: '2023-10-23', total: 32.0, status: 'Cancelled', items: [{ name: 'Custom Birthday Cake', quantity: 1, unitPrice: 32.00 }] },
+  { id: 'ORD001', customerName: 'Alice Johnson', date: '2023-10-26', total: 45.5, status: 'Paid', type: 'wholesale', items: [{ name: 'Sourdough Loaf', quantity: 2, unitPrice: 10.00 }, { name: 'Croissant', quantity: 5, unitPrice: 5.10 }] },
+  { id: 'ORD002', customerName: 'Bob Williams', date: '2023-10-26', total: 22.0, status: 'Paid', type: 'wholesale', items: [{ name: 'Chocolate Chip Cookies', quantity: 12, unitPrice: 1.83 }] },
+  { id: 'ORD003', customerName: 'Charlie Brown', date: '2023-10-25', total: 15.75, status: 'Pending', type: 'wholesale', items: [{ name: 'Blueberry Muffin', quantity: 3, unitPrice: 3.25 }, { name: 'Coffee', quantity: 1, unitPrice: 6.00 }] },
+  { id: 'POS001', pointOfSaleId: 'POS001', pointOfSaleName: 'Boutique Principale', date: '2023-10-26', total: 8.5, status: 'Paid', type: 'pos', items: [{ name: 'Baguette', quantity: 1, unitPrice: 5.50 }, { name: 'Butter', quantity: 1, unitPrice: 3.00 }] },
+  { id: 'ORD005', customerName: 'Ethan Hunt', date: '2023-10-23', total: 32.0, status: 'Cancelled', type: 'wholesale', items: [{ name: 'Custom Birthday Cake', quantity: 1, unitPrice: 32.00 }] },
+  { id: 'POS002', pointOfSaleId: 'POS002', pointOfSaleName: 'Marché Central', date: '2023-10-26', total: 12.5, status: 'Paid', type: 'pos', items: [{ name: 'Croissant', quantity: 2, unitPrice: 5.10 }, {name: 'Coffee', quantity: 1, unitPrice: 2.30}] },
 ];
 
 export const inventoryData: InventoryItem[] = [

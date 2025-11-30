@@ -55,6 +55,11 @@ export default function DistributionPage() {
     const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
     const [dialogDate, setDialogDate] = useState(new Date().toISOString().substring(0, 10));
 
+    const productsMap = useMemo(() => {
+        if (!productsData) return new Map<string, Product>();
+        return new Map(productsData.map(p => [p.name, p]));
+    }, [productsData]);
+
     const years = useMemo(() => {
         if (!distributionData && !productionData) return [new Date().getFullYear()];
         const allLogs = [...(distributionData || []), ...(productionData || [])];
@@ -140,15 +145,27 @@ export default function DistributionPage() {
     }, [filteredData]);
     
     const totalsByPOS = useMemo(() => {
-        if (!filteredData) return {};
+        if (!filteredData || productsMap.size === 0) return {};
+        const standardUnitValue = 100;
+
         return filteredData.reduce((acc, log) => {
             if (!acc[log.pointOfSaleName]) {
                 acc[log.pointOfSaleName] = 0;
             }
-            acc[log.pointOfSaleName] += log.items.reduce((sum, item) => sum + item.quantity, 0);
+            
+            const distributionValue = log.items.reduce((sum, item) => {
+                const product = productsMap.get(item.productName);
+                const price = product ? product.price : 0;
+                if (price > 0) {
+                    return sum + (item.quantity * price);
+                }
+                return sum;
+            }, 0);
+
+            acc[log.pointOfSaleName] += distributionValue / standardUnitValue;
             return acc;
         }, {} as Record<string, number>);
-    }, [filteredData]);
+    }, [filteredData, productsMap]);
 
     const availableStock = useMemo(() => {
         const selectedDate = new Date(dialogDate).toDateString();
@@ -333,8 +350,8 @@ export default function DistributionPage() {
                             <Building className="h-4 w-4 text-muted-foreground" />
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold">{total}</div>
-                            <p className="text-xs text-muted-foreground">Unités reçues ce mois</p>
+                            <div className="text-2xl font-bold">{Math.floor(total)}</div>
+                            <p className="text-xs text-muted-foreground">Équivalent unités de 100 Fcfa</p>
                         </CardContent>
                     </Card>
                 ))}

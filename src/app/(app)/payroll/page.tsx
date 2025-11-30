@@ -19,6 +19,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { StaffMember } from "@/lib/types";
 import { useState } from "react";
+import { format } from "date-fns";
 
 
 export default function PayrollPage() {
@@ -81,7 +82,7 @@ export default function PayrollPage() {
                         <TableCell className="text-right">{staff.hourlyRate.toFixed(2)} Fcfa</TableCell>
                         <TableCell className="text-right font-medium">{staff.monthlySalary ? `${staff.monthlySalary.toLocaleString('fr-FR')} Fcfa` : 'N/A'}</TableCell>
                         <TableCell className="text-center">
-                             <DialogTrigger>
+                             <DialogTrigger asChild>
                                 <Button variant="outline" size="sm" onClick={() => setSelectedStaff(staff)}>
                                     <Send className="mr-2 h-3 w-3" />
                                     Payer
@@ -141,7 +142,7 @@ export default function PayrollPage() {
                 <TableBody>
                     {payrollTransactions.map((tx) => (
                         <TableRow key={tx.id}>
-                            <TableCell>{new Date(tx.date).toLocaleDateString()}</TableCell>
+                            <TableCell>{format(new Date(tx.date), 'dd/MM/yyyy')}</TableCell>
                             <TableCell className="font-medium">{tx.staffName}</TableCell>
                             <TableCell className="text-muted-foreground">{tx.note}</TableCell>
                             <TableCell className="text-right">{tx.amount.toLocaleString('fr-FR')} Fcfa</TableCell>

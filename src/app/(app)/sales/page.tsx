@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { format } from "date-fns";
 
 
 export default function SalesPage() {
@@ -194,7 +195,7 @@ export default function SalesPage() {
                                      <React.Fragment>
                                         <TableRow>
                                             <TableCell className="font-medium">{sale.id}</TableCell>
-                                            <TableCell>{new Date(sale.date).toLocaleDateString()}</TableCell>
+                                            <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
                                             <TableCell>{sale.customerName}</TableCell>
                                             <TableCell className="text-center">
                                                 <Badge variant={sale.status === 'Paid' ? 'default' : sale.status === 'Pending' ? 'secondary' : 'destructive'}

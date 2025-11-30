@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link";
+import { format } from "date-fns";
 
 export default function ExpensesPage() {
     const monthExpenses = expensesData
@@ -104,7 +105,7 @@ export default function ExpensesPage() {
                         <TableBody>
                             {expensesData.map((expense) => (
                                 <TableRow key={expense.id}>
-                                    <TableCell>{new Date(expense.date).toLocaleDateString()}</TableCell>
+                                    <TableCell>{format(new Date(expense.date), 'dd/MM/yyyy')}</TableCell>
                                     <TableCell className="font-medium">{expense.description}</TableCell>
                                     <TableCell>
                                         <Badge variant="outline">{expense.category}</Badge>

@@ -31,7 +31,7 @@ type Transaction = {
 
 const initialTransactionState = {
     type: 'outflow' as 'inflow' | 'outflow',
-    category: 'Commande' as 'Commande' | 'Vente interne',
+    category: 'Commande' as 'Commande' | 'Vente interne' | 'Autres',
     date: new Date().toISOString().substring(0, 10),
     description: '',
     amount: '',
@@ -205,7 +205,7 @@ export default function CashflowPage() {
                                         <Label htmlFor="category" className="text-right">Catégorie</Label>
                                         <Select 
                                             value={newTransaction.category} 
-                                            onValueChange={(value: 'Commande' | 'Vente interne') => setNewTransaction(p => ({...p, category: value}))}
+                                            onValueChange={(value: 'Commande' | 'Vente interne' | 'Autres') => setNewTransaction(p => ({...p, category: value}))}
                                         >
                                             <SelectTrigger className="col-span-3">
                                                 <SelectValue />
@@ -213,6 +213,7 @@ export default function CashflowPage() {
                                             <SelectContent>
                                                 <SelectItem value="Commande">Commande</SelectItem>
                                                 <SelectItem value="Vente interne">Vente interne</SelectItem>
+                                                <SelectItem value="Autres">Autres</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>

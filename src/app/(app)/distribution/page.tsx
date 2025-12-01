@@ -273,6 +273,8 @@ export default function DistributionPage() {
                         if (!open) {
                             setItems([{ productName: '', quantity: '' }]);
                             setSelectedPointOfSaleId('');
+                        } else {
+                            setDialogDate(new Date().toISOString().substring(0, 10));
                         }
                     }}>
                         <DialogTrigger asChild>
@@ -291,7 +293,7 @@ export default function DistributionPage() {
                             <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="date" className="text-right">Date</Label>
-                                    <Input id="date" type="date" value={dialogDate} onChange={(e) => setDialogDate(e.target.value)} className="col-span-3" />
+                                    <Input id="date" type="date" value={dialogDate} onChange={(e) => setDialogDate(e.target.value)} className="col-span-3" disabled />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="pos" className="text-right">Point de Vente</Label>

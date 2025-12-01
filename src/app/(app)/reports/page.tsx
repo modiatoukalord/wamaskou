@@ -31,7 +31,10 @@ export default function ReportsPage() {
     const salesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'orders'), where('status', '==', 'Paid')) : null, [firestore]);
     const { data: salesData, isLoading: salesLoading } = useCollection<Sale>(salesQuery);
 
-    const expensesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'expenses')) : null, [firestore]);
+    const expensesQuery = useMemoFirebase(() => {
+        if (!firestore || !user?.uid) return null;
+        return query(collection(firestore, 'expenses'), where('ownerId', '==', user.uid));
+    }, [firestore, user?.uid]);
     const { data: expensesData, isLoading: expensesLoading } = useCollection<Expense>(expensesQuery);
     
     const distributionQuery = useMemoFirebase(() => firestore ? collection(firestore, 'distributionLogs') : null, [firestore]);

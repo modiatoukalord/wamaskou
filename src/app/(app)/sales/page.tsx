@@ -39,7 +39,7 @@ export default function SalesPage() {
         if (!firestore) return null;
         return query(collection(firestore, 'orders'));
     }, [firestore]);
-    const { data: salesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
+    const { data: allSalesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
 
     const posQuery = useMemoFirebase(() => firestore ? collection(firestore, 'pointsOfSale') : null, [firestore]);
     const { data: pointsOfSaleData, isLoading: isLoadingPos } = useCollection<PointOfSale>(posQuery);
@@ -67,8 +67,8 @@ export default function SalesPage() {
     const [items, setItems] = useState([{ name: '', quantity: 1, unitPrice: '' }]);
 
     const filteredSales = useMemo(() => {
-        if (!salesData) return [];
-        return salesData.filter(sale => {
+        if (!allSalesData) return [];
+        return allSalesData.filter(sale => {
             const saleDate = new Date(sale.date);
             const matchesDate = !filterDate || saleDate.toDateString() === filterDate.toDateString();
             
@@ -77,16 +77,16 @@ export default function SalesPage() {
 
             return matchesDate && matchesSearch;
         });
-    }, [searchTerm, filterDate, salesData]);
+    }, [searchTerm, filterDate, allSalesData]);
 
     const wholesaleOrders = filteredSales.filter(sale => sale.type === 'wholesale');
     const posSales = filteredSales.filter(sale => sale.type === 'pos');
 
-    const todayRevenue = salesData
+    const todayRevenue = allSalesData
         ?.filter(sale => new Date(sale.date).toDateString() === new Date().toDateString() && sale.status === 'Paid')
         .reduce((sum, sale) => sum + sale.total, 0) || 0;
 
-    const monthRevenue = salesData
+    const monthRevenue = allSalesData
         ?.filter(sale => new Date(sale.date).getMonth() === new Date().getMonth() && sale.status === 'Paid')
         .reduce((sum, sale) => sum + sale.total, 0) || 0;
 
@@ -130,24 +130,24 @@ export default function SalesPage() {
             status: newSale.status,
         };
         
-        let finalSale: Omit<Sale, 'id'>;
+        let saleToSave: Omit<Sale, 'id'>;
 
         if (newSale.type === 'wholesale') {
-            finalSale = {
+            saleToSave = {
                 ...baseSale,
                 customerName: newSale.customerName,
             };
         } else {
             const pointOfSale = pointsOfSaleData?.find(pos => pos.id === newSale.pointOfSaleId);
-            finalSale = {
+            saleToSave = {
                 ...baseSale,
                 pointOfSaleId: newSale.pointOfSaleId,
-                pointOfSaleName: pointOfSale?.name || 'Inconnu',
+                pointOfSaleName: pointOfSale?.name,
             };
         }
 
 
-        addDocumentNonBlocking(collection(firestore, 'orders'), finalSale);
+        addDocumentNonBlocking(collection(firestore, 'orders'), saleToSave);
 
         setItems([{ name: '', quantity: 1, unitPrice: '' }]);
         setNewSale(initialSaleState);
@@ -170,7 +170,7 @@ export default function SalesPage() {
                 {isLoading && <TableRow><TableCell colSpan={6} className="text-center">Chargement...</TableCell></TableRow>}
                 {!isLoading && sales.length === 0 && <TableRow><TableCell colSpan={6} className="text-center">Aucune vente trouvée.</TableCell></TableRow>}
                 {!isLoading && sales.map((sale) => (
-                    <Collapsible key={sale.id} asChild>
+                    <Collapsible asChild key={sale.id}>
                          <React.Fragment>
                             <TableRow>
                                 <TableCell className="font-medium">{sale.id.substring(0,6)}...</TableCell>

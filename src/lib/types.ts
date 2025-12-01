@@ -106,5 +106,18 @@ export type DistributionLog = {
     }[];
 };
 
+export type Recipe = {
+    id: string;
+    name: string;
+    description: string;
+    instructions: string;
+    ingredients: {
+        ingredientId: string;
+        ingredientName: string;
+        quantity: number;
+        unit: string;
+    }[];
+};
     
     
+

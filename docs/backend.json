@@ -473,6 +473,33 @@
         "date",
         "amount"
       ]
+    },
+    "Recipe": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Recipe",
+      "type": "object",
+      "description": "Represents a recipe for a finished product.",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the recipe." },
+        "name": { "type": "string", "description": "Name of the recipe/product." },
+        "description": { "type": "string", "description": "Description of the recipe." },
+        "instructions": { "type": "string", "description": "Step-by-step cooking instructions." },
+        "ingredients": {
+          "type": "array",
+          "description": "List of ingredients required for the recipe.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ingredientId": { "type": "string", "description": "Reference to an InventoryItem." },
+              "ingredientName": { "type": "string", "description": "Denormalized name of the ingredient." },
+              "quantity": { "type": "number" },
+              "unit": { "type": "string", "description": "Denormalized unit of the ingredient." }
+            },
+            "required": ["ingredientId", "ingredientName", "quantity", "unit"]
+          }
+        }
+      },
+      "required": ["name", "instructions", "ingredients"]
     }
   },
   "auth": {
@@ -694,6 +721,22 @@
             {
               "name": "transactionId",
               "description": "Unique identifier for the payroll transaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/recipes/{recipeId}",
+        "definition": {
+          "entityName": "Recipe",
+          "schema": {
+            "$ref": "#/backend/entities/Recipe"
+          },
+          "description": "Represents a recipe for a finished product.",
+          "params": [
+            {
+              "name": "recipeId",
+              "description": "Unique identifier for the recipe."
             }
           ]
         }

@@ -15,6 +15,7 @@ import { fr } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { useCollection, useFirebase, useMemoFirebase, initiateAnonymousSignIn } from '@/firebase';
 import { collection, doc, writeBatch, addDoc } from 'firebase/firestore';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLogs }: { items: InventoryItem[], isInventoryMode: boolean, onQuantityChange: (itemId: string, newQuantity: number) => void, inventoryLogs: InventoryLog[] | null }) {
@@ -135,7 +136,7 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLog
                                                 </TableBody>
                                             </Table>
                                         ) : (
-                                            <p className="text-center text-muted-foreground p-4">Aucun historique pour cet article.</p>
+                                            <p className="text-center text-muted-foreground p-4">Aucun historique pour cet article sur la période sélectionnée.</p>
                                         )}
                                     </div>
                                 </TableCell>
@@ -168,6 +169,20 @@ export default function InventoryPage() {
     const [localInventory, setLocalInventory] = useState<InventoryItem[]>([]);
     const [isInventoryMode, setIsInventoryMode] = useState(false);
     const [showAlertsOnly, setShowAlertsOnly] = useState(false);
+    const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
+    const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+
+    const years = useMemo(() => {
+        if (!inventoryLogsData) return [new Date().getFullYear()];
+        return Array.from(new Set(inventoryLogsData.map(log => new Date(log.date).getFullYear()))).sort((a, b) => b - a);
+    }, [inventoryLogsData]);
+
+    const months = [
+        { value: 0, label: "Janvier" }, { value: 1, label: "Février" }, { value: 2, label: "Mars" },
+        { value: 3, label: "Avril" }, { value: 4, label: "Mai" }, { value: 5, label: "Juin" },
+        { value: 6, label: "Juillet" }, { value: 7, label: "Août" }, { value: 8, label: "Septembre" },
+        { value: 9, label: "Octobre" }, { value: 10, label: "Novembre" }, { value: 11, label: "Décembre" },
+    ];
     
     useEffect(() => {
         if (inventoryData) {
@@ -177,6 +192,14 @@ export default function InventoryPage() {
             setLocalInventory(sortedIngredients);
         }
     }, [inventoryData]);
+
+    const filteredLogs = useMemo(() => {
+        if (!inventoryLogsData) return [];
+        return inventoryLogsData.filter(log => {
+            const logDate = new Date(log.date);
+            return logDate.getMonth() === selectedMonth && logDate.getFullYear() === selectedYear;
+        });
+    }, [inventoryLogsData, selectedMonth, selectedYear]);
 
     const handleQuantityChange = (itemId: string, newQuantity: number) => {
         setLocalInventory(currentIngredients =>
@@ -239,7 +262,7 @@ export default function InventoryPage() {
 
     return (
         <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                     <Button asChild variant="outline" size="icon">
                         <Link href="/">
@@ -249,7 +272,7 @@ export default function InventoryPage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Inventaire des Ingrédients</h1>
                 </div>
-                 <div className="flex items-center gap-2">
+                 <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
                     <Button 
                         variant={showAlertsOnly ? 'destructive' : 'outline'} 
                         onClick={() => setShowAlertsOnly(!showAlertsOnly)}
@@ -267,8 +290,34 @@ export default function InventoryPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="font-headline">Stock Actuel des Ingrédients</CardTitle>
-                    <CardDescription>Cliquez sur "Faire l'inventaire" pour modifier les quantités. Utilisez l'icône d'historique pour voir les relevés précédents pour chaque article.</CardDescription>
+                    <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                        <div>
+                            <CardTitle className="font-headline">Stock Actuel des Ingrédients</CardTitle>
+                            <CardDescription>Cliquez sur "Faire l'inventaire" pour modifier les quantités. Utilisez l'icône d'historique pour voir les relevés de la période sélectionnée.</CardDescription>
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                            <Select value={String(selectedMonth)} onValueChange={(value) => setSelectedMonth(Number(value))}>
+                                <SelectTrigger className="w-full sm:w-[150px]">
+                                    <SelectValue placeholder="Mois" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {months.map(month => (
+                                        <SelectItem key={month.value} value={String(month.value)}>{month.label}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            <Select value={String(selectedYear)} onValueChange={(value) => setSelectedYear(Number(value))}>
+                                <SelectTrigger className="w-full sm:w-[100px]">
+                                    <SelectValue placeholder="Année" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {years.map(year => (
+                                        <SelectItem key={year} value={String(year)}>{year}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
                 </CardHeader>
                 <CardContent>
                     {isInventoryLoading ? (
@@ -278,7 +327,7 @@ export default function InventoryPage() {
                             items={ingredientsToDisplay} 
                             isInventoryMode={isInventoryMode}
                             onQuantityChange={handleQuantityChange}
-                            inventoryLogs={inventoryLogsData}
+                            inventoryLogs={filteredLogs}
                         />
                     )}
                      {!isInventoryLoading && ingredientsToDisplay.length === 0 && (

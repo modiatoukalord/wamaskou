@@ -163,26 +163,19 @@ export default function SalesPage() {
                 <TableRow>
                     <TableHead>Date</TableHead>
                     <TableHead>Client / Point de Vente</TableHead>
-                    <TableHead className="text-center">Statut</TableHead>
                     <TableHead className="text-right">Total Commande</TableHead>
                     <TableHead className="w-12" />
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {isLoading && <TableRow><TableCell colSpan={5} className="text-center">Chargement...</TableCell></TableRow>}
-                {!isLoading && sales.length === 0 && <TableRow><TableCell colSpan={5} className="text-center">Aucune vente trouvée.</TableCell></TableRow>}
+                {isLoading && <TableRow><TableCell colSpan={4} className="text-center">Chargement...</TableCell></TableRow>}
+                {!isLoading && sales.length === 0 && <TableRow><TableCell colSpan={4} className="text-center">Aucune vente trouvée.</TableCell></TableRow>}
                 {!isLoading && sales.map((sale) => (
                     <Collapsible asChild key={sale.id}>
                          <React.Fragment>
                             <TableRow>
                                 <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
                                 <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
-                                <TableCell className="text-center">
-                                    <Badge variant={sale.status === 'Paid' ? 'default' : sale.status === 'Pending' ? 'secondary' : 'destructive'}
-                                        className="capitalize">
-                                        {sale.status === 'Paid' ? 'Payé' : sale.status === 'Pending' ? 'En attente' : 'Annulé'}
-                                    </Badge>
-                                </TableCell>
                                 <TableCell className="text-right font-bold">{sale.total.toFixed(2)} Fcfa</TableCell>
                                 <TableCell>
                                     <CollapsibleTrigger asChild>
@@ -195,7 +188,7 @@ export default function SalesPage() {
                             </TableRow>
                             <CollapsibleContent asChild>
                                 <tr className="bg-muted/50">
-                                    <TableCell colSpan={5} className="p-0">
+                                    <TableCell colSpan={4} className="p-0">
                                         <div className="p-4">
                                             <Table>
                                                 <TableHeader>
@@ -438,3 +431,6 @@ export default function SalesPage() {
     );
 }
 
+
+
+    

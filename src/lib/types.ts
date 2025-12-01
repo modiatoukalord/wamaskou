@@ -38,7 +38,7 @@ export type InventoryLog = {
 export type Expense = {
   id: string;
   date: string;
-  category: 'Ingredients' | 'Utilities' | 'Wages' | 'Marketing' | 'Other';
+  category: 'Transport' | 'Maintenance' | 'Matières premières' | 'Autres';
   description: string;
   amount: number;
 };

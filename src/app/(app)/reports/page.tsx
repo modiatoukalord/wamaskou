@@ -11,7 +11,7 @@ import { format, getWeek, getYear, getMonth, parseISO } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, where } from "firebase/firestore";
-import type { Sale, Expense, DistributionLog, PointOfSale } from "@/lib/types";
+import type { Sale, Expense, DistributionLog, PointOfSale, ProductionLog, Product } from "@/lib/types";
 
 
 type Period = 'day' | 'week' | 'month' | 'year';
@@ -36,45 +36,57 @@ export default function ReportsPage() {
 
     const posQuery = useMemoFirebase(() => firestore ? collection(firestore, 'pointsOfSale') : null, [firestore]);
     const { data: pointsOfSaleData, isLoading: posLoading } = useCollection<PointOfSale>(posQuery);
+    
+    const productionLogsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'productionLogs') : null, [firestore]);
+    const { data: productionData, isLoading: productionLoading } = useCollection<ProductionLog>(productionLogsQuery);
+
+    const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
+    const { data: productsData, isLoading: productsLoading } = useCollection<Product>(productsQuery);
+
+    const productsMap = useMemo(() => {
+        if (!productsData) return new Map<string, Product>();
+        return new Map(productsData.map(p => [p.name, p]));
+    }, [productsData]);
 
 
     const [period, setPeriod] = useState<Period>('month');
     const [chartType, setChartType] = useState<ChartType>('bar');
+    const [prodChartType, setProdChartType] = useState<ChartType>('line');
     
+    const getPeriodKey = (date: Date): string => {
+        switch (period) {
+            case 'day':
+                return format(date, 'yyyy-MM-dd');
+            case 'week':
+                return `${getYear(date)}-W${getWeek(date, { locale: fr })}`;
+            case 'month':
+                return format(date, 'yyyy-MM', { locale: fr });
+            case 'year':
+                return getYear(date).toString();
+            default:
+                return format(date, 'yyyy-MM', { locale: fr });
+        }
+    };
+    
+    const getLabel = (key: string): string => {
+         switch (period) {
+            case 'day':
+                return format(parseISO(key), 'd MMM', { locale: fr });
+            case 'week':
+                return `Sem. ${key.split('-W')[1]}`;
+            case 'month':
+                 const [monthYear, monthNum] = key.split('-');
+                 return format(new Date(parseInt(monthYear), parseInt(monthNum) -1), 'MMM yyyy', { locale: fr });
+            case 'year':
+                return key;
+            default:
+                return key;
+        }
+    }
+        
     const financialChartData = useMemo(() => {
         const financials: Record<string, { name: string; revenus: number; depenses: number }> = {};
         if (!salesData || !expensesData) return [];
-
-        const getPeriodKey = (date: Date): string => {
-            switch (period) {
-                case 'day':
-                    return format(date, 'yyyy-MM-dd');
-                case 'week':
-                    return `${getYear(date)}-W${getWeek(date, { locale: fr })}`;
-                case 'month':
-                    return format(date, 'yyyy-MM', { locale: fr });
-                case 'year':
-                    return getYear(date).toString();
-                default:
-                    return format(date, 'yyyy-MM', { locale: fr });
-            }
-        };
-        
-        const getLabel = (key: string): string => {
-             switch (period) {
-                case 'day':
-                    return format(parseISO(key), 'd MMM', { locale: fr });
-                case 'week':
-                    return `Sem. ${key.split('-W')[1]}`;
-                case 'month':
-                     const [monthYear, monthNum] = key.split('-');
-                     return format(new Date(parseInt(monthYear), parseInt(monthNum) -1), 'MMM yyyy', { locale: fr });
-                case 'year':
-                    return key;
-                default:
-                    return key;
-            }
-        }
 
         salesData.forEach(sale => {
             if (sale.status === 'Paid') {
@@ -96,14 +108,39 @@ export default function ReportsPage() {
             financials[key].depenses += expense.amount;
         });
 
-        const sortedData = Object.values(financials).sort((a, b) => {
-            // This is a simplified sort, which may not be perfect for all period types.
-            // For a production app, convert keys back to dates for sorting.
-            return a.name.localeCompare(b.name, fr.code);
+        return Object.values(financials).sort((a, b) => a.name.localeCompare(b.name, fr.code));
+    }, [period, salesData, expensesData]);
+
+
+    const productionSalesChartData = useMemo(() => {
+        const data: Record<string, { name: string, valeurProduite: number, revenusVentes: number }> = {};
+        if (!productionData || !salesData || productsMap.size === 0) return [];
+
+        productionData.forEach(log => {
+            const date = new Date(log.date);
+            const key = getPeriodKey(date);
+            if (!data[key]) {
+                data[key] = { name: getLabel(key), valeurProduite: 0, revenusVentes: 0 };
+            }
+            const product = productsMap.get(log.productName);
+            const price = product ? product.price : 0;
+            data[key].valeurProduite += log.quantityProduced * price;
+        });
+        
+        salesData.forEach(sale => {
+             if (sale.status === 'Paid') {
+                const date = new Date(sale.date);
+                const key = getPeriodKey(date);
+                if (!data[key]) {
+                    data[key] = { name: getLabel(key), valeurProduite: 0, revenusVentes: 0 };
+                }
+                data[key].revenusVentes += sale.total;
+             }
         });
 
-        return sortedData;
-    }, [period, salesData, expensesData]);
+        return Object.values(data).sort((a, b) => a.name.localeCompare(b.name, fr.code));
+
+    }, [period, productionData, salesData, productsMap]);
 
 
     const inventoryFlowData = useMemo(() => {
@@ -133,7 +170,7 @@ export default function ReportsPage() {
             <div className="bg-background/80 backdrop-blur-sm p-3 border border-border rounded-lg shadow-lg">
               <p className="label font-bold text-foreground">{label}</p>
               {payload.map((pld: any, index: number) => (
-                  <p key={index} style={{ color: pld.fill }}>{`${pld.name}: ${pld.value.toLocaleString()}`}</p>
+                  <p key={index} style={{ color: pld.fill || pld.stroke }}>{`${pld.name}: ${pld.value.toLocaleString('fr-FR')} Fcfa`}</p>
               ))}
             </div>
           );
@@ -142,7 +179,7 @@ export default function ReportsPage() {
         return null;
       };
       
-    const isLoading = salesLoading || expensesLoading || distLoading || posLoading;
+    const isLoading = salesLoading || expensesLoading || distLoading || posLoading || productionLoading || productsLoading;
 
     return (
         <div className="space-y-6">
@@ -190,7 +227,7 @@ export default function ReportsPage() {
                             <BarChart data={financialChartData}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                                 <XAxis dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} />
-                                <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value.toLocaleString()} Fcfa`}/>
+                                <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value.toLocaleString('fr-FR')} Fcfa`}/>
                                 <Tooltip
                                     content={<ChartTooltipContent />}
                                 />
@@ -202,13 +239,67 @@ export default function ReportsPage() {
                             <LineChart data={financialChartData}>
                                 <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                                 <XAxis dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} />
-                                <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value.toLocaleString()} Fcfa`}/>
+                                <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value.toLocaleString('fr-FR')} Fcfa`}/>
                                 <Tooltip
                                      content={<ChartTooltipContent />}
                                 />
                                 <Legend wrapperStyle={{fontSize: "14px"}}/>
                                 <Line type="monotone" dataKey="revenus" strokeWidth={2} stroke="hsl(var(--primary))" name="Revenus" dot={{ r: 4, fill: "hsl(var(--primary))" }} activeDot={{ r: 6 }}/>
                                 <Line type="monotone" dataKey="depenses" strokeWidth={2} stroke="hsl(var(--destructive))" name="Dépenses" dot={{ r: 4, fill: "hsl(var(--destructive))" }} activeDot={{ r: 6 }}/>
+                            </LineChart>
+                        )}
+                    </ResponsiveContainer>
+                    )}
+                </CardContent>
+            </Card>
+
+             <Card className="col-span-1 lg:col-span-2 bg-white/80 backdrop-blur-sm">
+                <CardHeader>
+                    <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
+                        <div>
+                            <CardTitle className="font-headline text-stone-800">Analyse de la Production vs Ventes</CardTitle>
+                            <CardDescription className="text-stone-600">Valeur de la production totale vs revenus des ventes.</CardDescription>
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                             <Tabs defaultValue="month" onValueChange={(value) => setPeriod(value as Period)}>
+                                <TabsList>
+                                    <TabsTrigger value="day">Jour</TabsTrigger>
+                                    <TabsTrigger value="week">Semaine</TabsTrigger>
+                                    <TabsTrigger value="month">Mois</TabsTrigger>
+                                    <TabsTrigger value="year">Année</TabsTrigger>
+                                </TabsList>
+                            </Tabs>
+                            <Tabs defaultValue="line" onValueChange={(value) => setProdChartType(value as ChartType)}>
+                                <TabsList>
+                                    <TabsTrigger value="bar"><BarChart2 className="w-4 h-4"/></TabsTrigger>
+                                    <TabsTrigger value="line"><LineChartIcon className="w-4 h-4"/></TabsTrigger>
+                                </TabsList>
+                            </Tabs>
+                        </div>
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    {isLoading ? <div className="text-center p-10">Chargement des données...</div> : (
+                    <ResponsiveContainer width="100%" height={400}>
+                        {prodChartType === 'bar' ? (
+                            <BarChart data={productionSalesChartData}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                <XAxis dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} />
+                                <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value.toLocaleString('fr-FR')} Fcfa`}/>
+                                <Tooltip content={<ChartTooltipContent />} />
+                                <Legend wrapperStyle={{fontSize: "14px"}}/>
+                                <Bar dataKey="valeurProduite" fill="#8884d8" name="Valeur Produite" radius={[4, 4, 0, 0]} />
+                                <Bar dataKey="revenusVentes" fill="hsl(var(--primary))" name="Revenus des Ventes" radius={[4, 4, 0, 0]} />
+                            </BarChart>
+                        ) : (
+                            <LineChart data={productionSalesChartData}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                                <XAxis dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} />
+                                <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value.toLocaleString('fr-FR')} Fcfa`}/>
+                                <Tooltip content={<ChartTooltipContent />} />
+                                <Legend wrapperStyle={{fontSize: "14px"}}/>
+                                <Line type="monotone" dataKey="valeurProduite" strokeWidth={2} stroke="#8884d8" name="Valeur Produite" dot={{ r: 4, fill: "#8884d8" }} activeDot={{ r: 6 }}/>
+                                <Line type="monotone" dataKey="revenusVentes" strokeWidth={2} stroke="hsl(var(--primary))" name="Revenus des Ventes" dot={{ r: 4, fill: "hsl(var(--primary))" }} activeDot={{ r: 6 }}/>
                             </LineChart>
                         )}
                     </ResponsiveContainer>

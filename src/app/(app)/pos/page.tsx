@@ -378,9 +378,11 @@ export default function POSPerformancePage() {
                                             mode="single"
                                             selected={saleDate}
                                             onSelect={setSaleDate}
+                                            disabled={(date) =>
+                                                date > new Date() || date < new Date("1900-01-01")
+                                            }
                                             initialFocus
                                             locale={fr}
-                                            disabled={(date) => date > new Date()}
                                         />
                                         </PopoverContent>
                                     </Popover>

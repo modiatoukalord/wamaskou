@@ -205,12 +205,12 @@ export default function PayrollPage() {
                     <CardDescription>Liste des derniers paiements effectués.</CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Select value={filterEmployeeId || ''} onValueChange={(value) => setFilterEmployeeId(value || null)}>
+                    <Select value={filterEmployeeId || 'all'} onValueChange={(value) => setFilterEmployeeId(value === 'all' ? null : value)}>
                         <SelectTrigger className="w-[250px]">
                             <SelectValue placeholder="Filtrer par employé" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="">Tous les employés</SelectItem>
+                            <SelectItem value="all">Tous les employés</SelectItem>
                             {staffData?.map(staff => (
                                 <SelectItem key={staff.id} value={staff.id}>{staff.name}</SelectItem>
                             ))}

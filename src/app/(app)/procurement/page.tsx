@@ -71,7 +71,7 @@ export default function ProcurementPage() {
     };
     
     const handleCategoryChange = (value: string) => {
-        setNewExpense(prev => ({ ...prev, category: value }));
+        setNewExpense(prev => ({ ...prev, category: value, date: new Date().toISOString().substring(0, 10) }));
     };
 
     const handleItemChange = (index: number, field: keyof ProcurementItem, value: string) => {
@@ -172,7 +172,12 @@ export default function ProcurementPage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Approvisionnement</h1>
                 </div>
-                <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <Dialog open={isDialogOpen} onOpenChange={(open) => {
+                    if (open) {
+                        setNewExpense(prev => ({ ...prev, date: new Date().toISOString().substring(0, 10) }));
+                    }
+                    setIsDialogOpen(open)
+                }}>
                     <DialogTrigger asChild>
                         <Button>
                             <PlusCircle className="mr-2 h-4 w-4" />
@@ -189,7 +194,7 @@ export default function ProcurementPage() {
                         <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="date" className="text-right">Date</Label>
-                                <Input id="date" type="date" value={newExpense.date} onChange={e => setNewExpense(prev => ({...prev, date: e.target.value}))} className="col-span-3" />
+                                <Input id="date" type="date" value={newExpense.date} disabled className="col-span-3" />
                             </div>
                            <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="category" className="text-right">Catégorie</Label>

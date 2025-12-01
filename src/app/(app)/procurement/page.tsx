@@ -170,7 +170,7 @@ export default function ProcurementPage() {
                             <span className="sr-only">Retour</span>
                         </Link>
                     </Button>
-                    <h1 className="text-3xl font-headline font-bold tracking-tight">Approvisionnement</h1>
+                    <h1 className="text-3xl font-headline font-bold tracking-tight">Charges Opérationnelles</h1>
                 </div>
                 <Dialog open={isDialogOpen} onOpenChange={(open) => {
                     if (open) {
@@ -186,7 +186,7 @@ export default function ProcurementPage() {
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-2xl">
                         <DialogHeader>
-                            <DialogTitle className="font-headline">Nouvelle Charge d'Approvisionnement</DialogTitle>
+                            <DialogTitle className="font-headline">Nouvelle Charge Opérationnelle</DialogTitle>
                             <DialogDescription>
                                 Enregistrez une nouvelle charge variable. Si vous sélectionnez "Matières premières", vous pourrez mettre à jour l'inventaire directement.
                             </DialogDescription>
@@ -274,7 +274,7 @@ export default function ProcurementPage() {
             <div className="grid gap-4 md:grid-cols-2">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Approvisionnements de ce mois</CardTitle>
+                        <CardTitle className="text-sm font-medium">Charges de ce mois</CardTitle>
                         <Truck className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
@@ -285,7 +285,7 @@ export default function ProcurementPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="font-headline">Historique des Approvisionnements</CardTitle>
+                    <CardTitle className="font-headline">Historique des Charges</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -315,7 +315,7 @@ export default function ProcurementPage() {
                             ))}
                             {!isLoading && (!expensesData || expensesData.length === 0) && (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="text-center">Aucune charge d'approvisionnement trouvée.</TableCell>
+                                    <TableCell colSpan={4} className="text-center">Aucune charge trouvée.</TableCell>
                                 </TableRow>
                             )}
                         </TableBody>

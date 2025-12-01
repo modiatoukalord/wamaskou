@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ArrowLeft, PlusCircle, Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { format, addMonths, subMonths, startOfWeek, addDays, isSameDay, isSameMonth } from "date-fns";
+import { format, addMonths, subMonths, startOfWeek, addDays, isSameDay, isSameMonth, parse } from "date-fns";
 import { fr } from "date-fns/locale";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection } from "firebase/firestore";
@@ -77,14 +77,44 @@ export default function SchedulePage() {
             alert("Veuillez sélectionner un employé et une date.");
             return;
         }
-        
+
         const employee = staffData?.find(s => s.id === newShift.employeeId);
         if (!employee) return;
+        
+        const newShiftDateStr = format(newShift.date, 'yyyy-MM-dd');
+
+        // Check for conflicting shifts
+        const conflictingShift = scheduleData?.find(shift => {
+            if (shift.employeeId !== newShift.employeeId) return false;
+            
+            const existingShiftDate = new Date(shift.date);
+            const newShiftDate = new Date(newShiftDateStr);
+
+            if (existingShiftDate.getFullYear() !== newShiftDate.getFullYear() ||
+                existingShiftDate.getMonth() !== newShiftDate.getMonth() ||
+                existingShiftDate.getDate() !== newShiftDate.getDate()) {
+                return false;
+            }
+
+            const existingStart = parse(shift.startTime, 'HH:mm', new Date(shift.date));
+            const existingEnd = parse(shift.endTime, 'HH:mm', new Date(shift.date));
+            const newStart = parse(newShift.startTime, 'HH:mm', newShift.date);
+            const newEnd = parse(newShift.endTime, 'HH:mm', newShift.date);
+
+            // Check for overlap
+            return (newStart < existingEnd && newEnd > existingStart);
+        });
+        
+        if (conflictingShift) {
+            alert(`Conflit d'horaire détecté. ${employee.name} est déjà planifié de ${conflictingShift.startTime} à ${conflictingShift.endTime} ce jour-là.`);
+            return;
+        }
+
 
         const shiftToAdd = {
             employeeId: newShift.employeeId,
             staffName: employee.name,
-            date: format(newShift.date, 'yyyy-MM-dd'),
+            date: newShiftDateStr,
             startTime: newShift.startTime,
             endTime: newShift.endTime,
         };

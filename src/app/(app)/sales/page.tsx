@@ -106,18 +106,23 @@ export default function SalesPage() {
         if (!firestore) return;
 
         const total = items.reduce((sum, item) => sum + item.quantity * (parseFloat(item.unitPrice) || 0), 0);
-        const pointOfSale = pointsOfSaleData?.find(pos => pos.id === newSale.pointOfSaleId);
-
+        
         const saleToSave: Omit<Sale, 'id' > = {
             date: new Date().toISOString(),
             total,
             items: items.map(i => ({...i, unitPrice: parseFloat(i.unitPrice) || 0})),
             type: newSale.type,
             status: newSale.status,
-            customerName: newSale.type === 'wholesale' ? newSale.customerName : undefined,
-            pointOfSaleId: newSale.type === 'pos' ? newSale.pointOfSaleId : undefined,
-            pointOfSaleName: newSale.type === 'pos' ? pointOfSale?.name : undefined,
         };
+        
+        if (newSale.type === 'wholesale') {
+            saleToSave.customerName = newSale.customerName;
+        } else if (newSale.type === 'pos') {
+            const pointOfSale = pointsOfSaleData?.find(pos => pos.id === newSale.pointOfSaleId);
+            saleToSave.pointOfSaleId = newSale.pointOfSaleId;
+            saleToSave.pointOfSaleName = pointOfSale?.name;
+        }
+
 
         addDocumentNonBlocking(collection(firestore, 'orders'), saleToSave);
 

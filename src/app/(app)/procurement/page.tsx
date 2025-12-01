@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -31,6 +31,8 @@ type ProcurementItem = {
     price: string;
 };
 
+const expenseCategories = ['Matières premières', 'Transport', 'Maintenance', 'Autres'];
+
 export default function ProcurementPage() {
     const { firestore } = useFirebase();
 
@@ -60,10 +62,19 @@ export default function ProcurementPage() {
 
     // State for raw material procurement
     const [procurementItems, setProcurementItems] = useState<ProcurementItem[]>([{ ingredientId: '', quantity: '', price: '' }]);
+    const [filterCategory, setFilterCategory] = useState<string>('all');
+
 
     const monthExpenses = expensesData
         ?.filter(exp => new Date(exp.date).getMonth() === new Date().getMonth())
         .reduce((sum, exp) => sum + exp.amount, 0) || 0;
+
+    const filteredExpenses = useMemo(() => {
+        if (!expensesData) return [];
+        if (filterCategory === 'all') return expensesData;
+        return expensesData.filter(expense => expense.category === filterCategory);
+    }, [expensesData, filterCategory]);
+
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { id, value } = e.target;
@@ -203,10 +214,9 @@ export default function ProcurementPage() {
                                         <SelectValue placeholder="Sélectionnez une catégorie" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="Matières premières">Matières premières</SelectItem>
-                                        <SelectItem value="Transport">Transport</SelectItem>
-                                        <SelectItem value="Maintenance">Maintenance</SelectItem>
-                                        <SelectItem value="Autres">Autres</SelectItem>
+                                        {expenseCategories.map(cat => (
+                                            <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                        ))}
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -285,7 +295,27 @@ export default function ProcurementPage() {
 
             <Card>
                 <CardHeader>
-                    <CardTitle className="font-headline">Historique des Charges</CardTitle>
+                    <div className="flex items-center justify-between">
+                        <CardTitle className="font-headline">Historique des Charges</CardTitle>
+                        <div className="flex items-center gap-2">
+                            <Select value={filterCategory} onValueChange={setFilterCategory}>
+                                <SelectTrigger className="w-[220px]">
+                                    <SelectValue placeholder="Filtrer par catégorie" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">Toutes les catégories</SelectItem>
+                                    {expenseCategories.map(cat => (
+                                        <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                             {filterCategory !== 'all' && (
+                                <Button variant="ghost" size="icon" onClick={() => setFilterCategory('all')}>
+                                    <X className="h-4 w-4" />
+                                </Button>
+                            )}
+                        </div>
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -303,7 +333,7 @@ export default function ProcurementPage() {
                                     <TableCell colSpan={4} className="text-center">Chargement des données...</TableCell>
                                 </TableRow>
                             )}
-                            {!isLoading && expensesData && expensesData.map((expense) => (
+                            {!isLoading && filteredExpenses && filteredExpenses.map((expense) => (
                                 <TableRow key={expense.id}>
                                     <TableCell>{format(new Date(expense.date), 'dd/MM/yyyy')}</TableCell>
                                     <TableCell className="font-medium">{expense.description}</TableCell>
@@ -313,9 +343,9 @@ export default function ProcurementPage() {
                                     <TableCell className="text-right">{expense.amount.toFixed(2)} Fcfa</TableCell>
                                 </TableRow>
                             ))}
-                            {!isLoading && (!expensesData || expensesData.length === 0) && (
+                            {!isLoading && (!filteredExpenses || filteredExpenses.length === 0) && (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="text-center">Aucune charge trouvée.</TableCell>
+                                    <TableCell colSpan={4} className="text-center h-24">Aucune charge trouvée pour cette catégorie.</TableCell>
                                 </TableRow>
                             )}
                         </TableBody>

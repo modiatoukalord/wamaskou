@@ -20,6 +20,7 @@ import { fr } from 'date-fns/locale';
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { productionData } from "@/lib/data";
 
 export default function POSPerformancePage() {
     const { firestore } = useFirebase();
@@ -36,12 +37,17 @@ export default function POSPerformancePage() {
     const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
     const { data: productsData, isLoading: isLoadingProducts } = useCollection<Product>(productsQuery);
 
+    const productionLogsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'productionLogs') : null, [firestore]);
+    const { data: productionData, isLoading: isLoadingProduction } = useCollection<ProductionLog>(productionLogsQuery);
+
     const productsMap = useMemo(() => {
         if (!productsData) return new Map<string, Product>();
         return new Map(productsData.map(p => [p.name, p]));
     }, [productsData]);
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [saleType, setSaleType] = useState<Sale['type']>('pos');
+    const [customerName, setCustomerName] = useState('');
     const [dialogSelectedPosId, setDialogSelectedPosId] = useState('');
     const [saleDate, setSaleDate] = useState<Date | undefined>(new Date());
     const [items, setItems] = useState([{ name: '', quantity: 1, unitPrice: '' }]);
@@ -102,7 +108,6 @@ export default function POSPerformancePage() {
         if (!salesData) return [];
         return salesData
             .filter(sale => {
-                if (sale.type !== 'pos') return false;
                 const saleDate = new Date(sale.date);
                 const matchesPeriod = saleDate.getMonth() === selectedMonth && saleDate.getFullYear() === selectedYear;
                 if (!matchesPeriod) return false;
@@ -115,8 +120,8 @@ export default function POSPerformancePage() {
     }, [selectedMonth, selectedYear, activePosFilter, salesData]);
 
 
-    const availableStock = useMemo(() => {
-        if (!dialogSelectedPosId || !saleDate || !distributionData || !salesData || !productsData) return {};
+    const availableStockForPos = useMemo(() => {
+        if (saleType !== 'pos' || !dialogSelectedPosId || !saleDate || !distributionData || !salesData || !productsData) return {};
         
         const stock: Record<string, number> = {};
         const saleDay = saleDate.setHours(0, 0, 0, 0);
@@ -138,16 +143,50 @@ export default function POSPerformancePage() {
         });
 
         return stock;
-    }, [dialogSelectedPosId, saleDate, distributionData, salesData, productsData]);
+    }, [saleType, dialogSelectedPosId, saleDate, distributionData, salesData, productsData]);
+    
+    const availableStockForWholesale = useMemo(() => {
+        if (saleType !== 'wholesale' || !saleDate || !productionData || !salesData) return {};
+
+        const stock: Record<string, number> = {};
+        const saleDay = saleDate.setHours(0,0,0,0);
+        
+        // Sum total production available for sale up to sale date
+        productionData.forEach(log => {
+            if(new Date(log.date).setHours(0,0,0,0) <= saleDay) {
+                stock[log.productName] = (stock[log.productName] || 0) + log.quantityForSale;
+            }
+        });
+
+        // Subtract all sales (wholesale and pos) up to previous day
+        salesData.forEach(sale => {
+            if(new Date(sale.date).setHours(0,0,0,0) < saleDay){
+                sale.items.forEach(item => {
+                    if (stock[item.name]) {
+                        stock[item.name] -= item.quantity;
+                    }
+                });
+            }
+        });
+        return stock;
+    }, [saleType, saleDate, productionData, salesData]);
+
+    const availableStock = saleType === 'pos' ? availableStockForPos : availableStockForWholesale;
 
     const isSaveDisabled = useMemo(() => {
+        if (saleType === 'pos' && !dialogSelectedPosId) return true;
+        if (saleType === 'wholesale' && !customerName) return true;
+        
         return items.some(item => {
-            if (!item.name) return false;
-            const quantity = parseInt(item.quantity as any) || 0;
-            const stock = availableStock[item.name] || 0;
-            return quantity > stock;
+            if (!item.name || !item.quantity || !item.unitPrice) return true; // Disable if any field is empty
+            if (saleType === 'pos') { // Only check stock for POS sales in this component
+                 const quantity = parseInt(item.quantity as any) || 0;
+                 const stock = availableStock[item.name] || 0;
+                 return quantity > stock;
+            }
+            return false; // Don't block wholesale orders based on stock
         });
-    }, [items, availableStock]);
+    }, [items, availableStock, saleType, dialogSelectedPosId, customerName]);
 
 
     const handleAddItem = () => {
@@ -176,10 +215,7 @@ export default function POSPerformancePage() {
     };
     
     const handleSaveSale = () => {
-        if (!firestore || !dialogSelectedPosId || !saleDate) {
-            alert("Veuillez sélectionner un point de vente et une date.");
-            return;
-        }
+        if (!firestore || !saleDate) return;
 
         const validItems = items.filter(i => i.name && i.quantity > 0 && i.unitPrice);
         if (validItems.length === 0) {
@@ -188,15 +224,11 @@ export default function POSPerformancePage() {
         }
         
         const total = validItems.reduce((sum, item) => sum + (Number(item.quantity) || 0) * (parseFloat(item.unitPrice) || 0), 0);
-        const selectedPos = pointsOfSaleData?.find(p => p.id === dialogSelectedPosId);
-
-        const newSale: Omit<Sale, 'id'> = {
+        
+        const baseSaleData = {
             date: saleDate.toISOString(),
-            pointOfSaleId: dialogSelectedPosId,
-            pointOfSaleName: selectedPos?.name || 'Inconnu',
             total: total,
-            status: 'Paid',
-            type: 'pos',
+            status: 'Paid' as Sale['status'],
             items: validItems.map(i => ({
                 name: i.name,
                 quantity: Number(i.quantity),
@@ -204,15 +236,38 @@ export default function POSPerformancePage() {
             }))
         };
 
-        addDocumentNonBlocking(collection(firestore, 'orders'), newSale);
+        let finalSaleData;
+
+        if (saleType === 'pos') {
+            const selectedPos = pointsOfSaleData?.find(p => p.id === dialogSelectedPosId);
+            finalSaleData = {
+                ...baseSaleData,
+                type: 'pos' as const,
+                pointOfSaleId: dialogSelectedPosId,
+                pointOfSaleName: selectedPos?.name || 'Inconnu',
+            };
+        } else { // wholesale
+            finalSaleData = {
+                ...baseSaleData,
+                type: 'wholesale' as const,
+                customerName: customerName,
+            };
+        }
+
+        addDocumentNonBlocking(collection(firestore, 'orders'), finalSaleData);
 
         setIsDialogOpen(false);
-        setDialogSelectedPosId('');
-        setSaleDate(new Date());
-        setItems([{ name: '', quantity: 1, unitPrice: '' }]);
     };
 
     const isLoading = isLoadingSales || isLoadingPos || isLoadingDist || isLoadingProducts;
+
+    const resetDialog = () => {
+        setDialogSelectedPosId('');
+        setCustomerName('');
+        setSaleDate(new Date());
+        setItems([{ name: '', quantity: 1, unitPrice: '' }]);
+        setSaleType('pos');
+    }
 
     return (
         <div className="space-y-6">
@@ -229,11 +284,7 @@ export default function POSPerformancePage() {
                  <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                      <Dialog open={isDialogOpen} onOpenChange={(open) => {
                          setIsDialogOpen(open);
-                         if (!open) {
-                            setDialogSelectedPosId('');
-                            setSaleDate(new Date());
-                            setItems([{ name: '', quantity: 1, unitPrice: '' }]);
-                         }
+                         if (!open) resetDialog();
                      }}>
                         <DialogTrigger asChild>
                             <Button className="w-full sm:w-auto">
@@ -243,24 +294,43 @@ export default function POSPerformancePage() {
                         </DialogTrigger>
                         <DialogContent className="sm:max-w-xl">
                             <DialogHeader>
-                                <DialogTitle className="font-headline">Enregistrer une Vente Journalière</DialogTitle>
+                                <DialogTitle className="font-headline">Enregistrer une Vente</DialogTitle>
                                 <DialogDescription>
-                                    Saisissez le détail des ventes pour un point de vente à une date donnée. Le stock disponible est calculé automatiquement.
+                                    Saisissez les détails pour une vente en point de vente ou pour une commande client.
                                 </DialogDescription>
                             </DialogHeader>
                              <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="pos" className="text-right">Point de Vente</Label>
-                                    <Select value={dialogSelectedPosId} onValueChange={setDialogSelectedPosId}>
-                                        <SelectTrigger className="col-span-3">
+                                    <Label htmlFor="saleType" className="text-right">Type de Vente</Label>
+                                    <Select value={saleType} onValueChange={(v) => setSaleType(v as Sale['type'])}>
+                                        <SelectTrigger id="saleType" className="col-span-3">
                                             <SelectValue placeholder="Sélectionnez..." />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {isLoadingPos ? <SelectItem value="loading" disabled>Chargement...</SelectItem> :
-                                             pointsOfSaleData?.map(pos => <SelectItem key={pos.id} value={pos.id}>{pos.name}</SelectItem>)}
+                                            <SelectItem value="pos">Vente en Point de Vente</SelectItem>
+                                            <SelectItem value="wholesale">Commande (client particulier)</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </div>
+                                {saleType === 'pos' ? (
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="pos" className="text-right">Point de Vente</Label>
+                                        <Select value={dialogSelectedPosId} onValueChange={setDialogSelectedPosId}>
+                                            <SelectTrigger id="pos" className="col-span-3">
+                                                <SelectValue placeholder="Sélectionnez..." />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {isLoadingPos ? <SelectItem value="loading" disabled>Chargement...</SelectItem> :
+                                                pointsOfSaleData?.map(pos => <SelectItem key={pos.id} value={pos.id}>{pos.name}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                ) : (
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="customerName" className="text-right">Nom du Client</Label>
+                                        <Input id="customerName" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="col-span-3" placeholder="Saisir le nom du client"/>
+                                    </div>
+                                )}
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label className="text-right">Date</Label>
                                     <Popover>
@@ -295,7 +365,8 @@ export default function POSPerformancePage() {
                                 {items.map((item, index) => {
                                     const stock = availableStock[item.name] ?? 0;
                                     const quantity = parseInt(item.quantity as any) || 0;
-                                    const hasError = quantity > stock;
+                                    const hasError = saleType === 'pos' && quantity > stock;
+                                    const isDisabled = saleType === 'pos' ? !dialogSelectedPosId : !customerName;
                                     return (
                                         <div key={index} className="grid grid-cols-12 items-start gap-2 border p-3 rounded-lg relative">
                                             <div className="col-span-5">
@@ -303,7 +374,7 @@ export default function POSPerformancePage() {
                                                 <Select
                                                     value={item.name}
                                                     onValueChange={(value) => handleItemChange(index, 'name', value)}
-                                                    disabled={!dialogSelectedPosId || !saleDate}
+                                                    disabled={isDisabled || !saleDate}
                                                 >
                                                     <SelectTrigger id={`itemName-${index}`}>
                                                         <SelectValue placeholder="Sélectionnez..." />
@@ -311,7 +382,7 @@ export default function POSPerformancePage() {
                                                     <SelectContent>
                                                         {isLoadingProducts ? <SelectItem value="loading" disabled>Chargement...</SelectItem> : productsData?.map(product => (
                                                             <SelectItem key={product.id} value={product.name}>
-                                                                {product.name} (Dispo: {availableStock[product.name] ?? 'N/A'})
+                                                                {product.name} {saleType === 'pos' ? `(Dispo: ${stock ?? 'N/A'})` : ''}
                                                             </SelectItem>
                                                         ))}
                                                     </SelectContent>
@@ -353,7 +424,7 @@ export default function POSPerformancePage() {
                                         </div>
                                     )
                                 })}
-                                <Button variant="outline" onClick={handleAddItem} disabled={!dialogSelectedPosId || !saleDate}>
+                                <Button variant="outline" onClick={handleAddItem} disabled={saleType === 'pos' ? !dialogSelectedPosId : !customerName}>
                                     <PlusCircle className="mr-2 h-4 w-4" />
                                     Ajouter un article
                                 </Button>

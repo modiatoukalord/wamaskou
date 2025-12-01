@@ -188,6 +188,23 @@
       },
       "required": ["date", "items"]
     },
+    "InventoryMovement": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "InventoryMovement",
+      "type": "object",
+      "description": "Represents a single movement (in or out) of an inventory item.",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "itemId": { "type": "string", "description": "Reference to the InventoryItem." },
+        "itemName": { "type": "string" },
+        "type": { "type": "string", "enum": ["Achat", "Relevé", "Vente", "Perte", "Autre"] },
+        "quantityChange": { "type": "number", "description": "Positive for stock in, negative for stock out." },
+        "newQuantity": { "type": "number", "description": "The new total quantity after the movement." },
+        "relatedDocId": { "type": "string", "description": "Optional reference to a related document (e.g., Expense, Sale)." }
+      },
+      "required": ["date", "itemId", "itemName", "type", "quantityChange", "newQuantity"]
+    },
     "Expense": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Expense",
@@ -597,7 +614,7 @@
           ]
         }
       },
-        {
+      {
         "path": "/inventoryLogs/{logId}",
         "definition": {
           "entityName": "InventoryLog",
@@ -609,6 +626,22 @@
             {
               "name": "logId",
               "description": "Unique identifier for the inventory log entry."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/inventoryMovements/{movementId}",
+        "definition": {
+          "entityName": "InventoryMovement",
+          "schema": {
+            "$ref": "#/backend/entities/InventoryMovement"
+          },
+          "description": "Stores individual inventory movements for detailed tracking.",
+          "params": [
+            {
+              "name": "movementId",
+              "description": "Unique identifier for the inventory movement."
             }
           ]
         }
@@ -749,3 +782,5 @@
     "reasoning": "The Firestore structure is designed to manage bakery operations, including orders, inventory, expenses, and employee schedules. User authentication is enabled via password and anonymous login.  The structure prioritizes Authorization Independence and QAPs. Path-based ownership is used for user-specific data (none in the current schema but considered for future expansion) and collaborative data uses membership maps. Data clarity is achieved through explicit state modeling and predictable schema.\n\n*   **Orders and Order Items:** Orders are stored in a top-level `orders` collection. OrderItems are stored as a subcollection of orders (`/orders/{orderId}/orderItems/{orderItemId}`). This reflects the 1:N relationship and enables efficient querying of items within a specific order.\n*   **Products and Inventory:** Products and InventoryItems maintain a 1:1 relationship. Products are stored in a `products` collection, while inventory items reside in an `inventoryItems` collection. While a subcollection might seem logical, a top-level collection allows for simpler queries across all inventory, and the `productID` field establishes the link. Inventory could also be tracked as a subcollection of products if granular product-level inventory control is needed.\n*   **Expenses:** Expenses are stored in a `expenses` collection. Given the nature of financial data, access should be strictly controlled.\n*   **Employees and Schedules:** Employees are stored in a top-level `employees` collection. Schedules are also stored in a top-level `schedules` collection for easier querying across all employees (e.g., 'show me the full schedule for next week'). The `employeeId` field links a schedule to an employee.\n*   **Payroll:** Payroll transactions are stored in their own top-level collection to easily query all payments across all employees.\n\n**Authorization Independence:**  Since roles are not present in the current schema, any authorization constraints would need to be incorporated into the documents themselves. Consider storing an `ownerId` on documents where ownership matters, and potentially a `members` map for collaborative scenarios.  For example, if certain employees can only view specific expense categories, then `allowedViewers` field can be added to the document.\n\n**QAPs Support:**  Structural segregation is achieved through the separation of data into distinct collections based on entity type.  For example, `orders`, `products`, `expenses`, and `employees` are all in separate collections. If certain products were \"featured\" and should have public read access, while others were private drafts only accessible to admins, they would need to be in separate collections (`featured_products`, `draft_products`).\n\n**Scalability:** Using subcollections allows for scalability because querying a subcollection is isolated to a specific parent document. This approach prevents collection-wide scans and improves query performance as the database grows.\n"
   }
 }
+
+    

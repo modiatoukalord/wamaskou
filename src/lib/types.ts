@@ -35,6 +35,18 @@ export type InventoryLog = {
     }[];
 };
 
+export type InventoryMovement = {
+    id: string;
+    date: string;
+    itemId: string;
+    itemName: string;
+    type: 'Achat' | 'Relevé' | 'Vente' | 'Perte' | 'Autre';
+    quantityChange: number;
+    newQuantity: number;
+    relatedDocId?: string;
+};
+
+
 export type Expense = {
   id: string;
   date: string;
@@ -120,4 +132,6 @@ export type Recipe = {
     }[];
 };
     
+    
+
     

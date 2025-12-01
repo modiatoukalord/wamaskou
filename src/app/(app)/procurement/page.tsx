@@ -21,7 +21,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collection, query, where, writeBatch, doc } from 'firebase/firestore';
-import type { Expense, InventoryItem } from '@/lib/types';
+import type { Expense, InventoryItem, InventoryMovement } from '@/lib/types';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -95,11 +95,11 @@ export default function ProcurementPage() {
             const batch = writeBatch(firestore);
 
             for (const item of procurementItems) {
-                const quantity = parseFloat(item.quantity);
+                const quantityChange = parseFloat(item.quantity);
                 const price = parseFloat(item.price);
                 const ingredient = ingredientsData?.find(i => i.id === item.ingredientId);
 
-                if (!ingredient || isNaN(quantity) || quantity <= 0 || isNaN(price) || price <= 0) {
+                if (!ingredient || isNaN(quantityChange) || quantityChange <= 0 || isNaN(price) || price <= 0) {
                     continue; // Skip invalid items
                 }
 
@@ -107,7 +107,7 @@ export default function ProcurementPage() {
                 const expenseDocRef = doc(collection(firestore, 'expenses'));
                 const expenseData: Omit<Expense, 'id'> = {
                     date: newExpense.date,
-                    description: `Achat - ${ingredient.name} (${quantity} ${ingredient.unit})`,
+                    description: `Achat - ${ingredient.name} (${quantityChange} ${ingredient.unit})`,
                     category: 'Matières premières' as any,
                     amount: price,
                 };
@@ -115,8 +115,21 @@ export default function ProcurementPage() {
 
                 // 2. Update inventory quantity
                 const inventoryDocRef = doc(firestore, 'inventoryItems', ingredient.id);
-                const newQuantity = ingredient.quantity + quantity;
+                const newQuantity = (ingredient.quantity || 0) + quantityChange;
                 batch.update(inventoryDocRef, { quantity: newQuantity });
+
+                // 3. Create an inventory movement log
+                const movementDocRef = doc(collection(firestore, 'inventoryMovements'));
+                const movementData: Omit<InventoryMovement, 'id'> = {
+                    date: newExpense.date,
+                    itemId: ingredient.id,
+                    itemName: ingredient.name,
+                    type: 'Achat',
+                    quantityChange: quantityChange,
+                    newQuantity: newQuantity,
+                    relatedDocId: expenseDocRef.id
+                };
+                batch.set(movementDocRef, movementData);
             }
 
             try {

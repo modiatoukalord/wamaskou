@@ -82,13 +82,17 @@ export default function SalesPage() {
     const wholesaleOrders = filteredSales.filter(sale => sale.type === 'wholesale');
     const posSales = filteredSales.filter(sale => sale.type === 'pos');
 
-    const todayRevenue = allSalesData
-        ?.filter(sale => new Date(sale.date).toDateString() === new Date().toDateString() && sale.status === 'Paid')
-        .reduce((sum, sale) => sum + sale.total, 0) || 0;
+    const todayRevenue = useMemo(() => {
+        return allSalesData
+            ?.filter(sale => new Date(sale.date).toDateString() === new Date().toDateString() && sale.status === 'Paid')
+            .reduce((sum, sale) => sum + sale.total, 0) || 0;
+    }, [allSalesData]);
 
-    const monthRevenue = allSalesData
-        ?.filter(sale => new Date(sale.date).getMonth() === new Date().getMonth() && sale.status === 'Paid')
-        .reduce((sum, sale) => sum + sale.total, 0) || 0;
+    const monthRevenue = useMemo(() => {
+        return allSalesData
+            ?.filter(sale => new Date(sale.date).getMonth() === new Date().getMonth() && sale.status === 'Paid')
+            .reduce((sum, sale) => sum + sale.total, 0) || 0;
+    }, [allSalesData]);
 
 
     const handleAddItem = () => {
@@ -130,7 +134,7 @@ export default function SalesPage() {
             status: newSale.status,
         };
         
-        let saleToSave: Omit<Sale, 'id'>;
+        let saleToSave: Partial<Sale>;
 
         if (newSale.type === 'wholesale') {
             saleToSave = {
@@ -146,7 +150,6 @@ export default function SalesPage() {
             };
         }
 
-
         addDocumentNonBlocking(collection(firestore, 'orders'), saleToSave);
 
         setItems([{ name: '', quantity: 1, unitPrice: '' }]);
@@ -158,7 +161,6 @@ export default function SalesPage() {
          <Table>
             <TableHeader>
                 <TableRow>
-                    <TableHead className="w-[120px]">ID Commande</TableHead>
                     <TableHead>Date</TableHead>
                     <TableHead>Client / Point de Vente</TableHead>
                     <TableHead className="text-center">Statut</TableHead>
@@ -167,13 +169,12 @@ export default function SalesPage() {
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {isLoading && <TableRow><TableCell colSpan={6} className="text-center">Chargement...</TableCell></TableRow>}
-                {!isLoading && sales.length === 0 && <TableRow><TableCell colSpan={6} className="text-center">Aucune vente trouvée.</TableCell></TableRow>}
+                {isLoading && <TableRow><TableCell colSpan={5} className="text-center">Chargement...</TableCell></TableRow>}
+                {!isLoading && sales.length === 0 && <TableRow><TableCell colSpan={5} className="text-center">Aucune vente trouvée.</TableCell></TableRow>}
                 {!isLoading && sales.map((sale) => (
                     <Collapsible asChild key={sale.id}>
                          <React.Fragment>
                             <TableRow>
-                                <TableCell className="font-medium">{sale.id.substring(0,6)}...</TableCell>
                                 <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
                                 <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
                                 <TableCell className="text-center">
@@ -194,7 +195,7 @@ export default function SalesPage() {
                             </TableRow>
                             <CollapsibleContent asChild>
                                 <tr className="bg-muted/50">
-                                    <TableCell colSpan={6} className="p-0">
+                                    <TableCell colSpan={5} className="p-0">
                                         <div className="p-4">
                                             <Table>
                                                 <TableHeader>
@@ -436,3 +437,4 @@ export default function SalesPage() {
         </div>
     );
 }
+

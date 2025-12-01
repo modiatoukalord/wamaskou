@@ -95,6 +95,41 @@ export default function POSPerformancePage() {
         });
     }, [selectedMonth, selectedYear, pointsOfSaleData, salesData, distributionData]);
 
+    const availableStock = useMemo(() => {
+        if (!selectedPosId || !saleDate || !distributionData || !salesData || !productsData) return {};
+        
+        const stock: Record<string, number> = {};
+        const saleDay = saleDate.setHours(0, 0, 0, 0);
+
+        productsData.forEach(product => {
+            const distributed = distributionData
+                .filter(d => d.pointOfSaleId === selectedPosId && new Date(d.date).setHours(0,0,0,0) <= saleDay)
+                .flatMap(d => d.items)
+                .filter(item => item.productName === product.name)
+                .reduce((sum, item) => sum + item.quantity, 0);
+
+            const sold = salesData
+                .filter(s => s.pointOfSaleId === selectedPosId && new Date(s.date).setHours(0,0,0,0) <= saleDay)
+                .flatMap(s => s.items)
+                .filter(item => item.name === product.name)
+                .reduce((sum, item) => sum + item.quantity, 0);
+
+            stock[product.name] = distributed - sold;
+        });
+
+        return stock;
+    }, [selectedPosId, saleDate, distributionData, salesData, productsData]);
+
+    const isSaveDisabled = useMemo(() => {
+        return items.some(item => {
+            if (!item.name) return false;
+            const quantity = parseInt(item.quantity as any) || 0;
+            const stock = availableStock[item.name] || 0;
+            return quantity > stock;
+        });
+    }, [items, availableStock]);
+
+
     const handleAddItem = () => {
         setItems([...items, { name: '', quantity: 1, unitPrice: '' }]);
     };
@@ -132,7 +167,7 @@ export default function POSPerformancePage() {
             return;
         }
         
-        const total = validItems.reduce((sum, item) => sum + item.quantity * (parseFloat(item.unitPrice) || 0), 0);
+        const total = validItems.reduce((sum, item) => sum + (Number(item.quantity) || 0) * (parseFloat(item.unitPrice) || 0), 0);
         const selectedPos = pointsOfSaleData?.find(p => p.id === selectedPosId);
 
         const newSale: Omit<Sale, 'id'> = {
@@ -172,7 +207,14 @@ export default function POSPerformancePage() {
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Performance des Points de Vente</h1>
                 </div>
                  <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                     <Dialog open={isDialogOpen} onOpenChange={(open) => {
+                         setIsDialogOpen(open);
+                         if (!open) {
+                            setSelectedPosId('');
+                            setSaleDate(new Date());
+                            setItems([{ name: '', quantity: 1, unitPrice: '' }]);
+                         }
+                     }}>
                         <DialogTrigger asChild>
                             <Button className="w-full sm:w-auto">
                                 <PlusCircle className="mr-2 h-4 w-4" />
@@ -183,7 +225,7 @@ export default function POSPerformancePage() {
                             <DialogHeader>
                                 <DialogTitle className="font-headline">Enregistrer une Vente Journalière</DialogTitle>
                                 <DialogDescription>
-                                    Saisissez le détail des ventes pour un point de vente à une date donnée.
+                                    Saisissez le détail des ventes pour un point de vente à une date donnée. Le stock disponible est calculé automatiquement.
                                 </DialogDescription>
                             </DialogHeader>
                              <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
@@ -221,6 +263,7 @@ export default function POSPerformancePage() {
                                             onSelect={setSaleDate}
                                             initialFocus
                                             locale={fr}
+                                            disabled={(date) => date > new Date()}
                                         />
                                         </PopoverContent>
                                     </Popover>
@@ -229,60 +272,74 @@ export default function POSPerformancePage() {
                                 <div className="my-4 border-t"></div>
                             
                                 <h3 className="font-medium text-lg mb-2">Articles Vendus</h3>
-                                {items.map((item, index) => (
-                                    <div key={index} className="grid grid-cols-12 items-center gap-2 border p-3 rounded-lg relative">
-                                        <div className="col-span-5">
-                                            <Label htmlFor={`itemName-${index}`} className="text-xs">Article</Label>
-                                            <Select
-                                                value={item.name}
-                                                onValueChange={(value) => handleItemChange(index, 'name', value)}
-                                            >
-                                                <SelectTrigger id={`itemName-${index}`}>
-                                                    <SelectValue placeholder="Sélectionnez..." />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {isLoadingProducts ? <SelectItem value="loading" disabled>Chargement...</SelectItem> : productsData?.map(product => (
-                                                        <SelectItem key={product.id} value={product.name}>{product.name}</SelectItem>
-                                                    ))}
-                                                </SelectContent>
-                                            </Select>
-                                        </div>
-                                        <div className="col-span-3">
-                                            <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
-                                            <Input 
-                                                id={`quantity-${index}`} 
-                                                type="number" 
-                                                placeholder="1" 
-                                                value={item.quantity}
-                                                onChange={(e) => handleItemChange(index, 'quantity', parseInt(e.target.value) || 1)}
-                                            />
-                                        </div>
-                                        <div className="col-span-3">
-                                            <Label htmlFor={`unitPrice-${index}`} className="text-xs">Prix Unitaire</Label>
-                                            <Input 
-                                                id={`unitPrice-${index}`} 
-                                                type="number" 
-                                                placeholder="0.00"
-                                                value={item.unitPrice}
-                                                onChange={(e) => handleItemChange(index, 'unitPrice', e.target.value)}
-                                            />
-                                        </div>
-                                        <div className="col-span-1 flex items-end">
-                                            {items.length > 1 && (
-                                                <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8">
-                                                    <X className="h-4 w-4" />
-                                                </Button>
+                                {items.map((item, index) => {
+                                    const stock = availableStock[item.name] ?? 0;
+                                    const quantity = parseInt(item.quantity as any) || 0;
+                                    const hasError = quantity > stock;
+                                    return (
+                                        <div key={index} className="grid grid-cols-12 items-start gap-2 border p-3 rounded-lg relative">
+                                            <div className="col-span-5">
+                                                <Label htmlFor={`itemName-${index}`} className="text-xs">Article</Label>
+                                                <Select
+                                                    value={item.name}
+                                                    onValueChange={(value) => handleItemChange(index, 'name', value)}
+                                                    disabled={!selectedPosId || !saleDate}
+                                                >
+                                                    <SelectTrigger id={`itemName-${index}`}>
+                                                        <SelectValue placeholder="Sélectionnez..." />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {isLoadingProducts ? <SelectItem value="loading" disabled>Chargement...</SelectItem> : productsData?.map(product => (
+                                                            <SelectItem key={product.id} value={product.name}>
+                                                                {product.name} (Dispo: {availableStock[product.name] ?? 'N/A'})
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                            <div className="col-span-3">
+                                                <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
+                                                <Input 
+                                                    id={`quantity-${index}`} 
+                                                    type="number" 
+                                                    placeholder="1" 
+                                                    value={item.quantity}
+                                                    onChange={(e) => handleItemChange(index, 'quantity', parseInt(e.target.value) || 1)}
+                                                    className={cn(hasError && "border-destructive focus-visible:ring-destructive")}
+                                                />
+                                            </div>
+                                            <div className="col-span-3">
+                                                <Label htmlFor={`unitPrice-${index}`} className="text-xs">Prix Unitaire</Label>
+                                                <Input 
+                                                    id={`unitPrice-${index}`} 
+                                                    type="number" 
+                                                    placeholder="0.00"
+                                                    value={item.unitPrice}
+                                                    onChange={(e) => handleItemChange(index, 'unitPrice', e.target.value)}
+                                                />
+                                            </div>
+                                            <div className="col-span-1 flex items-center h-full">
+                                                {items.length > 1 && (
+                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8 self-end">
+                                                        <X className="h-4 w-4" />
+                                                    </Button>
+                                                )}
+                                            </div>
+                                            {hasError && (
+                                                <p className="col-span-12 text-xs text-destructive mt-1">
+                                                    La quantité dépasse le stock disponible ({stock}).
+                                                </p>
                                             )}
                                         </div>
-                                    </div>
-                                ))}
-                                <Button variant="outline" onClick={handleAddItem}>
+                                    )
+                                })}
+                                <Button variant="outline" onClick={handleAddItem} disabled={!selectedPosId || !saleDate}>
                                     <PlusCircle className="mr-2 h-4 w-4" />
                                     Ajouter un article
                                 </Button>
                             </div>
                             <DialogFooter>
-                                <Button onClick={handleSaveSale}>Enregistrer la Vente</Button>
+                                <Button onClick={handleSaveSale} disabled={isSaveDisabled}>Enregistrer la Vente</Button>
                             </DialogFooter>
                         </DialogContent>
                     </Dialog>

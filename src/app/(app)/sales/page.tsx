@@ -132,12 +132,12 @@ export default function SalesPage() {
         
         let finalSale: Omit<Sale, 'id'>;
 
-        if (newSale.type === 'wholesale' && newSale.customerName) {
+        if (newSale.type === 'wholesale') {
             finalSale = {
                 ...saleToSave,
                 customerName: newSale.customerName,
             };
-        } else if (newSale.type === 'pos' && newSale.pointOfSaleId) {
+        } else if (newSale.type === 'pos') {
             const pointOfSale = pointsOfSaleData?.find(pos => pos.id === newSale.pointOfSaleId);
             finalSale = {
                 ...saleToSave,
@@ -172,8 +172,8 @@ export default function SalesPage() {
                 {isLoading && <TableRow><TableCell colSpan={6} className="text-center">Chargement...</TableCell></TableRow>}
                 {!isLoading && sales.length === 0 && <TableRow><TableCell colSpan={6} className="text-center">Aucune vente trouvée.</TableCell></TableRow>}
                 {!isLoading && sales.map((sale) => (
-                    <React.Fragment key={sale.id}>
-                        <Collapsible asChild>
+                    <Collapsible asChild key={sale.id}>
+                        <React.Fragment>
                             <TableRow>
                                 <TableCell className="font-medium">{sale.id.substring(0,6)}...</TableCell>
                                 <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
@@ -194,36 +194,36 @@ export default function SalesPage() {
                                     </CollapsibleTrigger>
                                 </TableCell>
                             </TableRow>
-                        </Collapsible>
-                        <CollapsibleContent asChild>
-                            <tr className="bg-muted/50">
-                                <TableCell colSpan={6} className="p-0">
-                                    <div className="p-4">
-                                        <Table>
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHead className="pl-12">Article</TableHead>
-                                                    <TableHead className="text-right">PU</TableHead>
-                                                    <TableHead className="text-right">Quantité</TableHead>
-                                                    <TableHead className="text-right pr-12">Total Article</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                            {sale.items.map((item, index) => (
-                                                <TableRow key={`${sale.id}-${index}`} className="border-none">
-                                                    <TableCell className="pl-12">{item.name}</TableCell>
-                                                    <TableCell className="text-right">{item.unitPrice.toFixed(2)} Fcfa</TableCell>
-                                                    <TableCell className="text-right">{item.quantity}</TableCell>
-                                                    <TableCell className="text-right pr-12">{(item.quantity * item.unitPrice).toFixed(2)} Fcfa</TableCell>
-                                                </TableRow>
-                                            ))}
-                                            </TableBody>
-                                        </Table>
-                                    </div>
-                                </TableCell>
-                            </tr>
-                        </CollapsibleContent>
-                    </React.Fragment>
+                            <CollapsibleContent asChild>
+                                <tr className="bg-muted/50">
+                                    <TableCell colSpan={6} className="p-0">
+                                        <div className="p-4">
+                                            <Table>
+                                                <TableHeader>
+                                                    <TableRow>
+                                                        <TableHead className="pl-12">Article</TableHead>
+                                                        <TableHead className="text-right">PU</TableHead>
+                                                        <TableHead className="text-right">Quantité</TableHead>
+                                                        <TableHead className="text-right pr-12">Total Article</TableHead>
+                                                    </TableRow>
+                                                </TableHeader>
+                                                <TableBody>
+                                                {sale.items.map((item, index) => (
+                                                    <TableRow key={`${sale.id}-${index}`} className="border-none">
+                                                        <TableCell className="pl-12">{item.name}</TableCell>
+                                                        <TableCell className="text-right">{item.unitPrice.toFixed(2)} Fcfa</TableCell>
+                                                        <TableCell className="text-right">{item.quantity}</TableCell>
+                                                        <TableCell className="text-right pr-12">{(item.quantity * item.unitPrice).toFixed(2)} Fcfa</TableCell>
+                                                    </TableRow>
+                                                ))}
+                                                </TableBody>
+                                            </Table>
+                                        </div>
+                                    </TableCell>
+                                </tr>
+                            </CollapsibleContent>
+                        </React.Fragment>
+                    </Collapsible>
                 ))}
             </TableBody>
         </Table>
@@ -440,5 +440,6 @@ export default function SalesPage() {
 }
 
     
+
 
 

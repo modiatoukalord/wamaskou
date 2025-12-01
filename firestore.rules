@@ -8,7 +8,7 @@
  * This ruleset enforces a secure, "authenticated-only" security model suitable
  * for an internal business application. All data access, both for reading and
  * writing, requires a user to be signed in. This provides a strong baseline
- * of security, preventing any public or anonymous data access. Write operations
+ of security, preventing any public or anonymous data access. Write operations
  * are currently disabled pending schema updates to include ownership data.
  *
  * ## Data Structure
@@ -134,16 +134,14 @@ service cloud.firestore {
 
     /**
      * @description Manages access to business expenses. Authenticated users can
-     *              create expenses and read only their own expenses.
+     *              create, read, and list all expenses.
      * @path /expenses/{expenseId}
      * @allow (create) An authenticated user creates a new expense and correctly sets themself as the owner.
-     * @allow (list) An authenticated user requests a list of their own expenses.
-     * @allow (get) An authenticated user reads one of their own expense documents.
+     * @allow (list, get) Any authenticated user can read all expenses.
      * @deny (update, delete) All updates and deletes are disallowed for financial record integrity.
      */
     match /expenses/{expenseId} {
-      allow list: if isSignedIn() && request.query.where.get('ownerId', [''])[0] == request.auth.uid;
-      allow get: if isSignedIn() && get(/databases/$(database)/documents/expenses/$(expenseId)).data.ownerId == request.auth.uid;
+      allow read: if isSignedIn();
       allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
       allow update, delete: if false;
     }
@@ -185,5 +183,3 @@ service cloud.firestore {
     }
   }
 }
-
-    

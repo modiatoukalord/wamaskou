@@ -5,15 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, ArrowUpCircle, ArrowDownCircle, DollarSign, Banknote, Users } from "lucide-react";
+import { ArrowLeft, ArrowUpCircle, ArrowDownCircle, DollarSign } from "lucide-react";
 import Link from "next/link";
-import { format, parseISO } from "date-fns";
+import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, where } from "firebase/firestore";
 import type { Sale, Expense, PayrollTransaction } from "@/lib/types";
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 type Period = 'day' | 'week' | 'month' | 'year';
 
@@ -24,20 +23,6 @@ type Transaction = {
     description: string;
     amount: number;
 }
-
-const ChartTooltipContent = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-background/80 backdrop-blur-sm p-3 border border-border rounded-lg shadow-lg">
-          <p className="label font-bold text-foreground">{label}</p>
-          {payload.map((pld: any, index: number) => (
-              <p key={index} style={{ color: pld.fill }}>{`${pld.name}: ${pld.value.toLocaleString()} Fcfa`}</p>
-          ))}
-        </div>
-      );
-    }
-    return null;
-};
 
 export default function CashflowPage() {
     const { firestore } = useFirebase();
@@ -90,10 +75,9 @@ export default function CashflowPage() {
         return transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [salesData, expensesData, payrollData]);
     
-    const { inflows, outflows, netFlow, chartData } = useMemo(() => {
+    const { inflows, outflows, netFlow } = useMemo(() => {
         let inflows = 0;
         let outflows = 0;
-        const chartDataMap: Record<string, { name: string; entrees: number; sorties: number }> = {};
         const now = new Date();
 
         allTransactions.forEach(tx => {
@@ -101,30 +85,25 @@ export default function CashflowPage() {
             let include = false;
             switch (period) {
                 case 'day': include = txDate.toDateString() === now.toDateString(); break;
-                case 'week': include = txDate >= new Date(now.setDate(now.getDate() - now.getDay())) && txDate <= new Date(now.setDate(now.getDate() - now.getDay() + 6)); break;
+                case 'week': 
+                    const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay()));
+                    const endOfWeek = new Date(now.setDate(now.getDate() - now.getDay() + 6));
+                    include = txDate >= startOfWeek && txDate <= endOfWeek;
+                    break;
                 case 'month': include = txDate.getMonth() === now.getMonth() && txDate.getFullYear() === now.getFullYear(); break;
                 case 'year': include = txDate.getFullYear() === now.getFullYear(); break;
             }
 
             if (include) {
-                const key = format(txDate, 'yyyy-MM-dd');
-                 if (!chartDataMap[key]) {
-                    chartDataMap[key] = { name: format(txDate, 'd MMM', { locale: fr }), entrees: 0, sorties: 0 };
-                }
-
                 if (tx.type === 'inflow') {
                     inflows += tx.amount;
-                    chartDataMap[key].entrees += tx.amount;
                 } else {
                     outflows += tx.amount;
-                    chartDataMap[key].sorties += tx.amount;
                 }
             }
         });
         
-        const sortedChartData = Object.values(chartDataMap).sort((a, b) => new Date(a.name).getTime() - new Date(b.name).getTime());
-
-        return { inflows, outflows, netFlow: inflows - outflows, chartData: sortedChartData };
+        return { inflows, outflows, netFlow: inflows - outflows };
     }, [allTransactions, period]);
 
     const isLoading = salesLoading || expensesLoading || payrollLoading;
@@ -180,27 +159,6 @@ export default function CashflowPage() {
                     </CardContent>
                 </Card>
             </div>
-
-            <Card>
-                <CardHeader>
-                    <CardTitle className="font-headline">Visualisation des Flux</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    {isLoading ? <div className="text-center p-10">Chargement des données...</div> : (
-                    <ResponsiveContainer width="100%" height={300}>
-                        <BarChart data={chartData}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                            <XAxis dataKey="name" stroke="hsl(var(--foreground))" fontSize={12} />
-                            <YAxis stroke="hsl(var(--foreground))" fontSize={12} tickFormatter={(value) => `${value.toLocaleString()}`}/>
-                            <Tooltip content={<ChartTooltipContent />} />
-                            <Legend wrapperStyle={{fontSize: "14px"}}/>
-                            <Bar dataKey="entrees" fill="hsl(var(--primary))" name="Entrées" radius={[4, 4, 0, 0]} />
-                            <Bar dataKey="sorties" fill="hsl(var(--destructive))" name="Sorties" radius={[4, 4, 0, 0]} />
-                        </BarChart>
-                    </ResponsiveContainer>
-                    )}
-                </CardContent>
-            </Card>
 
              <Card>
                 <CardHeader>

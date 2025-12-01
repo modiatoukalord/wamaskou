@@ -6,18 +6,12 @@ import { ArrowLeft, DollarSign, ShoppingCart, ArchiveX } from "lucide-react";
 import Link from "next/link";
 import React, { useState, useMemo, useEffect } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from "@/firebase";
+import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection } from "firebase/firestore";
 import type { Sale, PointOfSale, DistributionLog } from "@/lib/types";
 
 export default function POSPerformancePage() {
-    const { firestore, user, auth, isUserLoading } = useFirebase();
-
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            initiateAnonymousSignIn(auth);
-        }
-    }, [isUserLoading, user, auth]);
+    const { firestore } = useFirebase();
 
     const salesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
     const { data: salesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);

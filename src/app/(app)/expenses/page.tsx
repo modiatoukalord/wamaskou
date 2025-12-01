@@ -19,26 +19,19 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link";
 import { format } from "date-fns";
-import { useCollection, useFirebase, useMemoFirebase, initiateAnonymousSignIn } from '@/firebase';
-import { collection, query, where, addDoc } from 'firebase/firestore';
+import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
+import { collection, query } from 'firebase/firestore';
 import type { Expense } from '@/lib/types';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 
 export default function ExpensesPage() {
-    const { firestore, user, auth, isUserLoading } = useFirebase();
-
-    // Authenticate user anonymously if not logged in
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            initiateAnonymousSignIn(auth);
-        }
-    }, [isUserLoading, user, auth]);
+    const { firestore } = useFirebase();
 
     const expensesQuery = useMemoFirebase(() => {
-        if (!firestore || !user?.uid) return null;
-        return query(collection(firestore, 'expenses'), where('ownerId', '==', user.uid));
-    }, [firestore, user?.uid]);
+        if (!firestore) return null;
+        return query(collection(firestore, 'expenses'));
+    }, [firestore]);
 
     const { data: expensesData, isLoading } = useCollection<Expense>(expensesQuery);
 
@@ -60,14 +53,13 @@ export default function ExpensesPage() {
     };
 
     const handleAddExpense = async () => {
-        if (!firestore || !user) return;
+        if (!firestore) return;
 
         const expenseToSave = {
             date: newExpense.date,
             description: newExpense.description,
             category: newExpense.category as any, // Cast for simplicity, consider validation
             amount: parseFloat(newExpense.amount),
-            ownerId: user.uid,
         };
 
         if (!expenseToSave.description || !expenseToSave.category || isNaN(expenseToSave.amount)) {

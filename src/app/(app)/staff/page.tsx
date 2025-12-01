@@ -19,19 +19,13 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import React, { useState, useEffect } from 'react';
-import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from '@/firebase';
+import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc } from 'firebase/firestore';
 import type { StaffMember, Shift } from '@/lib/types';
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 export default function StaffPage() {
-    const { firestore, user, auth, isUserLoading } = useFirebase();
-
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            initiateAnonymousSignIn(auth);
-        }
-    }, [isUserLoading, user, auth]);
+    const { firestore } = useFirebase();
 
     const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
     const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
@@ -54,7 +48,7 @@ export default function StaffPage() {
     };
 
     const handleAddEmployee = () => {
-        if (!firestore || !user) return;
+        if (!firestore) return;
         if (!newStaff.name || !newStaff.role || !newStaff.email) {
             alert("Veuillez remplir le nom, le rôle et l'email.");
             return;
@@ -80,7 +74,7 @@ export default function StaffPage() {
         </div>
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
-            <Button disabled={!user}>
+            <Button>
               <PlusCircle className="mr-2 h-4 w-4" />
               Ajouter un employé
             </Button>

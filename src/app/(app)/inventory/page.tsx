@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { cn } from "@/lib/utils";
-import { useCollection, useFirebase, useMemoFirebase, initiateAnonymousSignIn } from '@/firebase';
+import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collection, doc, writeBatch, addDoc } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -152,13 +152,7 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryLog
 
 
 export default function InventoryPage() {
-    const { firestore, user, auth, isUserLoading } = useFirebase();
-
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            initiateAnonymousSignIn(auth);
-        }
-    }, [isUserLoading, user, auth]);
+    const { firestore } = useFirebase();
 
     const inventoryQuery = useMemoFirebase(() => firestore ? collection(firestore, 'inventoryItems') : null, [firestore]);
     const { data: inventoryData, isLoading: isInventoryLoading } = useCollection<InventoryItem>(inventoryQuery);
@@ -281,7 +275,7 @@ export default function InventoryPage() {
                         <AlertTriangle className="mr-2 h-4 w-4" />
                         Alertes Stock
                     </Button>
-                    <Button variant={isInventoryMode ? "default" : "outline"} onClick={handleToggleInventoryMode} disabled={isInventoryLoading || !user}>
+                    <Button variant={isInventoryMode ? "default" : "outline"} onClick={handleToggleInventoryMode} disabled={isInventoryLoading}>
                         {isInventoryMode ? <Check className="mr-2 h-4 w-4" /> : <Edit className="mr-2 h-4 w-4" />}
                         {isInventoryMode ? "Terminer l'inventaire" : "Faire l'inventaire"}
                     </Button>

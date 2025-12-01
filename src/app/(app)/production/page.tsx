@@ -21,20 +21,14 @@ import { Label } from "@/components/ui/label"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import React, { useState, useEffect, useMemo } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from "@/firebase";
+import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, addDoc } from "firebase/firestore";
 import type { Product, ProductionLog } from "@/lib/types";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 
 export default function ProductionPage() {
-    const { firestore, user, auth, isUserLoading } = useFirebase();
-
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            initiateAnonymousSignIn(auth);
-        }
-    }, [isUserLoading, user, auth]);
+    const { firestore } = useFirebase();
 
     const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
     const { data: productsData, isLoading: isLoadingProducts } = useCollection<Product>(productsQuery);
@@ -126,7 +120,7 @@ export default function ProductionPage() {
     };
 
     const handleAddReport = () => {
-        if (!firestore || !user) return;
+        if (!firestore) return;
         
         const produced = parseInt(newLog.quantityProduced) || 0;
         const failed = parseInt(newLog.quantityFailed) || 0;
@@ -188,7 +182,7 @@ export default function ProductionPage() {
                     </Select>
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
-                            <Button className="w-full sm:w-auto" disabled={!user}>
+                            <Button className="w-full sm:w-auto">
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Ajouter un rapport
                             </Button>

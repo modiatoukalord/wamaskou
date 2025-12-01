@@ -27,24 +27,18 @@ import type { Sale, PointOfSale } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
-import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from "@/firebase";
+import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, where } from "firebase/firestore";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 
 export default function SalesPage() {
-    const { firestore, user, auth, isUserLoading } = useFirebase();
-
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            initiateAnonymousSignIn(auth);
-        }
-    }, [isUserLoading, user, auth]);
+    const { firestore } = useFirebase();
 
     const salesQuery = useMemoFirebase(() => {
-        if (!firestore || !user?.uid) return null;
+        if (!firestore) return null;
         return query(collection(firestore, 'orders'));
-    }, [firestore, user?.uid]);
+    }, [firestore]);
     const { data: salesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
 
     const posQuery = useMemoFirebase(() => firestore ? collection(firestore, 'pointsOfSale') : null, [firestore]);
@@ -105,13 +99,12 @@ export default function SalesPage() {
     };
 
     const handleAddSale = () => {
-        if (!firestore || !user) return;
+        if (!firestore) return;
 
         const total = items.reduce((sum, item) => sum + item.quantity * (parseFloat(item.unitPrice) || 0), 0);
         const pointOfSale = pointsOfSaleData?.find(pos => pos.id === newSale.pointOfSaleId);
 
-        const saleToSave: Omit<Sale, 'id'> = {
-            ownerId: user.uid,
+        const saleToSave: Omit<Sale, 'id' > = {
             date: new Date().toISOString(),
             total,
             items: items.map(i => ({...i, unitPrice: parseFloat(i.unitPrice) || 0})),
@@ -223,7 +216,7 @@ export default function SalesPage() {
                      }
                  }}>
                     <DialogTrigger asChild>
-                        <Button disabled={!user}>
+                        <Button>
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Ajouter une vente
                         </Button>

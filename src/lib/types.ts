@@ -1,6 +1,5 @@
 export type Sale = {
   id: string;
-  ownerId: string;
   customerName?: string; // Optional for PoS sales
   pointOfSaleId?: string;
   pointOfSaleName?: string;
@@ -42,7 +41,6 @@ export type Expense = {
   category: 'Ingredients' | 'Utilities' | 'Wages' | 'Marketing' | 'Other';
   description: string;
   amount: number;
-  ownerId: string;
 };
 
 export type StaffMember = {

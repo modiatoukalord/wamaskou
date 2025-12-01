@@ -21,7 +21,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from "@/firebase";
+import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection } from "firebase/firestore";
 import type { Product, PointOfSale, ProductionLog, DistributionLog } from "@/lib/types";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
@@ -31,13 +31,7 @@ import { cn } from "@/lib/utils";
 
 
 export default function DistributionPage() {
-    const { firestore, user, auth, isUserLoading } = useFirebase();
-
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            initiateAnonymousSignIn(auth);
-        }
-    }, [isUserLoading, user, auth]);
+    const { firestore } = useFirebase();
 
     const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
     const { data: productsData, isLoading: isLoadingProducts } = useCollection<Product>(productsQuery);
@@ -106,7 +100,7 @@ export default function DistributionPage() {
     };
 
     const handleSaveDistribution = () => {
-        if (!firestore || !user || !selectedPointOfSaleId) {
+        if (!firestore || !selectedPointOfSaleId) {
             alert("Veuillez sélectionner un point de vente.");
             return;
         }
@@ -282,7 +276,7 @@ export default function DistributionPage() {
                         }
                     }}>
                         <DialogTrigger asChild>
-                            <Button className="w-full sm:w-auto" disabled={!user}>
+                            <Button className="w-full sm:w-auto">
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Nouvelle Distribution
                             </Button>

@@ -19,19 +19,13 @@ import { Label } from "@/components/ui/label"
 import type { StaffMember, PayrollTransaction } from "@/lib/types";
 import { useState, useMemo, useEffect } from "react";
 import { format } from "date-fns";
-import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from "@/firebase";
+import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, addDoc } from "firebase/firestore";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 
 export default function PayrollPage() {
-  const { firestore, user, auth, isUserLoading } = useFirebase();
-
-  useEffect(() => {
-    if (!isUserLoading && !user) {
-        initiateAnonymousSignIn(auth);
-    }
-  }, [isUserLoading, user, auth]);
+  const { firestore } = useFirebase();
 
   const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
   const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
@@ -50,7 +44,7 @@ export default function PayrollPage() {
   };
   
   const handleConfirmPayment = () => {
-    if (!firestore || !user || !selectedStaff) return;
+    if (!firestore || !selectedStaff) return;
     
     const amount = Number(paymentAmount);
     if(isNaN(amount) || amount <= 0) {
@@ -131,7 +125,7 @@ export default function PayrollPage() {
                         <TableCell className="text-right font-medium">{staff.monthlySalary ? `${staff.monthlySalary.toLocaleString('fr-FR')} Fcfa` : 'N/A'}</TableCell>
                         <TableCell className="text-center">
                              <DialogTrigger asChild>
-                                <Button variant="outline" size="sm" onClick={() => handlePayClick(staff)} disabled={!user}>
+                                <Button variant="outline" size="sm" onClick={() => handlePayClick(staff)}>
                                     <Send className="mr-2 h-3 w-3" />
                                     Payer
                                 </Button>

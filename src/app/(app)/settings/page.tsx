@@ -23,20 +23,14 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from "@/firebase";
+import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, doc, query, where } from "firebase/firestore";
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import type { Product, PointOfSale, InventoryItem } from "@/lib/types";
 
 
 export default function SettingsPage() {
-    const { firestore, user, auth, isUserLoading } = useFirebase();
-
-    useEffect(() => {
-        if (!isUserLoading && !user) {
-            initiateAnonymousSignIn(auth);
-        }
-    }, [isUserLoading, user, auth]);
+    const { firestore } = useFirebase();
     
     // Products
     const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
@@ -67,7 +61,7 @@ export default function SettingsPage() {
     };
 
     const handleSaveProduct = () => {
-        if (!firestore || !user) return;
+        if (!firestore) return;
         if (!newProduct.name || !newProduct.price) {
             alert("Le nom et le prix du produit sont requis.");
             return;
@@ -109,7 +103,7 @@ export default function SettingsPage() {
     };
 
     const handleSavePos = () => {
-        if (!firestore || !user) return;
+        if (!firestore) return;
         if (!newPos.name || !newPos.location) {
             alert("Le nom et l'emplacement sont requis.");
             return;
@@ -146,7 +140,7 @@ export default function SettingsPage() {
     };
 
     const handleSaveIngredient = () => {
-        if (!firestore || !user) return;
+        if (!firestore) return;
         if (!newIngredient.name || !newIngredient.unit) {
             alert("Le nom et l'unité de l'ingrédient sont requis.");
             return;
@@ -216,7 +210,7 @@ export default function SettingsPage() {
                     }
                 }}>
                     <DialogTrigger asChild>
-                        <Button disabled={!user}>
+                        <Button>
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Nouveau Produit
                         </Button>
@@ -295,7 +289,7 @@ export default function SettingsPage() {
                     }
                 }}>
                     <DialogTrigger asChild>
-                        <Button disabled={!user}>
+                        <Button>
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Nouvel Ingrédient
                         </Button>
@@ -375,7 +369,7 @@ export default function SettingsPage() {
                     }
                  }}>
                     <DialogTrigger asChild>
-                        <Button disabled={!user}>
+                        <Button>
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Nouveau PdV
                         </Button>

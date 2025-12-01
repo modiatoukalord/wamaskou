@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { DollarSign, Archive, Users, PieChart, LineChart, Landmark, ClipboardList, Truck, Store, Settings, BarChart3, BookOpen } from "lucide-react";
+import { DollarSign, Archive, Users, PieChart, LineChart, Landmark, ClipboardList, Truck, Store, Settings, BarChart3, BookOpen, CalendarDays } from "lucide-react";
 
 const navItems = [
   { href: '/pos', label: 'Points de Vente', icon: Store, description: "Analyser la performance de chaque boutique." },
@@ -10,7 +10,8 @@ const navItems = [
   { href: '/production', label: 'Production', icon: ClipboardList, description: "Suivre la production journalière et les pertes." },
   { href: '/distribution', label: 'Distribution', icon: Truck, description: "Répartir la production entre les points de vente." },
   { href: '/procurement', label: 'Approvisionnement', icon: Truck, description: "Gérer les charges variables (ingrédients, transport...)." },
-  { href: '/staff', label: 'Personnel', icon: Users, description: "Gérer la liste des employés et leurs horaires." },
+  { href: '/staff', label: 'Personnel', icon: Users, description: "Gérer la liste des employés." },
+  { href: '/schedule', label: 'Planning', icon: CalendarDays, description: "Planifier les horaires des employés."},
   { href: '/reports', label: 'Rapports', icon: LineChart, description: "Visualiser les données financières." },
   { href: '/cashflow', label: 'Flux de Trésorerie', icon: BarChart3, description: "Analyser les entrées et sorties d'argent." },
   { href: '/payroll', label: 'Paie', icon: Landmark, description: "Gérer la paie et les salaires des employés." },

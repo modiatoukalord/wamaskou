@@ -130,7 +130,7 @@ export default function StaffPage() {
                 <Label htmlFor="hourlyRate" className="text-right">
                   Taux Horaire
                 </Label>
-                <Input id="hourlyRate" type="number" placeholder="0.00" value={newStaff.hourlyRate} onChange={handleInputChange} className="col-span-3" />
+                <Input id="hourlyRate" type="number" placeholder="0.00" value={newStaff.hourlyRate || ''} onChange={handleInputChange} className="col-span-3" />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="monthlySalary" className="text-right">
@@ -190,9 +190,12 @@ export default function StaffPage() {
         </Card>
         
       <Card>
-          <CardHeader>
-            <CardTitle className="font-headline">Planning à venir</CardTitle>
-            <CardDescription>Horaires pour les prochains jours.</CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="font-headline">Planning à venir</CardTitle>
+              <CardDescription>Horaires pour les prochains jours. <Link href="/schedule" className="text-primary underline">Voir le planning complet</Link></CardDescription>
+            </div>
+            <Button asChild><Link href="/schedule">Gérer le planning</Link></Button>
           </CardHeader>
           <CardContent>
             <Table>

@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Landmark, Send, DollarSign } from "lucide-react";
+import { ArrowLeft, Landmark, Send, DollarSign, X } from "lucide-react";
 import Link from "next/link";
 import {
     Dialog,
@@ -22,6 +22,7 @@ import { format } from "date-fns";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, addDoc } from "firebase/firestore";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 export default function PayrollPage() {
@@ -37,6 +38,7 @@ export default function PayrollPage() {
   const totalMonthlyPayroll = staffData?.reduce((sum, staff) => sum + (staff.monthlySalary || ((staff.contractHours || 0) * staff.hourlyRate)), 0) || 0; 
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null);
   const [paymentAmount, setPaymentAmount] = useState<number | string>('');
+  const [filterEmployeeId, setFilterEmployeeId] = useState<string | null>(null);
 
   const totalPaidThisMonth = useMemo(() => {
     if (!payrollTransactions) return 0;
@@ -49,6 +51,12 @@ export default function PayrollPage() {
       })
       .reduce((sum, tx) => sum + tx.amount, 0);
   }, [payrollTransactions]);
+
+  const filteredTransactions = useMemo(() => {
+    if (!payrollTransactions) return [];
+    if (!filterEmployeeId) return payrollTransactions;
+    return payrollTransactions.filter(tx => tx.staffId === filterEmployeeId);
+  }, [payrollTransactions, filterEmployeeId]);
 
 
   const handlePayClick = (staff: StaffMember) => {
@@ -191,8 +199,31 @@ export default function PayrollPage() {
       
       <Card>
         <CardHeader>
-            <CardTitle className="font-headline">Historique des Transactions de Paie</CardTitle>
-            <CardDescription>Liste des derniers paiements effectués.</CardDescription>
+            <div className="flex justify-between items-center">
+                <div>
+                    <CardTitle className="font-headline">Historique des Transactions de Paie</CardTitle>
+                    <CardDescription>Liste des derniers paiements effectués.</CardDescription>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Select value={filterEmployeeId || ''} onValueChange={(value) => setFilterEmployeeId(value || null)}>
+                        <SelectTrigger className="w-[250px]">
+                            <SelectValue placeholder="Filtrer par employé" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="">Tous les employés</SelectItem>
+                            {staffData?.map(staff => (
+                                <SelectItem key={staff.id} value={staff.id}>{staff.name}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                     {filterEmployeeId && (
+                        <Button variant="ghost" onClick={() => setFilterEmployeeId(null)}>
+                            <X className="mr-2 h-4 w-4" />
+                            Effacer
+                        </Button>
+                    )}
+                </div>
+            </div>
         </CardHeader>
         <CardContent>
             <Table>
@@ -207,7 +238,7 @@ export default function PayrollPage() {
                 <TableBody>
                     {isLoadingPayroll ? (
                       <TableRow><TableCell colSpan={4} className="text-center">Chargement...</TableCell></TableRow>
-                    ) : (payrollTransactions || []).map((tx) => (
+                    ) : (filteredTransactions || []).map((tx) => (
                         <TableRow key={tx.id}>
                             <TableCell>{format(new Date(tx.date), 'dd/MM/yyyy')}</TableCell>
                             <TableCell className="font-medium">{tx.staffName}</TableCell>
@@ -215,6 +246,13 @@ export default function PayrollPage() {
                             <TableCell className="text-right">{tx.amount.toLocaleString('fr-FR')} Fcfa</TableCell>
                         </TableRow>
                     ))}
+                     {!isLoadingPayroll && filteredTransactions.length === 0 && (
+                         <TableRow>
+                            <TableCell colSpan={4} className="text-center h-24">
+                                {filterEmployeeId ? "Aucune transaction pour cet employé." : "Aucune transaction trouvée."}
+                            </TableCell>
+                        </TableRow>
+                    )}
                 </TableBody>
             </Table>
         </CardContent>

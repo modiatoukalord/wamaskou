@@ -3,19 +3,18 @@
 import React, { useState, useMemo } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, PlusCircle, Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, PlusCircle, Calendar as CalendarIcon, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { format, addMonths, subMonths, startOfWeek, addDays, isSameDay, isSameMonth, parse } from "date-fns";
 import { fr } from "date-fns/locale";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { collection, doc } from "firebase/firestore";
 import type { StaffMember, Shift } from "@/lib/types";
 import { Dialog, DialogTrigger, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
@@ -30,7 +29,9 @@ export default function SchedulePage() {
     const schedulesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'schedules') : null, [firestore]);
     const { data: scheduleData, isLoading: isLoadingSchedules } = useCollection<Shift>(schedulesQuery);
 
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+    const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+    
     const initialShiftState = {
         employeeId: '',
         date: new Date(),
@@ -38,6 +39,7 @@ export default function SchedulePage() {
         endTime: '16:00',
     };
     const [newShift, setNewShift] = useState(initialShiftState);
+    const [editingShift, setEditingShift] = useState<Shift | null>(null);
 
     const [currentMonth, setCurrentMonth] = useState(new Date());
 
@@ -70,6 +72,27 @@ export default function SchedulePage() {
         return map;
     }, [scheduleData]);
 
+    const hasTimeConflict = (shiftToTest: Omit<Shift, 'id' | 'staffName'>, existingShifts: Shift[]): Shift | undefined => {
+        const newStart = parse(shiftToTest.startTime, 'HH:mm', new Date(shiftToTest.date));
+        const newEnd = parse(shiftToTest.endTime, 'HH:mm', new Date(shiftToTest.date));
+
+        return existingShifts.find(existingShift => {
+            if (existingShift.employeeId !== shiftToTest.employeeId) return false;
+
+            const existingDate = new Date(existingShift.date);
+            const newDate = new Date(shiftToTest.date);
+
+            if (!isSameDay(existingDate, newDate)) return false;
+            
+            // If we are editing, we should not compare the shift to itself
+            if(editingShift && editingShift.id === existingShift.id) return false;
+
+            const existingStart = parse(existingShift.startTime, 'HH:mm', existingDate);
+            const existingEnd = parse(existingShift.endTime, 'HH:mm', existingDate);
+            
+            return (newStart < existingEnd && newEnd > existingStart);
+        });
+    };
 
     const handleSaveShift = () => {
         if (!firestore) return;
@@ -83,33 +106,15 @@ export default function SchedulePage() {
         
         const newShiftDateStr = format(newShift.date, 'yyyy-MM-dd');
 
-        // Check for conflicting shifts
-        const conflictingShift = scheduleData?.find(shift => {
-            if (shift.employeeId !== newShift.employeeId) return false;
-            
-            const existingShiftDate = new Date(shift.date);
-            const newShiftDate = new Date(newShiftDateStr);
-
-            if (existingShiftDate.getFullYear() !== newShiftDate.getFullYear() ||
-                existingShiftDate.getMonth() !== newShiftDate.getMonth() ||
-                existingShiftDate.getDate() !== newShiftDate.getDate()) {
-                return false;
-            }
-
-            const existingStart = parse(shift.startTime, 'HH:mm', new Date(shift.date));
-            const existingEnd = parse(shift.endTime, 'HH:mm', new Date(shift.date));
-            const newStart = parse(newShift.startTime, 'HH:mm', newShift.date);
-            const newEnd = parse(newShift.endTime, 'HH:mm', newShift.date);
-
-            // Check for overlap
-            return (newStart < existingEnd && newEnd > existingStart);
-        });
+        const conflictingShift = hasTimeConflict({
+            ...newShift,
+            date: newShiftDateStr
+        }, scheduleData || []);
         
         if (conflictingShift) {
             alert(`Conflit d'horaire détecté. ${employee.name} est déjà planifié de ${conflictingShift.startTime} à ${conflictingShift.endTime} ce jour-là.`);
             return;
         }
-
 
         const shiftToAdd = {
             employeeId: newShift.employeeId,
@@ -120,8 +125,50 @@ export default function SchedulePage() {
         };
 
         addDocumentNonBlocking(collection(firestore, 'schedules'), shiftToAdd);
-        setIsDialogOpen(false);
+        setIsAddDialogOpen(false);
         setNewShift(initialShiftState);
+    };
+
+    const handleEditClick = (shift: Shift) => {
+        setEditingShift(shift);
+        setIsEditDialogOpen(true);
+    };
+
+    const handleUpdateShift = () => {
+        if (!firestore || !editingShift) return;
+
+        const employee = staffData?.find(s => s.id === editingShift.employeeId);
+        if (!employee) return;
+
+        const shiftDateStr = format(new Date(editingShift.date), 'yyyy-MM-dd');
+        
+        const conflictingShift = hasTimeConflict({ ...editingShift, date: shiftDateStr }, scheduleData || []);
+
+        if (conflictingShift) {
+            alert(`Conflit d'horaire détecté. ${employee.name} est déjà planifié de ${conflictingShift.startTime} à ${conflictingShift.endTime} ce jour-là.`);
+            return;
+        }
+
+        const shiftToUpdate = {
+            employeeId: editingShift.employeeId,
+            staffName: employee.name,
+            date: shiftDateStr,
+            startTime: editingShift.startTime,
+            endTime: editingShift.endTime,
+        };
+
+        updateDocumentNonBlocking(doc(firestore, 'schedules', editingShift.id), shiftToUpdate);
+        setIsEditDialogOpen(false);
+        setEditingShift(null);
+    };
+
+    const handleDeleteShift = () => {
+        if (!firestore || !editingShift) return;
+        if (confirm("Êtes-vous sûr de vouloir supprimer cet horaire ?")) {
+            deleteDocumentNonBlocking(doc(firestore, 'schedules', editingShift.id));
+            setIsEditDialogOpen(false);
+            setEditingShift(null);
+        }
     };
 
     return (
@@ -136,7 +183,7 @@ export default function SchedulePage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Planning</h1>
                 </div>
-                 <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                 <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                     <DialogTrigger asChild>
                         <Button>
                             <PlusCircle className="mr-2 h-4 w-4" />
@@ -241,7 +288,7 @@ export default function SchedulePage() {
                                         </time>
                                         <div className="flex-grow overflow-y-auto mt-1 space-y-1">
                                             {dayShifts.map(shift => (
-                                                <div key={shift.id} className="bg-primary/10 border-l-2 border-primary text-primary-foreground p-1 rounded text-xs">
+                                                <div key={shift.id} onClick={() => handleEditClick(shift)} className="bg-primary/10 border-l-2 border-primary text-primary-foreground p-1 rounded text-xs cursor-pointer hover:bg-primary/20 transition-colors">
                                                     <p className="font-semibold text-primary">{shift.staffName}</p>
                                                     <p className="text-primary/80">{shift.startTime} - {shift.endTime}</p>
                                                 </div>
@@ -255,6 +302,71 @@ export default function SchedulePage() {
                 </CardContent>
             </Card>
 
+            {editingShift && (
+                <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+                    <DialogContent className="sm:max-w-[425px]">
+                        <DialogHeader>
+                            <DialogTitle className="font-headline">Modifier l'Horaire</DialogTitle>
+                            <DialogDescription>Ajustez les détails du service et enregistrez les modifications.</DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                             <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="edit-employee" className="text-right">Employé</Label>
+                                <Select 
+                                    value={editingShift.employeeId} 
+                                    onValueChange={(val) => setEditingShift(p => p ? {...p, employeeId: val} : null)}
+                                >
+                                    <SelectTrigger className="col-span-3">
+                                        <SelectValue placeholder="Sélectionnez..." />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {isLoadingStaff ? <SelectItem value="loading" disabled>Chargement...</SelectItem> :
+                                        staffData?.map(staff => <SelectItem key={staff.id} value={staff.id}>{staff.name}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="edit-date" className="text-right">Date</Label>
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button
+                                            variant={"outline"}
+                                            className={cn("col-span-3 justify-start text-left font-normal", !editingShift.date && "text-muted-foreground")}
+                                        >
+                                            <CalendarIcon className="mr-2 h-4 w-4" />
+                                            {editingShift.date ? format(new Date(editingShift.date), "PPP", { locale: fr }) : <span>Choisir une date</span>}
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0">
+                                        <Calendar
+                                            mode="single"
+                                            selected={new Date(editingShift.date)}
+                                            onSelect={(date) => setEditingShift(p => p ? { ...p, date: date ? format(date, 'yyyy-MM-dd') : p.date } : null)}
+                                            initialFocus
+                                            locale={fr}
+                                        />
+                                    </PopoverContent>
+                                </Popover>
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="edit-startTime" className="text-right">Début</Label>
+                                <Input id="edit-startTime" type="time" value={editingShift.startTime} onChange={e => setEditingShift(p => p ? {...p, startTime: e.target.value} : null)} className="col-span-3"/>
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="edit-endTime" className="text-right">Fin</Label>
+                                <Input id="edit-endTime" type="time" value={editingShift.endTime} onChange={e => setEditingShift(p => p ? {...p, endTime: e.target.value} : null)} className="col-span-3"/>
+                            </div>
+                        </div>
+                        <DialogFooter className="justify-between">
+                            <Button variant="destructive" onClick={handleDeleteShift}>
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Supprimer
+                            </Button>
+                            <Button onClick={handleUpdateShift}>Mettre à jour</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            )}
         </div>
     );
 }

@@ -54,8 +54,9 @@ export default function PayrollPage() {
 
   const filteredTransactions = useMemo(() => {
     if (!payrollTransactions) return [];
-    if (!filterEmployeeId) return payrollTransactions;
-    return payrollTransactions.filter(tx => tx.staffId === filterEmployeeId);
+    const sortedTransactions = [...payrollTransactions].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    if (!filterEmployeeId) return sortedTransactions;
+    return sortedTransactions.filter(tx => tx.staffId === filterEmployeeId);
   }, [payrollTransactions, filterEmployeeId]);
 
 

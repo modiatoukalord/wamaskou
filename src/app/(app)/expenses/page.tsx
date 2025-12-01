@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -42,10 +42,17 @@ export default function ExpensesPage() {
         category: '',
         amount: '',
     });
+    
+    const sortedExpensesData = useMemo(() => {
+        if (!expensesData) return [];
+        return [...expensesData].sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    }, [expensesData]);
 
-    const monthExpenses = expensesData
+    const monthExpenses = useMemo(() => {
+        return expensesData
         ?.filter(exp => new Date(exp.date).getMonth() === new Date().getMonth())
         .reduce((sum, exp) => sum + exp.amount, 0) || 0;
+    }, [expensesData]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { id, value } = e.target;
@@ -140,7 +147,7 @@ export default function ExpensesPage() {
                         <DollarSign className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{monthExpenses.toFixed(2)} Fcfa</div>
+                        <div className="text-2xl font-bold">{monthExpenses.toLocaleString('fr-FR')} Fcfa</div>
                     </CardContent>
                 </Card>
             </div>
@@ -165,17 +172,17 @@ export default function ExpensesPage() {
                                     <TableCell colSpan={4} className="text-center">Chargement des dépenses...</TableCell>
                                 </TableRow>
                             )}
-                            {!isLoading && expensesData && expensesData.map((expense) => (
+                            {!isLoading && sortedExpensesData && sortedExpensesData.map((expense) => (
                                 <TableRow key={expense.id}>
                                     <TableCell>{format(new Date(expense.date), 'dd/MM/yyyy')}</TableCell>
                                     <TableCell className="font-medium">{expense.description}</TableCell>
                                     <TableCell>
                                         <Badge variant="outline">{expense.category}</Badge>
                                     </TableCell>
-                                    <TableCell className="text-right">{expense.amount.toFixed(2)} Fcfa</TableCell>
+                                    <TableCell className="text-right">{expense.amount.toLocaleString('fr-FR')} Fcfa</TableCell>
                                 </TableRow>
                             ))}
-                            {!isLoading && (!expensesData || expensesData.length === 0) && (
+                            {!isLoading && (!sortedExpensesData || sortedExpensesData.length === 0) && (
                                 <TableRow>
                                     <TableCell colSpan={4} className="text-center">Aucune dépense trouvée. Commencez par en ajouter une !</TableCell>
                                 </TableRow>

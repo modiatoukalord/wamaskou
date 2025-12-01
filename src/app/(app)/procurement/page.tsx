@@ -65,15 +65,16 @@ export default function ProcurementPage() {
     const [filterCategory, setFilterCategory] = useState<string>('all');
 
 
-    const monthExpenses = expensesData
-        ?.filter(exp => new Date(exp.date).getMonth() === new Date().getMonth())
-        .reduce((sum, exp) => sum + exp.amount, 0) || 0;
-
     const filteredExpenses = useMemo(() => {
         if (!expensesData) return [];
-        if (filterCategory === 'all') return expensesData;
-        return expensesData.filter(expense => expense.category === filterCategory);
+        const sortedData = [...expensesData].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        if (filterCategory === 'all') return sortedData;
+        return sortedData.filter(expense => expense.category === filterCategory);
     }, [expensesData, filterCategory]);
+
+    const totalFilteredExpenses = useMemo(() => {
+        return filteredExpenses.reduce((sum, exp) => sum + exp.amount, 0);
+    }, [filteredExpenses]);
 
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -284,11 +285,14 @@ export default function ProcurementPage() {
             <div className="grid gap-4 md:grid-cols-2">
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                        <CardTitle className="text-sm font-medium">Charges de ce mois</CardTitle>
+                        <CardTitle className="text-sm font-medium">Total des Charges Filtrées</CardTitle>
                         <Truck className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{monthExpenses.toFixed(2)} Fcfa</div>
+                        <div className="text-2xl font-bold">{totalFilteredExpenses.toLocaleString('fr-FR')} Fcfa</div>
+                        <p className="text-xs text-muted-foreground">
+                            {filterCategory === 'all' ? 'Toutes les catégories' : `Catégorie: ${filterCategory}`}
+                        </p>
                     </CardContent>
                 </Card>
             </div>
@@ -340,7 +344,7 @@ export default function ProcurementPage() {
                                     <TableCell>
                                         <Badge variant="outline">{expense.category}</Badge>
                                     </TableCell>
-                                    <TableCell className="text-right">{expense.amount.toFixed(2)} Fcfa</TableCell>
+                                    <TableCell className="text-right">{expense.amount.toLocaleString('fr-FR')} Fcfa</TableCell>
                                 </TableRow>
                             ))}
                             {!isLoading && (!filteredExpenses || filteredExpenses.length === 0) && (

@@ -11,7 +11,6 @@ const navItems = [
   { href: '/production', label: 'Production', icon: ClipboardList, description: "Suivre la production journalière et les pertes." },
   { href: '/distribution', label: 'Distribution', icon: Truck, description: "Répartir la production entre les points de vente." },
   { href: '/staff', label: 'Personnel', icon: Users, description: "Gérer la liste des employés et leurs horaires." },
-  { href: '/expenses', label: 'Dépenses', icon: PieChart, description: "Enregistrer et suivre les dépenses de l'entreprise." },
   { href: '/reports', label: 'Rapports', icon: LineChart, description: "Visualiser les données financières." },
   { href: '/payroll', label: 'Paie', icon: Landmark, description: "Gérer la paie et les salaires des employés." },
   { href: '/settings', label: 'Paramètres', icon: Settings, description: "Gérer les produits et les points de vente." },

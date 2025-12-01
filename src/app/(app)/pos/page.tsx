@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ArrowLeft, DollarSign, ShoppingCart, ArchiveX, PlusCircle, Calendar as CalendarIcon, X } from "lucide-react";
+import { ArrowLeft, DollarSign, ShoppingCart, Archive, PlusCircle, Calendar as CalendarIcon, X } from "lucide-react";
 import Link from "next/link";
 import React, { useState, useMemo, useEffect } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -407,9 +407,9 @@ export default function POSPerformancePage() {
                                     </div>
                                 </div>
                                  <div className="flex items-center p-4 bg-muted/50 rounded-lg">
-                                    <ArchiveX className="h-6 w-6 text-destructive mr-4" />
+                                    <Archive className="h-6 w-6 text-muted-foreground mr-4" />
                                     <div>
-                                        <p className="text-sm text-muted-foreground">Articles Invendus</p>
+                                        <p className="text-sm text-muted-foreground">Produits en stock</p>
                                         <p className="text-lg font-bold">{pos.unsoldItems} Unités</p>
                                     </div>
                                 </div>

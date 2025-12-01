@@ -80,8 +80,7 @@ export default function POSPerformancePage() {
             });
 
             const totalRevenue = posSales.reduce((sum, sale) => sum + sale.total, 0);
-            const totalSalesCount = posSales.length;
-
+            
             const totalDistributed = posDistribution.reduce((sum, dist) => sum + dist.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
             const totalSold = posSales.reduce((sum, sale) => sum + sale.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
             const unsoldItems = totalDistributed - totalSold;
@@ -90,7 +89,7 @@ export default function POSPerformancePage() {
             return {
                 ...pos,
                 totalRevenue,
-                totalSales: totalSalesCount,
+                equivalentUnitsSold: totalRevenue / 100,
                 unsoldItems: unsoldItems > 0 ? unsoldItems : 0, // Ensure it's not negative
             };
         });
@@ -346,8 +345,8 @@ export default function POSPerformancePage() {
                                  <div className="flex items-center p-4 bg-muted/50 rounded-lg">
                                     <ShoppingCart className="h-6 w-6 text-primary mr-4" />
                                     <div>
-                                        <p className="text-sm text-muted-foreground">Nombre de Ventes</p>
-                                        <p className="text-xl font-bold">{pos.totalSales}</p>
+                                        <p className="text-sm text-muted-foreground">Quantités vendues (équiv. 100 Fcfa)</p>
+                                        <p className="text-xl font-bold">{Math.floor(pos.equivalentUnitsSold)}</p>
                                     </div>
                                 </div>
                                  <div className="flex items-center p-4 bg-muted/50 rounded-lg">

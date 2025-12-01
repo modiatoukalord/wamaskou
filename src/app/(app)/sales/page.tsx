@@ -23,7 +23,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import type { Sale, PointOfSale } from "@/lib/types";
+import type { Sale, PointOfSale, Product } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,10 @@ export default function SalesPage() {
 
     const posQuery = useMemoFirebase(() => firestore ? collection(firestore, 'pointsOfSale') : null, [firestore]);
     const { data: pointsOfSaleData, isLoading: isLoadingPos } = useCollection<PointOfSale>(posQuery);
+
+    const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
+    const { data: productsData, isLoading: isLoadingProducts } = useCollection<Product>(productsQuery);
+
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
@@ -270,12 +274,19 @@ export default function SalesPage() {
                                 <div key={index} className="grid grid-cols-12 items-center gap-2 border p-3 rounded-lg relative">
                                      <div className="col-span-5">
                                         <Label htmlFor={`itemName-${index}`} className="text-xs">Article</Label>
-                                        <Input 
-                                            id={`itemName-${index}`} 
-                                            placeholder="ex: Croissant"
+                                        <Select
                                             value={item.name}
-                                            onChange={(e) => handleItemChange(index, 'name', e.target.value)}
-                                        />
+                                            onValueChange={(value) => handleItemChange(index, 'name', value)}
+                                        >
+                                            <SelectTrigger id={`itemName-${index}`}>
+                                                <SelectValue placeholder="Sélectionnez un produit" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {isLoadingProducts ? <SelectItem value="loading" disabled>Chargement...</SelectItem> : productsData?.map(product => (
+                                                    <SelectItem key={product.id} value={product.name}>{product.name}</SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
                                     </div>
                                     <div className="col-span-3">
                                         <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>

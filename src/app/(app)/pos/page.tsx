@@ -2,7 +2,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ArrowLeft, DollarSign, ShoppingCart, Archive, PlusCircle, Calendar as CalendarIcon, X, ChevronDown, History } from "lucide-react";
+import { ArrowLeft, DollarSign, ShoppingCart, Archive, PlusCircle, Calendar as CalendarIcon, X, ChevronDown, History, User } from "lucide-react";
 import Link from "next/link";
 import React, { useState, useMemo, useEffect } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -96,13 +96,39 @@ export default function POSPerformancePage() {
 
 
             return {
-                ...pos,
+                id: pos.id,
+                name: pos.name,
+                location: pos.location,
                 totalRevenue,
                 equivalentUnitsSold: totalRevenue / 100,
                 unsoldItems: unsoldItems > 0 ? unsoldItems : 0,
             };
         });
     }, [selectedMonth, selectedYear, pointsOfSaleData, salesData, distributionData]);
+    
+    const wholesalePerformance = useMemo(() => {
+        if (!salesData) return null;
+
+        const wholesaleSales = salesData.filter(sale => {
+            const saleDate = new Date(sale.date);
+            return sale.type === 'wholesale' &&
+                    sale.status === 'Paid' &&
+                    saleDate.getMonth() === selectedMonth &&
+                    saleDate.getFullYear() === selectedYear;
+        });
+
+        if (wholesaleSales.length === 0) return null;
+
+        const totalRevenue = wholesaleSales.reduce((sum, sale) => sum + sale.total, 0);
+
+        return {
+            id: 'wholesale',
+            name: 'Commandes (Clients Particuliers)',
+            location: 'Ventes directes et commandes',
+            totalRevenue,
+            equivalentUnitsSold: totalRevenue / 100,
+        };
+    }, [selectedMonth, selectedYear, salesData]);
     
     const filteredSales = useMemo(() => {
         if (!salesData) return [];
@@ -111,7 +137,11 @@ export default function POSPerformancePage() {
                 const saleDate = new Date(sale.date);
                 const matchesPeriod = saleDate.getMonth() === selectedMonth && saleDate.getFullYear() === selectedYear;
                 if (!matchesPeriod) return false;
+
                 if (activePosFilter) {
+                    if (activePosFilter === 'wholesale') {
+                        return sale.type === 'wholesale';
+                    }
                     return sale.pointOfSaleId === activePosFilter;
                 }
                 return true;
@@ -179,12 +209,9 @@ export default function POSPerformancePage() {
         
         return items.some(item => {
             if (!item.name || !item.quantity || !item.unitPrice) return true; // Disable if any field is empty
-            if (saleType === 'pos') { // Only check stock for POS sales in this component
-                 const quantity = parseInt(item.quantity as any) || 0;
-                 const stock = availableStock[item.name] || 0;
-                 return quantity > stock;
-            }
-            return false; // Don't block wholesale orders based on stock
+            const quantity = parseInt(item.quantity as any) || 0;
+            const stock = availableStock[item.name] || 0;
+            return quantity > stock;
         });
     }, [items, availableStock, saleType, dialogSelectedPosId, customerName]);
 
@@ -365,7 +392,7 @@ export default function POSPerformancePage() {
                                 {items.map((item, index) => {
                                     const stock = availableStock[item.name] ?? 0;
                                     const quantity = parseInt(item.quantity as any) || 0;
-                                    const hasError = saleType === 'pos' && quantity > stock;
+                                    const hasError = quantity > stock;
                                     const isDisabled = saleType === 'pos' ? !dialogSelectedPosId : !customerName;
                                     return (
                                         <div key={index} className="grid grid-cols-12 items-start gap-2 border p-3 rounded-lg relative">
@@ -380,9 +407,9 @@ export default function POSPerformancePage() {
                                                         <SelectValue placeholder="Sélectionnez..." />
                                                     </SelectTrigger>
                                                     <SelectContent>
-                                                        {isLoadingProducts ? <SelectItem value="loading" disabled>Chargement...</SelectItem> : productsData?.map(product => (
-                                                            <SelectItem key={product.id} value={product.name}>
-                                                                {product.name} {saleType === 'pos' ? `(Dispo: ${stock ?? 'N/A'})` : ''}
+                                                        {isLoadingProducts ? <SelectItem value="loading" disabled>Chargement...</SelectItem> : Object.keys(availableStock).sort().map(productName => (
+                                                            <SelectItem key={productName} value={productName}>
+                                                                {productName} (Dispo: {availableStock[productName] ?? 'N/A'})
                                                             </SelectItem>
                                                         ))}
                                                     </SelectContent>
@@ -474,8 +501,39 @@ export default function POSPerformancePage() {
                         </Card>
                     ))}
                 </div>
-            ) : posPerformance.length > 0 ? (
+            ) : posPerformance.length > 0 || wholesalePerformance ? (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                     {wholesalePerformance && (
+                        <Card 
+                            key={wholesalePerformance.id} 
+                            className={cn(
+                                "flex flex-col cursor-pointer transition-all duration-200 hover:shadow-lg",
+                                activePosFilter === wholesalePerformance.id ? "ring-2 ring-primary shadow-lg" : "hover:ring-1 hover:ring-primary/50"
+                            )}
+                            onClick={() => setActivePosFilter(wholesalePerformance.id === activePosFilter ? null : wholesalePerformance.id)}
+                        >
+                            <CardHeader>
+                                <CardTitle className="font-headline text-xl">{wholesalePerformance.name}</CardTitle>
+                                <CardDescription>{wholesalePerformance.location}</CardDescription>
+                            </CardHeader>
+                            <CardContent className="flex-grow grid gap-4">
+                                <div className="flex items-center p-4 bg-muted/50 rounded-lg">
+                                    <DollarSign className="h-6 w-6 text-primary mr-4" />
+                                    <div>
+                                        <p className="text-sm text-muted-foreground">Chiffre d'Affaires</p>
+                                        <p className="text-xl font-bold">{wholesalePerformance.totalRevenue.toLocaleString('fr-FR')} Fcfa</p>
+                                    </div>
+                                </div>
+                                 <div className="flex items-center p-4 bg-muted/50 rounded-lg">
+                                    <ShoppingCart className="h-6 w-6 text-primary mr-4" />
+                                    <div>
+                                        <p className="text-sm text-muted-foreground">Quantités vendues (équiv. 100 Fcfa)</p>
+                                        <p className="text-xl font-bold">{Math.floor(wholesalePerformance.equivalentUnitsSold)}</p>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
                     {posPerformance.map(pos => (
                         <Card 
                             key={pos.id} 
@@ -529,14 +587,18 @@ export default function POSPerformancePage() {
                         <div>
                             <CardTitle className="font-headline">
                                 {activePosFilter 
-                                    ? `Historique des Ventes: ${pointsOfSaleData?.find(p => p.id === activePosFilter)?.name}` 
-                                    : "Historique des Ventes (Tous les PdV)"
+                                    ? `Historique des Ventes: ${
+                                        activePosFilter === 'wholesale' 
+                                            ? "Commandes"
+                                            : pointsOfSaleData?.find(p => p.id === activePosFilter)?.name
+                                      }`
+                                    : "Historique des Ventes (Tout)"
                                 }
                             </CardTitle>
                             <CardDescription>
                                 {activePosFilter 
-                                    ? `Ventes pour la période sélectionnée.`
-                                    : `Liste de toutes les ventes en points de vente pour la période sélectionnée.`
+                                    ? `Ventes pour la sélection actuelle.`
+                                    : `Liste de toutes les ventes pour la période sélectionnée.`
                                 }
                             </CardDescription>
                         </div>
@@ -553,7 +615,7 @@ export default function POSPerformancePage() {
                         <TableHeader>
                             <TableRow>
                                 <TableHead>Date</TableHead>
-                                <TableHead>Point de Vente</TableHead>
+                                <TableHead>Client / Point de Vente</TableHead>
                                 <TableHead className="text-right">Total</TableHead>
                                 <TableHead className="w-12" />
                             </TableRow>
@@ -567,7 +629,7 @@ export default function POSPerformancePage() {
                                         <>
                                             <TableRow>
                                                 <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
-                                                <TableCell>{sale.pointOfSaleName}</TableCell>
+                                                <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
                                                 <TableCell className="text-right font-bold">{sale.total.toLocaleString('fr-FR')} Fcfa</TableCell>
                                                 <TableCell>
                                                     <CollapsibleTrigger asChild>

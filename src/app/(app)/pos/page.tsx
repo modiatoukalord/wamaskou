@@ -2,12 +2,12 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ArrowLeft, DollarSign, ShoppingCart, Archive, PlusCircle, Calendar as CalendarIcon, X } from "lucide-react";
+import { ArrowLeft, DollarSign, ShoppingCart, Archive, PlusCircle, Calendar as CalendarIcon, X, ChevronDown, History } from "lucide-react";
 import Link from "next/link";
 import React, { useState, useMemo, useEffect } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query } from "firebase/firestore";
+import { collection, query, where } from "firebase/firestore";
 import type { Sale, PointOfSale, DistributionLog, Product } from "@/lib/types";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -18,6 +18,8 @@ import { cn } from "@/lib/utils";
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 export default function POSPerformancePage() {
     const { firestore } = useFirebase();
@@ -40,13 +42,14 @@ export default function POSPerformancePage() {
     }, [productsData]);
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [selectedPosId, setSelectedPosId] = useState('');
+    const [dialogSelectedPosId, setDialogSelectedPosId] = useState('');
     const [saleDate, setSaleDate] = useState<Date | undefined>(new Date());
     const [items, setItems] = useState([{ name: '', quantity: 1, unitPrice: '' }]);
 
 
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
     const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+    const [activePosFilter, setActivePosFilter] = useState<string | null>(null);
 
     const years = useMemo(() => {
         if (!salesData) return [new Date().getFullYear()];
@@ -90,26 +93,43 @@ export default function POSPerformancePage() {
                 ...pos,
                 totalRevenue,
                 equivalentUnitsSold: totalRevenue / 100,
-                unsoldItems: unsoldItems > 0 ? unsoldItems : 0, // Ensure it's not negative
+                unsoldItems: unsoldItems > 0 ? unsoldItems : 0,
             };
         });
     }, [selectedMonth, selectedYear, pointsOfSaleData, salesData, distributionData]);
+    
+    const filteredSales = useMemo(() => {
+        if (!salesData) return [];
+        return salesData
+            .filter(sale => {
+                if (sale.type !== 'pos') return false;
+                const saleDate = new Date(sale.date);
+                const matchesPeriod = saleDate.getMonth() === selectedMonth && saleDate.getFullYear() === selectedYear;
+                if (!matchesPeriod) return false;
+                if (activePosFilter) {
+                    return sale.pointOfSaleId === activePosFilter;
+                }
+                return true;
+            })
+            .sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    }, [selectedMonth, selectedYear, activePosFilter, salesData]);
+
 
     const availableStock = useMemo(() => {
-        if (!selectedPosId || !saleDate || !distributionData || !salesData || !productsData) return {};
+        if (!dialogSelectedPosId || !saleDate || !distributionData || !salesData || !productsData) return {};
         
         const stock: Record<string, number> = {};
         const saleDay = saleDate.setHours(0, 0, 0, 0);
 
         productsData.forEach(product => {
             const distributed = distributionData
-                .filter(d => d.pointOfSaleId === selectedPosId && new Date(d.date).setHours(0,0,0,0) <= saleDay)
+                .filter(d => d.pointOfSaleId === dialogSelectedPosId && new Date(d.date).setHours(0,0,0,0) <= saleDay)
                 .flatMap(d => d.items)
                 .filter(item => item.productName === product.name)
                 .reduce((sum, item) => sum + item.quantity, 0);
 
             const sold = salesData
-                .filter(s => s.pointOfSaleId === selectedPosId && new Date(s.date).setHours(0,0,0,0) <= saleDay)
+                .filter(s => s.pointOfSaleId === dialogSelectedPosId && new Date(s.date).setHours(0,0,0,0) < saleDay) // Use < to not include sales from the same day
                 .flatMap(s => s.items)
                 .filter(item => item.name === product.name)
                 .reduce((sum, item) => sum + item.quantity, 0);
@@ -118,7 +138,7 @@ export default function POSPerformancePage() {
         });
 
         return stock;
-    }, [selectedPosId, saleDate, distributionData, salesData, productsData]);
+    }, [dialogSelectedPosId, saleDate, distributionData, salesData, productsData]);
 
     const isSaveDisabled = useMemo(() => {
         return items.some(item => {
@@ -156,7 +176,7 @@ export default function POSPerformancePage() {
     };
     
     const handleSaveSale = () => {
-        if (!firestore || !selectedPosId || !saleDate) {
+        if (!firestore || !dialogSelectedPosId || !saleDate) {
             alert("Veuillez sélectionner un point de vente et une date.");
             return;
         }
@@ -168,11 +188,11 @@ export default function POSPerformancePage() {
         }
         
         const total = validItems.reduce((sum, item) => sum + (Number(item.quantity) || 0) * (parseFloat(item.unitPrice) || 0), 0);
-        const selectedPos = pointsOfSaleData?.find(p => p.id === selectedPosId);
+        const selectedPos = pointsOfSaleData?.find(p => p.id === dialogSelectedPosId);
 
         const newSale: Omit<Sale, 'id'> = {
             date: saleDate.toISOString(),
-            pointOfSaleId: selectedPosId,
+            pointOfSaleId: dialogSelectedPosId,
             pointOfSaleName: selectedPos?.name || 'Inconnu',
             total: total,
             status: 'Paid',
@@ -187,7 +207,7 @@ export default function POSPerformancePage() {
         addDocumentNonBlocking(collection(firestore, 'orders'), newSale);
 
         setIsDialogOpen(false);
-        setSelectedPosId('');
+        setDialogSelectedPosId('');
         setSaleDate(new Date());
         setItems([{ name: '', quantity: 1, unitPrice: '' }]);
     };
@@ -210,7 +230,7 @@ export default function POSPerformancePage() {
                      <Dialog open={isDialogOpen} onOpenChange={(open) => {
                          setIsDialogOpen(open);
                          if (!open) {
-                            setSelectedPosId('');
+                            setDialogSelectedPosId('');
                             setSaleDate(new Date());
                             setItems([{ name: '', quantity: 1, unitPrice: '' }]);
                          }
@@ -231,7 +251,7 @@ export default function POSPerformancePage() {
                              <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="pos" className="text-right">Point de Vente</Label>
-                                    <Select value={selectedPosId} onValueChange={setSelectedPosId}>
+                                    <Select value={dialogSelectedPosId} onValueChange={setDialogSelectedPosId}>
                                         <SelectTrigger className="col-span-3">
                                             <SelectValue placeholder="Sélectionnez..." />
                                         </SelectTrigger>
@@ -283,7 +303,7 @@ export default function POSPerformancePage() {
                                                 <Select
                                                     value={item.name}
                                                     onValueChange={(value) => handleItemChange(index, 'name', value)}
-                                                    disabled={!selectedPosId || !saleDate}
+                                                    disabled={!dialogSelectedPosId || !saleDate}
                                                 >
                                                     <SelectTrigger id={`itemName-${index}`}>
                                                         <SelectValue placeholder="Sélectionnez..." />
@@ -333,7 +353,7 @@ export default function POSPerformancePage() {
                                         </div>
                                     )
                                 })}
-                                <Button variant="outline" onClick={handleAddItem} disabled={!selectedPosId || !saleDate}>
+                                <Button variant="outline" onClick={handleAddItem} disabled={!dialogSelectedPosId || !saleDate}>
                                     <PlusCircle className="mr-2 h-4 w-4" />
                                     Ajouter un article
                                 </Button>
@@ -386,7 +406,14 @@ export default function POSPerformancePage() {
             ) : posPerformance.length > 0 ? (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                     {posPerformance.map(pos => (
-                        <Card key={pos.id} className="flex flex-col">
+                        <Card 
+                            key={pos.id} 
+                            className={cn(
+                                "flex flex-col cursor-pointer transition-all duration-200 hover:shadow-lg",
+                                activePosFilter === pos.id ? "ring-2 ring-primary shadow-lg" : "hover:ring-1 hover:ring-primary/50"
+                            )}
+                            onClick={() => setActivePosFilter(pos.id === activePosFilter ? null : pos.id)}
+                        >
                             <CardHeader>
                                 <CardTitle className="font-headline text-xl">{pos.name}</CardTitle>
                                 <CardDescription>{pos.location}</CardDescription>
@@ -424,6 +451,106 @@ export default function POSPerformancePage() {
                     </CardContent>
                 </Card>
             )}
+
+            <Card>
+                <CardHeader>
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <CardTitle className="font-headline">
+                                {activePosFilter 
+                                    ? `Historique des Ventes: ${pointsOfSaleData?.find(p => p.id === activePosFilter)?.name}` 
+                                    : "Historique des Ventes (Tous les PdV)"
+                                }
+                            </CardTitle>
+                            <CardDescription>
+                                {activePosFilter 
+                                    ? `Ventes pour la période sélectionnée.`
+                                    : `Liste de toutes les ventes en points de vente pour la période sélectionnée.`
+                                }
+                            </CardDescription>
+                        </div>
+                        {activePosFilter && (
+                             <Button variant="outline" onClick={() => setActivePosFilter(null)}>
+                                <History className="mr-2 h-4 w-4" />
+                                Voir tous les historiques
+                            </Button>
+                        )}
+                    </div>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Date</TableHead>
+                                <TableHead>Point de Vente</TableHead>
+                                <TableHead className="text-right">Total</TableHead>
+                                <TableHead className="w-12" />
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {isLoadingSales ? (
+                                <TableRow><TableCell colSpan={4} className="text-center">Chargement de l'historique...</TableCell></TableRow>
+                            ) : filteredSales.length > 0 ? (
+                                filteredSales.map((sale) => (
+                                    <Collapsible key={sale.id} asChild>
+                                        <>
+                                            <TableRow>
+                                                <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
+                                                <TableCell>{sale.pointOfSaleName}</TableCell>
+                                                <TableCell className="text-right font-bold">{sale.total.toLocaleString('fr-FR')} Fcfa</TableCell>
+                                                <TableCell>
+                                                    <CollapsibleTrigger asChild>
+                                                        <Button variant="ghost" size="icon">
+                                                            <ChevronDown className="h-4 w-4" />
+                                                            <span className="sr-only">Voir détails</span>
+                                                        </Button>
+                                                    </CollapsibleTrigger>
+                                                </TableCell>
+                                            </TableRow>
+                                            <CollapsibleContent asChild>
+                                                <tr className="bg-muted/50">
+                                                    <TableCell colSpan={4} className="p-0">
+                                                        <div className="p-4">
+                                                            <h4 className="font-semibold text-sm mb-2 pl-12">Détail de la vente</h4>
+                                                            <Table>
+                                                                <TableHeader>
+                                                                    <TableRow>
+                                                                        <TableHead className="pl-12">Article</TableHead>
+                                                                        <TableHead className="text-right">PU</TableHead>
+                                                                        <TableHead className="text-right">Quantité</TableHead>
+                                                                        <TableHead className="text-right pr-12">Total Article</TableHead>
+                                                                    </TableRow>
+                                                                </TableHeader>
+                                                                <TableBody>
+                                                                {sale.items.map((item, index) => (
+                                                                    <TableRow key={`${sale.id}-${index}`} className="border-none">
+                                                                        <TableCell className="pl-12">{item.name}</TableCell>
+                                                                        <TableCell className="text-right">{item.unitPrice.toLocaleString('fr-FR')} Fcfa</TableCell>
+                                                                        <TableCell className="text-right">{item.quantity}</TableCell>
+                                                                        <TableCell className="text-right pr-12">{(item.quantity * item.unitPrice).toLocaleString('fr-FR')} Fcfa</TableCell>
+                                                                    </TableRow>
+                                                                ))}
+                                                                </TableBody>
+                                                            </Table>
+                                                        </div>
+                                                    </TableCell>
+                                                </tr>
+                                            </CollapsibleContent>
+                                        </>
+                                    </Collapsible>
+                                ))
+                            ) : (
+                                <TableRow>
+                                    <TableCell colSpan={4} className="text-center h-24">
+                                        Aucun historique de vente à afficher pour la sélection actuelle.
+                                    </TableCell>
+                                </TableRow>
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+
         </div>
     );
 }

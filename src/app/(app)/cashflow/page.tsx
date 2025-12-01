@@ -52,8 +52,6 @@ export default function CashflowPage() {
     const { data: payrollData, isLoading: payrollLoading } = useCollection<PayrollTransaction>(payrollQuery);
 
     const [period, setPeriod] = useState<Period>('month');
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [newTransaction, setNewTransaction] = useState(initialTransactionState);
 
     const allTransactions = useMemo((): Transaction[] => {
         const transactions: Transaction[] = [];
@@ -122,39 +120,6 @@ export default function CashflowPage() {
         return { inflows, outflows, netFlow: inflows - outflows };
     }, [allTransactions, period]);
 
-    const handleSaveTransaction = () => {
-        if (!firestore) return;
-
-        const amount = parseFloat(newTransaction.amount);
-        if (isNaN(amount) || amount <= 0 || !newTransaction.description) {
-            alert("Veuillez saisir une description et un montant valide.");
-            return;
-        }
-
-        if (newTransaction.type === 'inflow') {
-            const saleData: Omit<Sale, 'id'> = {
-                date: newTransaction.date,
-                total: amount,
-                customerName: newTransaction.category === 'Commande' ? newTransaction.description : 'Vente interne',
-                status: 'Paid',
-                type: newTransaction.category === 'Commande' ? 'wholesale' : 'pos',
-                items: [{ name: newTransaction.description, quantity: 1, unitPrice: amount }],
-            };
-            addDocumentNonBlocking(collection(firestore, 'orders'), saleData);
-        } else { // 'outflow'
-            const expenseData: Omit<Expense, 'id'> = {
-                date: newTransaction.date,
-                amount: amount,
-                description: newTransaction.description,
-                category: 'Autres' as any, // Using 'Autres' for manual outflows
-            };
-            addDocumentNonBlocking(collection(firestore, 'expenses'), expenseData);
-        }
-
-        setIsDialogOpen(false);
-        setNewTransaction(initialTransactionState);
-    };
-
     const isLoading = salesLoading || expensesLoading || payrollLoading;
 
     return (
@@ -170,72 +135,6 @@ export default function CashflowPage() {
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Flux de Trésorerie</h1>
                 </div>
                 <div className="flex items-center gap-4">
-                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                        <DialogTrigger asChild>
-                            <Button>
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Nouvelle Transaction
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle className="font-headline">Enregistrer une transaction</DialogTitle>
-                                <DialogDescription>
-                                    Ajoutez une nouvelle entrée ou sortie de fonds manuellement.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <div className="grid gap-4 py-4">
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="type" className="text-right">Type</Label>
-                                    <Select 
-                                        value={newTransaction.type} 
-                                        onValueChange={(value: 'inflow' | 'outflow') => setNewTransaction(p => ({...p, type: value}))}
-                                    >
-                                        <SelectTrigger className="col-span-3">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="outflow">Sortie</SelectItem>
-                                            <SelectItem value="inflow">Entrée</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                {newTransaction.type === 'inflow' && (
-                                    <div className="grid grid-cols-4 items-center gap-4">
-                                        <Label htmlFor="category" className="text-right">Catégorie</Label>
-                                        <Select 
-                                            value={newTransaction.category} 
-                                            onValueChange={(value: 'Commande' | 'Vente interne' | 'Autres') => setNewTransaction(p => ({...p, category: value}))}
-                                        >
-                                            <SelectTrigger className="col-span-3">
-                                                <SelectValue />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                <SelectItem value="Commande">Commande</SelectItem>
-                                                <SelectItem value="Vente interne">Vente interne</SelectItem>
-                                                <SelectItem value="Autres">Autres</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                )}
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="date" className="text-right">Date</Label>
-                                    <Input id="date" type="date" value={newTransaction.date} onChange={e => setNewTransaction(p => ({...p, date: e.target.value}))} className="col-span-3" />
-                                </div>
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="description" className="text-right">Description</Label>
-                                    <Input id="description" value={newTransaction.description} onChange={e => setNewTransaction(p => ({...p, description: e.target.value}))} className="col-span-3" />
-                                </div>
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="amount" className="text-right">Montant</Label>
-                                    <Input id="amount" type="number" value={newTransaction.amount} onChange={e => setNewTransaction(p => ({...p, amount: e.target.value}))} className="col-span-3" />
-                                </div>
-                            </div>
-                            <DialogFooter>
-                                <Button onClick={handleSaveTransaction}>Enregistrer</Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
                     <Tabs defaultValue="month" onValueChange={(value) => setPeriod(value as Period)}>
                         <TabsList>
                             <TabsTrigger value="day">Jour</TabsTrigger>

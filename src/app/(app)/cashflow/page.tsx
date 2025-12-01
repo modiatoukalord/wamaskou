@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, ArrowUpCircle, ArrowDownCircle, DollarSign } from "lucide-react";
+import { ArrowLeft, ArrowUpCircle, ArrowDownCircle, DollarSign, PlusCircle } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -13,13 +13,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, where } from "firebase/firestore";
 import type { Sale, Expense, PayrollTransaction } from "@/lib/types";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 type Period = 'day' | 'week' | 'month' | 'year';
 
 type Transaction = {
     date: string;
     type: 'inflow' | 'outflow';
-    category: 'Vente' | 'Approvisionnement' | 'Paie';
+    category: 'Vente' | 'Approvisionnement' | 'Paie' | 'Autre';
     description: string;
     amount: number;
 }
@@ -38,6 +43,13 @@ export default function CashflowPage() {
     const { data: payrollData, isLoading: payrollLoading } = useCollection<PayrollTransaction>(payrollQuery);
 
     const [period, setPeriod] = useState<Period>('month');
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [newTransaction, setNewTransaction] = useState({
+        type: 'outflow' as 'inflow' | 'outflow',
+        date: new Date().toISOString().substring(0, 10),
+        description: '',
+        amount: '',
+    });
 
     const allTransactions = useMemo((): Transaction[] => {
         const transactions: Transaction[] = [];
@@ -47,7 +59,7 @@ export default function CashflowPage() {
                 date: sale.date,
                 type: 'inflow',
                 category: 'Vente',
-                description: `Vente #${sale.id.substring(0, 6)} - ${sale.customerName || sale.pointOfSaleName}`,
+                description: sale.customerName ? `Vente - ${sale.customerName}` : sale.pointOfSaleName ? `Vente PdV - ${sale.pointOfSaleName}` : 'Vente',
                 amount: sale.total,
             });
         });
@@ -56,7 +68,7 @@ export default function CashflowPage() {
             transactions.push({
                 date: expense.date,
                 type: 'outflow',
-                category: 'Approvisionnement',
+                category: expense.category === 'Matières premières' ? 'Approvisionnement' : 'Autre',
                 description: expense.description,
                 amount: expense.amount,
             });
@@ -106,6 +118,44 @@ export default function CashflowPage() {
         return { inflows, outflows, netFlow: inflows - outflows };
     }, [allTransactions, period]);
 
+    const handleSaveTransaction = () => {
+        if (!firestore) return;
+
+        const amount = parseFloat(newTransaction.amount);
+        if (isNaN(amount) || amount <= 0 || !newTransaction.description) {
+            alert("Veuillez saisir une description et un montant valide.");
+            return;
+        }
+
+        if (newTransaction.type === 'inflow') {
+            const saleData: Omit<Sale, 'id'> = {
+                date: newTransaction.date,
+                total: amount,
+                customerName: newTransaction.description,
+                status: 'Paid',
+                type: 'wholesale', // Using wholesale as a generic inflow type
+                items: [{ name: 'Entrée manuelle', quantity: 1, unitPrice: amount }],
+            };
+            addDocumentNonBlocking(collection(firestore, 'orders'), saleData);
+        } else { // 'outflow'
+            const expenseData: Omit<Expense, 'id'> = {
+                date: newTransaction.date,
+                amount: amount,
+                description: newTransaction.description,
+                category: 'Autres' as any, // Using 'Autres' for manual outflows
+            };
+            addDocumentNonBlocking(collection(firestore, 'expenses'), expenseData);
+        }
+
+        setIsDialogOpen(false);
+        setNewTransaction({
+            type: 'outflow',
+            date: new Date().toISOString().substring(0, 10),
+            description: '',
+            amount: '',
+        });
+    };
+
     const isLoading = salesLoading || expensesLoading || payrollLoading;
 
     return (
@@ -120,14 +170,64 @@ export default function CashflowPage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Flux de Trésorerie</h1>
                 </div>
-                 <Tabs defaultValue="month" onValueChange={(value) => setPeriod(value as Period)}>
-                    <TabsList>
-                        <TabsTrigger value="day">Jour</TabsTrigger>
-                        <TabsTrigger value="week">Semaine</TabsTrigger>
-                        <TabsTrigger value="month">Mois</TabsTrigger>
-                        <TabsTrigger value="year">Année</TabsTrigger>
-                    </TabsList>
-                </Tabs>
+                <div className="flex items-center gap-4">
+                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                        <DialogTrigger asChild>
+                            <Button>
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Nouvelle Transaction
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle className="font-headline">Enregistrer une transaction</DialogTitle>
+                                <DialogDescription>
+                                    Ajoutez une nouvelle entrée ou sortie de fonds manuellement.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <div className="grid gap-4 py-4">
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="type" className="text-right">Type</Label>
+                                    <Select 
+                                        value={newTransaction.type} 
+                                        onValueChange={(value: 'inflow' | 'outflow') => setNewTransaction(p => ({...p, type: value}))}
+                                    >
+                                        <SelectTrigger className="col-span-3">
+                                            <SelectValue />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="outflow">Sortie</SelectItem>
+                                            <SelectItem value="inflow">Entrée</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="date" className="text-right">Date</Label>
+                                    <Input id="date" type="date" value={newTransaction.date} onChange={e => setNewTransaction(p => ({...p, date: e.target.value}))} className="col-span-3" />
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="description" className="text-right">Description</Label>
+                                    <Input id="description" value={newTransaction.description} onChange={e => setNewTransaction(p => ({...p, description: e.target.value}))} className="col-span-3" />
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="amount" className="text-right">Montant</Label>
+                                    <Input id="amount" type="number" value={newTransaction.amount} onChange={e => setNewTransaction(p => ({...p, amount: e.target.value}))} className="col-span-3" />
+                                </div>
+                            </div>
+                            <DialogFooter>
+                                <Button onClick={handleSaveTransaction}>Enregistrer</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+                    <Tabs defaultValue="month" onValueChange={(value) => setPeriod(value as Period)}>
+                        <TabsList>
+                            <TabsTrigger value="day">Jour</TabsTrigger>
+                            <TabsTrigger value="week">Semaine</TabsTrigger>
+                            <TabsTrigger value="month">Mois</TabsTrigger>
+                            <TabsTrigger value="year">Année</TabsTrigger>
+                        </TabsList>
+                    </Tabs>
+                </div>
             </div>
 
             <div className="grid gap-4 md:grid-cols-3">
@@ -180,7 +280,7 @@ export default function CashflowPage() {
                                 <TableRow><TableCell colSpan={5} className="text-center">Chargement...</TableCell></TableRow>
                             ) : allTransactions.map((tx, index) => (
                                 <TableRow key={index}>
-                                    <TableCell>{format(new Date(tx.date), 'dd/MM/yyyy')}</TableCell>
+                                    <TableCell>{format(new Date(tx.date), 'dd/MM/yyyy', {locale: fr})}</TableCell>
                                     <TableCell>
                                         <Badge variant={tx.type === 'inflow' ? 'default' : 'destructive'} className="bg-opacity-20 border-opacity-40">
                                             {tx.type === 'inflow' ? 'Entrée' : 'Sortie'}

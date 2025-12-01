@@ -36,8 +36,6 @@ export default function StaffPage() {
     const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
     const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
     
-    // Note: This fetches ALL schedules. For a larger app, you'd query schedules for specific employees or date ranges.
-    // For now, we assume a single top-level 'schedules' collection. Let's create it if it doesn't exist.
     const schedulesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'schedules') : null, [firestore]);
     const { data: scheduleData, isLoading: isLoadingSchedules } = useCollection<Shift>(schedulesQuery);
 
@@ -228,5 +226,3 @@ export default function StaffPage() {
     </div>
   );
 }
-
-    

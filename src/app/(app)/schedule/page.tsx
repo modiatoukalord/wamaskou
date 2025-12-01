@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { ArrowLeft, PlusCircle, Calendar as CalendarIcon, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { format, addMonths, subMonths, startOfWeek, addDays, isSameDay, isSameMonth, parse } from "date-fns";
+import { format, addMonths, subMonths, startOfWeek, addDays, isSameDay, isSameMonth, parse, startOfToday } from "date-fns";
 import { fr } from "date-fns/locale";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
@@ -225,6 +225,7 @@ export default function SchedulePage() {
                                             mode="single"
                                             selected={newShift.date}
                                             onSelect={(date) => setNewShift(p => ({ ...p, date: date || new Date() }))}
+                                            disabled={(date) => date < startOfToday()}
                                             initialFocus
                                             locale={fr}
                                         />
@@ -342,6 +343,7 @@ export default function SchedulePage() {
                                             mode="single"
                                             selected={new Date(editingShift.date)}
                                             onSelect={(date) => setEditingShift(p => p ? { ...p, date: date ? format(date, 'yyyy-MM-dd') : p.date } : null)}
+                                            disabled={(date) => date < startOfToday()}
                                             initialFocus
                                             locale={fr}
                                         />

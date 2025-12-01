@@ -10,6 +10,7 @@ const navItems = [
   { href: '/inventory', label: 'Inventaire', icon: Archive, description: "Gérer les ingrédients et les produits finis." },
   { href: '/production', label: 'Production', icon: ClipboardList, description: "Suivre la production journalière et les pertes." },
   { href: '/distribution', label: 'Distribution', icon: Truck, description: "Répartir la production entre les points de vente." },
+  { href: '/procurement', label: 'Approvisionnement', icon: Truck, description: "Gérer les charges variables (ingrédients, transport...)." },
   { href: '/staff', label: 'Personnel', icon: Users, description: "Gérer la liste des employés et leurs horaires." },
   { href: '/reports', label: 'Rapports', icon: LineChart, description: "Visualiser les données financières." },
   { href: '/payroll', label: 'Paie', icon: Landmark, description: "Gérer la paie et les salaires des employés." },

@@ -122,7 +122,7 @@ export default function SalesPage() {
 
         const total = items.reduce((sum, item) => sum + item.quantity * (parseFloat(item.unitPrice) || 0), 0);
         
-        const saleToSave: Omit<Sale, 'id' | 'customerName' | 'pointOfSaleId' | 'pointOfSaleName'> = {
+        const baseSale: Omit<Sale, 'id' | 'customerName' | 'pointOfSaleId' | 'pointOfSaleName'> = {
             date: new Date().toISOString(),
             total,
             items: items.map(i => ({...i, unitPrice: parseFloat(i.unitPrice) || 0})),
@@ -134,18 +134,16 @@ export default function SalesPage() {
 
         if (newSale.type === 'wholesale') {
             finalSale = {
-                ...saleToSave,
+                ...baseSale,
                 customerName: newSale.customerName,
             };
-        } else if (newSale.type === 'pos') {
+        } else {
             const pointOfSale = pointsOfSaleData?.find(pos => pos.id === newSale.pointOfSaleId);
             finalSale = {
-                ...saleToSave,
+                ...baseSale,
                 pointOfSaleId: newSale.pointOfSaleId,
                 pointOfSaleName: pointOfSale?.name || 'Inconnu',
             };
-        } else {
-             finalSale = saleToSave;
         }
 
 
@@ -172,8 +170,8 @@ export default function SalesPage() {
                 {isLoading && <TableRow><TableCell colSpan={6} className="text-center">Chargement...</TableCell></TableRow>}
                 {!isLoading && sales.length === 0 && <TableRow><TableCell colSpan={6} className="text-center">Aucune vente trouvée.</TableCell></TableRow>}
                 {!isLoading && sales.map((sale) => (
-                    <Collapsible asChild key={sale.id}>
-                        <React.Fragment>
+                    <Collapsible key={sale.id} asChild>
+                         <React.Fragment>
                             <TableRow>
                                 <TableCell className="font-medium">{sale.id.substring(0,6)}...</TableCell>
                                 <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
@@ -438,8 +436,3 @@ export default function SalesPage() {
         </div>
     );
 }
-
-    
-
-
-

@@ -5,7 +5,6 @@ import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/ca
 import { DollarSign, Archive, Users, PieChart, LineChart, Landmark, ClipboardList, Truck, Store, Settings, BarChart3 } from "lucide-react";
 
 const navItems = [
-  { href: '/sales', label: 'Ventes & Commandes', icon: DollarSign, description: "Suivre les revenus et gérer les commandes." },
   { href: '/pos', label: 'Points de Vente', icon: Store, description: "Analyser la performance de chaque boutique." },
   { href: '/inventory', label: 'Inventaire', icon: Archive, description: "Gérer les ingrédients et les produits finis." },
   { href: '/production', label: 'Production', icon: ClipboardList, description: "Suivre la production journalière et les pertes." },

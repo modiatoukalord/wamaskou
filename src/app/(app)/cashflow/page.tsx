@@ -29,6 +29,15 @@ type Transaction = {
     amount: number;
 }
 
+const initialTransactionState = {
+    type: 'outflow' as 'inflow' | 'outflow',
+    category: 'Commande' as 'Commande' | 'Vente interne',
+    date: new Date().toISOString().substring(0, 10),
+    description: '',
+    amount: '',
+};
+
+
 export default function CashflowPage() {
     const { firestore } = useFirebase();
 
@@ -44,12 +53,7 @@ export default function CashflowPage() {
 
     const [period, setPeriod] = useState<Period>('month');
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [newTransaction, setNewTransaction] = useState({
-        type: 'outflow' as 'inflow' | 'outflow',
-        date: new Date().toISOString().substring(0, 10),
-        description: '',
-        amount: '',
-    });
+    const [newTransaction, setNewTransaction] = useState(initialTransactionState);
 
     const allTransactions = useMemo((): Transaction[] => {
         const transactions: Transaction[] = [];
@@ -131,10 +135,10 @@ export default function CashflowPage() {
             const saleData: Omit<Sale, 'id'> = {
                 date: newTransaction.date,
                 total: amount,
-                customerName: newTransaction.description,
+                customerName: newTransaction.category === 'Commande' ? newTransaction.description : 'Vente interne',
                 status: 'Paid',
-                type: 'wholesale', // Using wholesale as a generic inflow type
-                items: [{ name: 'Entrée manuelle', quantity: 1, unitPrice: amount }],
+                type: newTransaction.category === 'Commande' ? 'wholesale' : 'pos',
+                items: [{ name: newTransaction.description, quantity: 1, unitPrice: amount }],
             };
             addDocumentNonBlocking(collection(firestore, 'orders'), saleData);
         } else { // 'outflow'
@@ -148,12 +152,7 @@ export default function CashflowPage() {
         }
 
         setIsDialogOpen(false);
-        setNewTransaction({
-            type: 'outflow',
-            date: new Date().toISOString().substring(0, 10),
-            description: '',
-            amount: '',
-        });
+        setNewTransaction(initialTransactionState);
     };
 
     const isLoading = salesLoading || expensesLoading || payrollLoading;
@@ -201,6 +200,23 @@ export default function CashflowPage() {
                                         </SelectContent>
                                     </Select>
                                 </div>
+                                {newTransaction.type === 'inflow' && (
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="category" className="text-right">Catégorie</Label>
+                                        <Select 
+                                            value={newTransaction.category} 
+                                            onValueChange={(value: 'Commande' | 'Vente interne') => setNewTransaction(p => ({...p, category: value}))}
+                                        >
+                                            <SelectTrigger className="col-span-3">
+                                                <SelectValue />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                <SelectItem value="Commande">Commande</SelectItem>
+                                                <SelectItem value="Vente interne">Vente interne</SelectItem>
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                )}
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="date" className="text-right">Date</Label>
                                     <Input id="date" type="date" value={newTransaction.date} onChange={e => setNewTransaction(p => ({...p, date: e.target.value}))} className="col-span-3" />

@@ -3,7 +3,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { staffData, payrollTransactions } from "@/lib/data";
 import { ArrowLeft, Landmark, Send } from "lucide-react";
 import Link from "next/link";
 import {
@@ -17,14 +16,61 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import type { StaffMember } from "@/lib/types";
-import { useState } from "react";
+import type { StaffMember, PayrollTransaction } from "@/lib/types";
+import { useState, useMemo, useEffect } from "react";
 import { format } from "date-fns";
+import { useFirebase, useCollection, useMemoFirebase, initiateAnonymousSignIn } from "@/firebase";
+import { collection, addDoc } from "firebase/firestore";
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 
 export default function PayrollPage() {
-  const totalMonthlyPayroll = staffData.reduce((sum, staff) => sum + (staff.monthlySalary || (staff.hourlyRate * 160)), 0); // Estimate 160 hours/month
+  const { firestore, user, auth, isUserLoading } = useFirebase();
+
+  useEffect(() => {
+    if (!isUserLoading && !user) {
+        initiateAnonymousSignIn(auth);
+    }
+  }, [isUserLoading, user, auth]);
+
+  const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
+  const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
+
+  const payrollQuery = useMemoFirebase(() => firestore ? collection(firestore, 'payrollTransactions') : null, [firestore]);
+  const { data: payrollTransactions, isLoading: isLoadingPayroll } = useCollection<PayrollTransaction>(payrollQuery);
+
+
+  const totalMonthlyPayroll = staffData?.reduce((sum, staff) => sum + (staff.monthlySalary || (staff.hourlyRate * 160)), 0) || 0; 
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState<number | string>('');
+
+  const handlePayClick = (staff: StaffMember) => {
+    setSelectedStaff(staff);
+    setPaymentAmount(staff.monthlySalary || (staff.hourlyRate * 160));
+  };
+  
+  const handleConfirmPayment = () => {
+    if (!firestore || !user || !selectedStaff) return;
+    
+    const amount = Number(paymentAmount);
+    if(isNaN(amount) || amount <= 0) {
+      alert("Veuillez entrer un montant de paiement valide.");
+      return;
+    }
+
+    const transaction: Omit<PayrollTransaction, 'id'> = {
+      staffId: selectedStaff.id,
+      staffName: selectedStaff.name,
+      date: new Date().toISOString(),
+      amount: amount,
+      // note: // we can add a note field if needed
+    };
+
+    addDocumentNonBlocking(collection(firestore, 'payrollTransactions'), transaction);
+    
+    setSelectedStaff(null);
+    setPaymentAmount('');
+  };
 
   return (
     <div className="space-y-6">
@@ -38,7 +84,7 @@ export default function PayrollPage() {
             </Button>
             <h1 className="text-3xl font-headline font-bold tracking-tight">Gestion de la Paie</h1>
         </div>
-        <Button>
+        <Button disabled>
             <Landmark className="mr-2 h-4 w-4" />
             Lancer la paie groupée
         </Button>
@@ -75,15 +121,17 @@ export default function PayrollPage() {
                     </TableRow>
                     </TableHeader>
                     <TableBody>
-                    {staffData.map((staff) => (
+                    {isLoadingStaff ? (
+                      <TableRow><TableCell colSpan={5} className="text-center">Chargement...</TableCell></TableRow>
+                    ) : (staffData || []).map((staff) => (
                         <TableRow key={staff.id}>
                         <TableCell className="font-medium">{staff.name}</TableCell>
                         <TableCell>{staff.role}</TableCell>
-                        <TableCell className="text-right">{staff.hourlyRate.toFixed(2)} Fcfa</TableCell>
+                        <TableCell className="text-right">{staff.hourlyRate?.toFixed(2)} Fcfa</TableCell>
                         <TableCell className="text-right font-medium">{staff.monthlySalary ? `${staff.monthlySalary.toLocaleString('fr-FR')} Fcfa` : 'N/A'}</TableCell>
                         <TableCell className="text-center">
                              <DialogTrigger asChild>
-                                <Button variant="outline" size="sm" onClick={() => setSelectedStaff(staff)}>
+                                <Button variant="outline" size="sm" onClick={() => handlePayClick(staff)} disabled={!user}>
                                     <Send className="mr-2 h-3 w-3" />
                                     Payer
                                 </Button>
@@ -104,7 +152,7 @@ export default function PayrollPage() {
                         <div className="grid gap-4 py-4">
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="amount" className="text-right">Montant</Label>
-                                <Input id="amount" type="number" defaultValue={selectedStaff.monthlySalary || (selectedStaff.hourlyRate * 160)} className="col-span-3" />
+                                <Input id="amount" type="number" value={paymentAmount} onChange={(e) => setPaymentAmount(e.target.value)} className="col-span-3" />
                             </div>
                              <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="date" className="text-right">Date</Label>
@@ -116,7 +164,7 @@ export default function PayrollPage() {
                             </div>
                         </div>
                         <DialogFooter>
-                            <Button type="submit">Confirmer le paiement</Button>
+                            <Button type="submit" onClick={handleConfirmPayment}>Confirmer le paiement</Button>
                         </DialogFooter>
                     </DialogContent>
                  )}
@@ -140,7 +188,9 @@ export default function PayrollPage() {
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {payrollTransactions.map((tx) => (
+                    {isLoadingPayroll ? (
+                      <TableRow><TableCell colSpan={4} className="text-center">Chargement...</TableCell></TableRow>
+                    ) : (payrollTransactions || []).map((tx) => (
                         <TableRow key={tx.id}>
                             <TableCell>{format(new Date(tx.date), 'dd/MM/yyyy')}</TableCell>
                             <TableCell className="font-medium">{tx.staffName}</TableCell>

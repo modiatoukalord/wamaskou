@@ -20,7 +20,7 @@ import { Label } from "@/components/ui/label"
 import Link from "next/link";
 import { format } from "date-fns";
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
-import { collection, query, writeBatch, doc } from 'firebase/firestore';
+import { collection, query, where, writeBatch, doc } from 'firebase/firestore';
 import type { Expense, InventoryItem } from '@/lib/types';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -108,7 +108,7 @@ export default function ProcurementPage() {
                 const expenseData: Omit<Expense, 'id'> = {
                     date: newExpense.date,
                     description: `Achat - ${ingredient.name} (${quantity} ${ingredient.unit})`,
-                    category: 'Matières premières',
+                    category: 'Matières premières' as any,
                     amount: price,
                 };
                 batch.set(expenseDocRef, expenseData);

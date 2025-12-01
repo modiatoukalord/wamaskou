@@ -2,13 +2,13 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ArrowLeft, DollarSign, ShoppingCart, ArchiveX, PlusCircle, Calendar as CalendarIcon } from "lucide-react";
+import { ArrowLeft, DollarSign, ShoppingCart, ArchiveX, PlusCircle, Calendar as CalendarIcon, X } from "lucide-react";
 import Link from "next/link";
 import React, { useState, useMemo, useEffect } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, addDoc } from "firebase/firestore";
-import type { Sale, PointOfSale, DistributionLog } from "@/lib/types";
+import { collection, query } from "firebase/firestore";
+import type { Sale, PointOfSale, DistributionLog, Product } from "@/lib/types";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,10 +31,18 @@ export default function POSPerformancePage() {
     const distributionQuery = useMemoFirebase(() => firestore ? collection(firestore, 'distributionLogs') : null, [firestore]);
     const { data: distributionData, isLoading: isLoadingDist } = useCollection<DistributionLog>(distributionQuery);
 
+    const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
+    const { data: productsData, isLoading: isLoadingProducts } = useCollection<Product>(productsQuery);
+
+    const productsMap = useMemo(() => {
+        if (!productsData) return new Map<string, Product>();
+        return new Map(productsData.map(p => [p.name, p]));
+    }, [productsData]);
+
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [selectedPosId, setSelectedPosId] = useState('');
     const [saleDate, setSaleDate] = useState<Date | undefined>(new Date());
-    const [totalAmount, setTotalAmount] = useState('');
+    const [items, setItems] = useState([{ name: '', quantity: 1, unitPrice: '' }]);
 
 
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
@@ -88,32 +96,58 @@ export default function POSPerformancePage() {
         });
     }, [selectedMonth, selectedYear, pointsOfSaleData, salesData, distributionData]);
 
+    const handleAddItem = () => {
+        setItems([...items, { name: '', quantity: 1, unitPrice: '' }]);
+    };
+
+    const handleItemChange = (index: number, field: string, value: string | number) => {
+        const newItems = [...items];
+        const item = { ...newItems[index] };
+        // @ts-ignore
+        item[field] = value;
+
+        if (field === 'name') {
+            const product = productsMap.get(value as string);
+            if (product) {
+                item.unitPrice = String(product.price);
+            }
+        }
+        
+        newItems[index] = item;
+        setItems(newItems);
+    };
+
+    const handleRemoveItem = (index: number) => {
+        setItems(items.filter((_, i) => i !== index));
+    };
+    
     const handleSaveSale = () => {
-        if (!firestore || !selectedPosId || !saleDate || !totalAmount) {
-            alert("Veuillez remplir tous les champs.");
+        if (!firestore || !selectedPosId || !saleDate) {
+            alert("Veuillez sélectionner un point de vente et une date.");
             return;
         }
 
-        const amount = parseFloat(totalAmount);
-        if (isNaN(amount) || amount <= 0) {
-            alert("Veuillez saisir un montant valide.");
+        const validItems = items.filter(i => i.name && i.quantity > 0 && i.unitPrice);
+        if (validItems.length === 0) {
+            alert("Veuillez ajouter au moins un article valide.");
             return;
         }
         
+        const total = validItems.reduce((sum, item) => sum + item.quantity * (parseFloat(item.unitPrice) || 0), 0);
         const selectedPos = pointsOfSaleData?.find(p => p.id === selectedPosId);
 
         const newSale: Omit<Sale, 'id'> = {
             date: saleDate.toISOString(),
             pointOfSaleId: selectedPosId,
             pointOfSaleName: selectedPos?.name || 'Inconnu',
-            total: amount,
+            total: total,
             status: 'Paid',
             type: 'pos',
-            items: [{
-                name: 'Vente journalière',
-                quantity: 1,
-                unitPrice: amount,
-            }]
+            items: validItems.map(i => ({
+                name: i.name,
+                quantity: Number(i.quantity),
+                unitPrice: parseFloat(i.unitPrice),
+            }))
         };
 
         addDocumentNonBlocking(collection(firestore, 'orders'), newSale);
@@ -121,10 +155,10 @@ export default function POSPerformancePage() {
         setIsDialogOpen(false);
         setSelectedPosId('');
         setSaleDate(new Date());
-        setTotalAmount('');
+        setItems([{ name: '', quantity: 1, unitPrice: '' }]);
     };
 
-    const isLoading = isLoadingSales || isLoadingPos || isLoadingDist;
+    const isLoading = isLoadingSales || isLoadingPos || isLoadingDist || isLoadingProducts;
 
     return (
         <div className="space-y-6">
@@ -146,14 +180,14 @@ export default function POSPerformancePage() {
                                 Enregistrer une Vente
                             </Button>
                         </DialogTrigger>
-                        <DialogContent>
+                        <DialogContent className="sm:max-w-xl">
                             <DialogHeader>
                                 <DialogTitle className="font-headline">Enregistrer une Vente Journalière</DialogTitle>
                                 <DialogDescription>
-                                    Saisissez le total des ventes pour un point de vente à une date donnée.
+                                    Saisissez le détail des ventes pour un point de vente à une date donnée.
                                 </DialogDescription>
                             </DialogHeader>
-                             <div className="grid gap-4 py-4">
+                             <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="pos" className="text-right">Point de Vente</Label>
                                     <Select value={selectedPosId} onValueChange={setSelectedPosId}>
@@ -192,17 +226,61 @@ export default function POSPerformancePage() {
                                         </PopoverContent>
                                     </Popover>
                                 </div>
-                                 <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="totalAmount" className="text-right">Montant Total</Label>
-                                    <Input 
-                                        id="totalAmount" 
-                                        type="number"
-                                        value={totalAmount}
-                                        onChange={(e) => setTotalAmount(e.target.value)}
-                                        className="col-span-3" 
-                                        placeholder="0.00"
-                                    />
-                                </div>
+
+                                <div className="my-4 border-t"></div>
+                            
+                                <h3 className="font-medium text-lg mb-2">Articles Vendus</h3>
+                                {items.map((item, index) => (
+                                    <div key={index} className="grid grid-cols-12 items-center gap-2 border p-3 rounded-lg relative">
+                                        <div className="col-span-5">
+                                            <Label htmlFor={`itemName-${index}`} className="text-xs">Article</Label>
+                                            <Select
+                                                value={item.name}
+                                                onValueChange={(value) => handleItemChange(index, 'name', value)}
+                                            >
+                                                <SelectTrigger id={`itemName-${index}`}>
+                                                    <SelectValue placeholder="Sélectionnez..." />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {isLoadingProducts ? <SelectItem value="loading" disabled>Chargement...</SelectItem> : productsData?.map(product => (
+                                                        <SelectItem key={product.id} value={product.name}>{product.name}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="col-span-3">
+                                            <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
+                                            <Input 
+                                                id={`quantity-${index}`} 
+                                                type="number" 
+                                                placeholder="1" 
+                                                value={item.quantity}
+                                                onChange={(e) => handleItemChange(index, 'quantity', parseInt(e.target.value) || 1)}
+                                            />
+                                        </div>
+                                        <div className="col-span-3">
+                                            <Label htmlFor={`unitPrice-${index}`} className="text-xs">Prix Unitaire</Label>
+                                            <Input 
+                                                id={`unitPrice-${index}`} 
+                                                type="number" 
+                                                placeholder="0.00"
+                                                value={item.unitPrice}
+                                                onChange={(e) => handleItemChange(index, 'unitPrice', e.target.value)}
+                                            />
+                                        </div>
+                                        <div className="col-span-1 flex items-end">
+                                            {items.length > 1 && (
+                                                <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8">
+                                                    <X className="h-4 w-4" />
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                                <Button variant="outline" onClick={handleAddItem}>
+                                    <PlusCircle className="mr-2 h-4 w-4" />
+                                    Ajouter un article
+                                </Button>
                             </div>
                             <DialogFooter>
                                 <Button onClick={handleSaveSale}>Enregistrer la Vente</Button>

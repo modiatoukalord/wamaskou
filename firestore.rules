@@ -171,9 +171,19 @@ service cloud.firestore {
       allow read: if isSignedIn();
       allow write: if isSignedIn();
     }
+
+    /**
+     * @description Manages payroll transaction records. For this internal app,
+     *              all signed-in users can read and write payment records.
+     * @path /payrollTransactions/{transactionId}
+     * @allow (read, write) Any signed-in user can manage payroll data.
+     * @principle Authenticated read/write for internal data management.
+     */
+    match /payrollTransactions/{transactionId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn();
+    }
   }
 }
 
-    
-    
     

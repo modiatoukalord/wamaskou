@@ -269,6 +269,10 @@
           "type": "number",
           "description": "Hourly rate of the employee."
         },
+        "contractHours": {
+          "type": "number",
+          "description": "Number of contractual hours per month."
+        },
         "monthlySalary": {
             "type": "number",
             "description": "Optional fixed monthly salary."

@@ -35,12 +35,12 @@ export default function StaffPage() {
 
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const initialNewStaffState = { name: '', role: '' as StaffMember['role'], email: '', phone: '', hourlyRate: 0, monthlySalary: 0 };
+    const initialNewStaffState = { name: '', role: '' as StaffMember['role'], email: '', phone: '', hourlyRate: 0, contractHours: 0, monthlySalary: 0 };
     const [newStaff, setNewStaff] = useState(initialNewStaffState);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { id, value } = e.target;
-        setNewStaff(prev => ({ ...prev, [id]: id === 'hourlyRate' || id === 'monthlySalary' ? parseFloat(value) || 0 : value }));
+        setNewStaff(prev => ({ ...prev, [id]: id === 'hourlyRate' || id === 'monthlySalary' || id === 'contractHours' ? parseFloat(value) || 0 : value }));
     };
 
     const handleSelectChange = (value: StaffMember['role']) => {
@@ -121,6 +121,12 @@ export default function StaffPage() {
                 <Input id="phone" type="tel" placeholder="ex: 123-456-7890" value={newStaff.phone} onChange={handleInputChange} className="col-span-3" />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="contractHours" className="text-right">
+                  Volume Horaire
+                </Label>
+                <Input id="contractHours" type="number" placeholder="ex: 160" value={newStaff.contractHours || ''} onChange={handleInputChange} className="col-span-3" />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="hourlyRate" className="text-right">
                   Taux Horaire
                 </Label>
@@ -151,12 +157,13 @@ export default function StaffPage() {
                   <TableHead>Nom</TableHead>
                   <TableHead>Rôle</TableHead>
                   <TableHead>Contact</TableHead>
+                  <TableHead className="text-right">Volume Horaire</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoadingStaff && (
                     <TableRow>
-                        <TableCell colSpan={3} className="text-center">Chargement du personnel...</TableCell>
+                        <TableCell colSpan={4} className="text-center">Chargement du personnel...</TableCell>
                     </TableRow>
                 )}
                 {staffData && staffData.map((staff) => (
@@ -169,11 +176,12 @@ export default function StaffPage() {
                         <div className="text-sm">{staff.email}</div>
                         <div className="text-xs text-muted-foreground">{staff.phone}</div>
                     </TableCell>
+                    <TableCell className="text-right">{staff.contractHours ? `${staff.contractHours}h/mois` : 'N/A'}</TableCell>
                   </TableRow>
                 ))}
                 {!isLoadingStaff && (!staffData || staffData.length === 0) && (
                      <TableRow>
-                        <TableCell colSpan={3} className="text-center">Aucun employé trouvé. Commencez par en ajouter un.</TableCell>
+                        <TableCell colSpan={4} className="text-center">Aucun employé trouvé. Commencez par en ajouter un.</TableCell>
                     </TableRow>
                 )}
               </TableBody>

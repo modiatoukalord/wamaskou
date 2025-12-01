@@ -34,7 +34,7 @@ export default function PayrollPage() {
   const { data: payrollTransactions, isLoading: isLoadingPayroll } = useCollection<PayrollTransaction>(payrollQuery);
 
 
-  const totalMonthlyPayroll = staffData?.reduce((sum, staff) => sum + (staff.monthlySalary || (staff.hourlyRate * 160)), 0) || 0; 
+  const totalMonthlyPayroll = staffData?.reduce((sum, staff) => sum + (staff.monthlySalary || ((staff.contractHours || 0) * staff.hourlyRate)), 0) || 0; 
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null);
   const [paymentAmount, setPaymentAmount] = useState<number | string>('');
 
@@ -53,7 +53,7 @@ export default function PayrollPage() {
 
   const handlePayClick = (staff: StaffMember) => {
     setSelectedStaff(staff);
-    setPaymentAmount(staff.monthlySalary || (staff.hourlyRate * 160));
+    setPaymentAmount(staff.monthlySalary || ((staff.contractHours || 0) * staff.hourlyRate));
   };
   
   const handleConfirmPayment = () => {
@@ -105,7 +105,7 @@ export default function PayrollPage() {
             </CardHeader>
             <CardContent>
                 <div className="text-2xl font-bold">{totalMonthlyPayroll.toLocaleString('fr-FR')} Fcfa</div>
-                <p className="text-xs text-muted-foreground">Basé sur les salaires mensuels ou une estimation de 160h/mois.</p>
+                <p className="text-xs text-muted-foreground">Basé sur les salaires mensuels ou le volume horaire.</p>
             </CardContent>
         </Card>
         <Card>
@@ -132,7 +132,7 @@ export default function PayrollPage() {
                     <TableRow>
                         <TableHead>Nom</TableHead>
                         <TableHead>Rôle</TableHead>
-                        <TableHead className="text-right">Taux Horaire</TableHead>
+                        <TableHead className="text-right">Volume Horaire</TableHead>
                         <TableHead className="text-right">Salaire Mensuel</TableHead>
                         <TableHead className="text-center">Actions</TableHead>
                     </TableRow>
@@ -144,7 +144,7 @@ export default function PayrollPage() {
                         <TableRow key={staff.id}>
                         <TableCell className="font-medium">{staff.name}</TableCell>
                         <TableCell>{staff.role}</TableCell>
-                        <TableCell className="text-right">{staff.hourlyRate?.toFixed(2)} Fcfa</TableCell>
+                        <TableCell className="text-right">{staff.contractHours ? `${staff.contractHours}h/mois` : 'N/A'}</TableCell>
                         <TableCell className="text-right font-medium">{staff.monthlySalary ? `${staff.monthlySalary.toLocaleString('fr-FR')} Fcfa` : 'N/A'}</TableCell>
                         <TableCell className="text-center">
                              <DialogTrigger asChild>

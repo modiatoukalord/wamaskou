@@ -50,6 +50,7 @@ export type StaffMember = {
   email: string;
   phone: string;
   hourlyRate: number;
+  contractHours?: number;
   monthlySalary?: number;
 };
 
@@ -120,4 +121,3 @@ export type Recipe = {
 };
     
     
-

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { DollarSign, PlusCircle, ArrowLeft, Truck } from "lucide-react";
+import { DollarSign, PlusCircle, ArrowLeft, Truck, X } from "lucide-react";
 import {
     Dialog,
     DialogContent,
@@ -20,11 +20,16 @@ import { Label } from "@/components/ui/label"
 import Link from "next/link";
 import { format } from "date-fns";
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
-import type { Expense } from '@/lib/types';
+import { collection, query, writeBatch, doc } from 'firebase/firestore';
+import type { Expense, InventoryItem } from '@/lib/types';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
+type ProcurementItem = {
+    ingredientId: string;
+    quantity: string;
+    price: string;
+};
 
 export default function ProcurementPage() {
     const { firestore } = useFirebase();
@@ -36,13 +41,25 @@ export default function ProcurementPage() {
 
     const { data: expensesData, isLoading } = useCollection<Expense>(expensesQuery);
 
+    const ingredientsQuery = useMemoFirebase(() => {
+        if (!firestore) return null;
+        return query(collection(firestore, 'inventoryItems'), where('type', '==', 'Ingredient'));
+    }, [firestore]);
+    const { data: ingredientsData, isLoading: isLoadingIngredients } = useCollection<InventoryItem>(ingredientsQuery);
+
+
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    
+    // State for general expenses
     const [newExpense, setNewExpense] = useState({
         date: new Date().toISOString().substring(0, 10),
         description: '',
         category: '',
         amount: '',
     });
+
+    // State for raw material procurement
+    const [procurementItems, setProcurementItems] = useState<ProcurementItem[]>([{ ingredientId: '', quantity: '', price: '' }]);
 
     const monthExpenses = expensesData
         ?.filter(exp => new Date(exp.date).getMonth() === new Date().getMonth())
@@ -57,32 +74,76 @@ export default function ProcurementPage() {
         setNewExpense(prev => ({ ...prev, category: value }));
     };
 
+    const handleItemChange = (index: number, field: keyof ProcurementItem, value: string) => {
+        const updatedItems = [...procurementItems];
+        updatedItems[index][field] = value;
+        setProcurementItems(updatedItems);
+    };
+    
+    const handleAddItem = () => {
+        setProcurementItems([...procurementItems, { ingredientId: '', quantity: '', price: '' }]);
+    };
+    
+    const handleRemoveItem = (index: number) => {
+        setProcurementItems(procurementItems.filter((_, i) => i !== index));
+    };
+
     const handleAddExpense = async () => {
         if (!firestore) return;
 
-        const expenseToSave = {
-            date: newExpense.date,
-            description: newExpense.description,
-            category: newExpense.category as any, // Consider a select for categories later
-            amount: parseFloat(newExpense.amount),
-        };
+        if (newExpense.category === 'Matières premières') {
+            const batch = writeBatch(firestore);
 
-        if (!expenseToSave.description || !expenseToSave.category || isNaN(expenseToSave.amount)) {
-            // Basic validation
-            alert("Veuillez remplir tous les champs correctement.");
-            return;
+            for (const item of procurementItems) {
+                const quantity = parseFloat(item.quantity);
+                const price = parseFloat(item.price);
+                const ingredient = ingredientsData?.find(i => i.id === item.ingredientId);
+
+                if (!ingredient || isNaN(quantity) || quantity <= 0 || isNaN(price) || price <= 0) {
+                    continue; // Skip invalid items
+                }
+
+                // 1. Create an expense document
+                const expenseDocRef = doc(collection(firestore, 'expenses'));
+                const expenseData: Omit<Expense, 'id'> = {
+                    date: newExpense.date,
+                    description: `Achat - ${ingredient.name} (${quantity} ${ingredient.unit})`,
+                    category: 'Matières premières',
+                    amount: price,
+                };
+                batch.set(expenseDocRef, expenseData);
+
+                // 2. Update inventory quantity
+                const inventoryDocRef = doc(firestore, 'inventoryItems', ingredient.id);
+                const newQuantity = ingredient.quantity + quantity;
+                batch.update(inventoryDocRef, { quantity: newQuantity });
+            }
+
+            try {
+                await batch.commit();
+            } catch (error) {
+                console.error("Failed to commit batch for procurement:", error);
+                // Handle error (e.g., show a toast to the user)
+            }
+        } else {
+            // Handle other expense categories
+            const expenseToSave = {
+                date: newExpense.date,
+                description: newExpense.description,
+                category: newExpense.category as any,
+                amount: parseFloat(newExpense.amount),
+            };
+
+            if (!expenseToSave.description || !expenseToSave.category || isNaN(expenseToSave.amount)) {
+                alert("Veuillez remplir tous les champs correctement.");
+                return;
+            }
+            addDocumentNonBlocking(collection(firestore, 'expenses'), expenseToSave);
         }
-        
-        const expensesCollection = collection(firestore, 'expenses');
-        addDocumentNonBlocking(expensesCollection, expenseToSave);
 
         // Reset form and close dialog
-        setNewExpense({
-            date: new Date().toISOString().substring(0, 10),
-            description: '',
-            category: '',
-            amount: '',
-        });
+        setNewExpense({ date: new Date().toISOString().substring(0, 10), description: '', category: '', amount: '' });
+        setProcurementItems([{ ingredientId: '', quantity: '', price: '' }]);
         setIsDialogOpen(false);
     };
 
@@ -105,40 +166,85 @@ export default function ProcurementPage() {
                             Ajouter une charge
                         </Button>
                     </DialogTrigger>
-                    <DialogContent className="sm:max-w-[425px]">
+                    <DialogContent className="sm:max-w-2xl">
                         <DialogHeader>
                             <DialogTitle className="font-headline">Nouvelle Charge d'Approvisionnement</DialogTitle>
                             <DialogDescription>
-                                Enregistrez une nouvelle charge variable (ingrédients, transport, etc.).
+                                Enregistrez une nouvelle charge variable. Si vous sélectionnez "Matières premières", vous pourrez mettre à jour l'inventaire directement.
                             </DialogDescription>
                         </DialogHeader>
-                        <div className="grid gap-4 py-4">
+                        <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="date" className="text-right">Date</Label>
-                                <Input id="date" type="date" value={newExpense.date} onChange={handleInputChange} className="col-span-3" />
+                                <Input id="date" type="date" value={newExpense.date} onChange={e => setNewExpense(prev => ({...prev, date: e.target.value}))} className="col-span-3" />
                             </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="description" className="text-right">Description</Label>
-                                <Input id="description" placeholder="ex: Achat de farine T55" value={newExpense.description} onChange={handleInputChange} className="col-span-3" />
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
+                           <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="category" className="text-right">Catégorie</Label>
                                 <Select value={newExpense.category} onValueChange={handleCategoryChange}>
                                     <SelectTrigger className="col-span-3">
                                         <SelectValue placeholder="Sélectionnez une catégorie" />
                                     </SelectTrigger>
                                     <SelectContent>
+                                        <SelectItem value="Matières premières">Matières premières</SelectItem>
                                         <SelectItem value="Transport">Transport</SelectItem>
                                         <SelectItem value="Maintenance">Maintenance</SelectItem>
-                                        <SelectItem value="Matières premières">Matières premières</SelectItem>
                                         <SelectItem value="Autres">Autres</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="amount" className="text-right">Montant</Label>
-                                <Input id="amount" type="number" placeholder="0.00" value={newExpense.amount} onChange={handleInputChange} className="col-span-3" />
-                            </div>
+
+                            {newExpense.category === 'Matières premières' ? (
+                                <>
+                                    <div className="my-4 border-t"></div>
+                                    <h3 className="font-medium text-lg mb-2">Détails des Ingrédients</h3>
+                                    {procurementItems.map((item, index) => (
+                                        <div key={index} className="grid grid-cols-12 items-center gap-2 border p-3 rounded-lg relative">
+                                            <div className="col-span-5">
+                                                <Label htmlFor={`ingredient-${index}`} className="text-xs">Ingrédient</Label>
+                                                <Select value={item.ingredientId} onValueChange={value => handleItemChange(index, 'ingredientId', value)}>
+                                                    <SelectTrigger>
+                                                        <SelectValue placeholder="Choisir..." />
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        {isLoadingIngredients ? <SelectItem value="loading" disabled>Chargement...</SelectItem> :
+                                                         (ingredientsData || []).map(ing => <SelectItem key={ing.id} value={ing.id}>{ing.name}</SelectItem>)}
+                                                    </SelectContent>
+                                                </Select>
+                                            </div>
+                                            <div className="col-span-3">
+                                                <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
+                                                <Input id={`quantity-${index}`} type="number" placeholder="0" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} />
+                                            </div>
+                                            <div className="col-span-3">
+                                                <Label htmlFor={`price-${index}`} className="text-xs">Prix Total</Label>
+                                                <Input id={`price-${index}`} type="number" placeholder="0.00" value={item.price} onChange={e => handleItemChange(index, 'price', e.target.value)} />
+                                            </div>
+                                             <div className="col-span-1 flex items-end">
+                                                {procurementItems.length > 1 && (
+                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8">
+                                                        <X className="h-4 w-4" />
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    ))}
+                                    <Button variant="outline" onClick={handleAddItem}>
+                                        <PlusCircle className="mr-2 h-4 w-4" />
+                                        Ajouter un ingrédient
+                                    </Button>
+                                </>
+                            ) : (
+                                <>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="description" className="text-right">Description</Label>
+                                        <Input id="description" placeholder="ex: Facture d'électricité" value={newExpense.description} onChange={handleInputChange} className="col-span-3" />
+                                    </div>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="amount" className="text-right">Montant</Label>
+                                        <Input id="amount" type="number" placeholder="0.00" value={newExpense.amount} onChange={handleInputChange} className="col-span-3" />
+                                    </div>
+                                </>
+                            )}
                         </div>
                         <DialogFooter>
                             <Button type="submit" onClick={handleAddExpense}>Enregistrer la charge</Button>

@@ -218,11 +218,26 @@
         }
       },
       "required": [
-        "id",
         "date",
         "category",
-        "amount"
+        "amount",
+        "description"
       ]
+    },
+     "ProcurementItem": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ProcurementItem",
+      "type": "object",
+      "description": "Represents a specific ingredient purchased as part of a procurement.",
+      "properties": {
+        "id": { "type": "string" },
+        "expenseId": { "type": "string", "description": "Reference to the parent Expense document." },
+        "ingredientId": { "type": "string", "description": "Reference to the InventoryItem (ingredient)." },
+        "ingredientName": { "type": "string", "description": "Denormalized name of the ingredient." },
+        "quantity": { "type": "number" },
+        "price": { "type": "number" }
+      },
+      "required": ["expenseId", "ingredientId", "ingredientName", "quantity", "price"]
     },
     "Employee": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -581,6 +596,26 @@
               "description": "Unique identifier for the expense."
             }
           ]
+        }
+      },
+      {
+        "path": "/expenses/{expenseId}/procurementItems/{procurementItemId}",
+        "definition": {
+            "entityName": "ProcurementItem",
+            "schema": {
+                "$ref": "#/backend/entities/ProcurementItem"
+            },
+            "description": "Items associated with a 'Matières premières' expense.",
+             "params": [
+                {
+                    "name": "expenseId",
+                    "description": "The ID of the parent expense document."
+                },
+                {
+                    "name": "procurementItemId",
+                    "description": "The ID of the procurement item."
+                }
+            ]
         }
       },
       {

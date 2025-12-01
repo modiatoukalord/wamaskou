@@ -2,13 +2,22 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ArrowLeft, DollarSign, ShoppingCart, ArchiveX } from "lucide-react";
+import { ArrowLeft, DollarSign, ShoppingCart, ArchiveX, PlusCircle, Calendar as CalendarIcon } from "lucide-react";
 import Link from "next/link";
 import React, { useState, useMemo, useEffect } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection } from "firebase/firestore";
+import { collection, addDoc } from "firebase/firestore";
 import type { Sale, PointOfSale, DistributionLog } from "@/lib/types";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
+import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 export default function POSPerformancePage() {
     const { firestore } = useFirebase();
@@ -21,6 +30,11 @@ export default function POSPerformancePage() {
 
     const distributionQuery = useMemoFirebase(() => firestore ? collection(firestore, 'distributionLogs') : null, [firestore]);
     const { data: distributionData, isLoading: isLoadingDist } = useCollection<DistributionLog>(distributionQuery);
+
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [selectedPosId, setSelectedPosId] = useState('');
+    const [saleDate, setSaleDate] = useState<Date | undefined>(new Date());
+    const [totalAmount, setTotalAmount] = useState('');
 
 
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
@@ -74,6 +88,42 @@ export default function POSPerformancePage() {
         });
     }, [selectedMonth, selectedYear, pointsOfSaleData, salesData, distributionData]);
 
+    const handleSaveSale = () => {
+        if (!firestore || !selectedPosId || !saleDate || !totalAmount) {
+            alert("Veuillez remplir tous les champs.");
+            return;
+        }
+
+        const amount = parseFloat(totalAmount);
+        if (isNaN(amount) || amount <= 0) {
+            alert("Veuillez saisir un montant valide.");
+            return;
+        }
+        
+        const selectedPos = pointsOfSaleData?.find(p => p.id === selectedPosId);
+
+        const newSale: Omit<Sale, 'id'> = {
+            date: saleDate.toISOString(),
+            pointOfSaleId: selectedPosId,
+            pointOfSaleName: selectedPos?.name || 'Inconnu',
+            total: amount,
+            status: 'Paid',
+            type: 'pos',
+            items: [{
+                name: 'Vente journalière',
+                quantity: 1,
+                unitPrice: amount,
+            }]
+        };
+
+        addDocumentNonBlocking(collection(firestore, 'orders'), newSale);
+
+        setIsDialogOpen(false);
+        setSelectedPosId('');
+        setSaleDate(new Date());
+        setTotalAmount('');
+    };
+
     const isLoading = isLoadingSales || isLoadingPos || isLoadingDist;
 
     return (
@@ -88,7 +138,78 @@ export default function POSPerformancePage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Performance des Points de Vente</h1>
                 </div>
-                <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                 <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                        <DialogTrigger asChild>
+                            <Button className="w-full sm:w-auto">
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Enregistrer une Vente
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle className="font-headline">Enregistrer une Vente Journalière</DialogTitle>
+                                <DialogDescription>
+                                    Saisissez le total des ventes pour un point de vente à une date donnée.
+                                </DialogDescription>
+                            </DialogHeader>
+                             <div className="grid gap-4 py-4">
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="pos" className="text-right">Point de Vente</Label>
+                                    <Select value={selectedPosId} onValueChange={setSelectedPosId}>
+                                        <SelectTrigger className="col-span-3">
+                                            <SelectValue placeholder="Sélectionnez..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {isLoadingPos ? <SelectItem value="loading" disabled>Chargement...</SelectItem> :
+                                             pointsOfSaleData?.map(pos => <SelectItem key={pos.id} value={pos.id}>{pos.name}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label className="text-right">Date</Label>
+                                    <Popover>
+                                        <PopoverTrigger asChild>
+                                        <Button
+                                            variant={"outline"}
+                                            className={cn(
+                                            "col-span-3 justify-start text-left font-normal",
+                                            !saleDate && "text-muted-foreground"
+                                            )}
+                                        >
+                                            <CalendarIcon className="mr-2 h-4 w-4" />
+                                            {saleDate ? format(saleDate, "PPP", { locale: fr }) : <span>Choisir une date</span>}
+                                        </Button>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-auto p-0">
+                                        <Calendar
+                                            mode="single"
+                                            selected={saleDate}
+                                            onSelect={setSaleDate}
+                                            initialFocus
+                                            locale={fr}
+                                        />
+                                        </PopoverContent>
+                                    </Popover>
+                                </div>
+                                 <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="totalAmount" className="text-right">Montant Total</Label>
+                                    <Input 
+                                        id="totalAmount" 
+                                        type="number"
+                                        value={totalAmount}
+                                        onChange={(e) => setTotalAmount(e.target.value)}
+                                        className="col-span-3" 
+                                        placeholder="0.00"
+                                    />
+                                </div>
+                            </div>
+                            <DialogFooter>
+                                <Button onClick={handleSaveSale}>Enregistrer la Vente</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+
                     <Select value={String(selectedMonth)} onValueChange={(value) => setSelectedMonth(Number(value))}>
                         <SelectTrigger className="w-full sm:w-[180px]">
                             <SelectValue placeholder="Mois" />

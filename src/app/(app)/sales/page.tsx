@@ -115,9 +115,9 @@ export default function SalesPage() {
             status: newSale.status,
         };
         
-        if (newSale.type === 'wholesale') {
+        if (newSale.type === 'wholesale' && newSale.customerName) {
             saleToSave.customerName = newSale.customerName;
-        } else if (newSale.type === 'pos') {
+        } else if (newSale.type === 'pos' && newSale.pointOfSaleId) {
             const pointOfSale = pointsOfSaleData?.find(pos => pos.id === newSale.pointOfSaleId);
             saleToSave.pointOfSaleId = newSale.pointOfSaleId;
             saleToSave.pointOfSaleName = pointOfSale?.name;
@@ -148,7 +148,7 @@ export default function SalesPage() {
                 {!isLoading && sales.length === 0 && <TableRow><TableCell colSpan={6} className="text-center">Aucune vente trouvée.</TableCell></TableRow>}
                 {!isLoading && sales.map((sale) => (
                     <Collapsible key={sale.id} asChild>
-                         <React.Fragment>
+                         <>
                             <TableRow>
                                 <TableCell className="font-medium">{sale.id.substring(0,6)}...</TableCell>
                                 <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
@@ -197,7 +197,7 @@ export default function SalesPage() {
                                     </TableCell>
                                 </tr>
                             </CollapsibleContent>
-                        </React.Fragment>
+                        </>
                     </Collapsible>
                 ))}
             </TableBody>
@@ -415,3 +415,4 @@ export default function SalesPage() {
 }
 
     
+

@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Edit, Check, ChevronDown, History, ArrowUp, ArrowDown } from "lucide-react";
+import { ArrowLeft, Edit, Check, ChevronDown, History, ArrowUp, ArrowDown, AlertTriangle } from "lucide-react";
 import type { InventoryItem, InventoryLog } from "@/lib/types";
 import Link from "next/link";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 
 import { Input } from "@/components/ui/input"
 import { format } from "date-fns";
@@ -167,6 +167,7 @@ export default function InventoryPage() {
 
     const [localInventory, setLocalInventory] = useState<InventoryItem[]>([]);
     const [isInventoryMode, setIsInventoryMode] = useState(false);
+    const [showAlertsOnly, setShowAlertsOnly] = useState(false);
     
     useEffect(() => {
         if (inventoryData) {
@@ -226,7 +227,15 @@ export default function InventoryPage() {
         setIsInventoryMode(!isInventoryMode);
     };
 
-    const ingredients = isInventoryMode ? localInventory : (inventoryData?.filter(item => item.type === 'Ingredient').sort((a, b) => a.name.localeCompare(b.name)) || []);
+    const ingredientsToDisplay = useMemo(() => {
+        const allIngredients = isInventoryMode ? localInventory : (inventoryData?.filter(item => item.type === 'Ingredient').sort((a, b) => a.name.localeCompare(b.name)) || []);
+        
+        if (showAlertsOnly) {
+            return allIngredients.filter(item => item.quantity === 0 || (item.criticalThreshold && item.quantity <= item.criticalThreshold));
+        }
+        
+        return allIngredients;
+    }, [isInventoryMode, localInventory, inventoryData, showAlertsOnly]);
 
     return (
         <div className="space-y-6">
@@ -241,6 +250,14 @@ export default function InventoryPage() {
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Inventaire des Ingrédients</h1>
                 </div>
                  <div className="flex items-center gap-2">
+                    <Button 
+                        variant={showAlertsOnly ? 'destructive' : 'outline'} 
+                        onClick={() => setShowAlertsOnly(!showAlertsOnly)}
+                        disabled={isInventoryMode}
+                    >
+                        <AlertTriangle className="mr-2 h-4 w-4" />
+                        Alertes Stock
+                    </Button>
                     <Button variant={isInventoryMode ? "default" : "outline"} onClick={handleToggleInventoryMode} disabled={isInventoryLoading || !user}>
                         {isInventoryMode ? <Check className="mr-2 h-4 w-4" /> : <Edit className="mr-2 h-4 w-4" />}
                         {isInventoryMode ? "Terminer l'inventaire" : "Faire l'inventaire"}
@@ -258,16 +275,22 @@ export default function InventoryPage() {
                         <p className="text-center text-muted-foreground">Chargement...</p>
                     ) : (
                         <InventoryTable 
-                            items={ingredients} 
+                            items={ingredientsToDisplay} 
                             isInventoryMode={isInventoryMode}
                             onQuantityChange={handleQuantityChange}
                             inventoryLogs={inventoryLogsData}
                         />
                     )}
-                     {!isInventoryLoading && ingredients.length === 0 && (
+                     {!isInventoryLoading && ingredientsToDisplay.length === 0 && (
                         <div className="text-center p-10 text-muted-foreground">
-                            <p>Aucun ingrédient trouvé.</p>
-                            <Button variant="link" asChild><Link href="/settings">Commencez par ajouter des ingrédients dans les paramètres.</Link></Button>
+                            {showAlertsOnly ? (
+                                <p>Aucun ingrédient en alerte de stock.</p>
+                            ) : (
+                                <>
+                                    <p>Aucun ingrédient trouvé.</p>
+                                    <Button variant="link" asChild><Link href="/settings">Commencez par ajouter des ingrédients dans les paramètres.</Link></Button>
+                                </>
+                            )}
                         </div>
                     )}
                 </CardContent>
@@ -275,5 +298,3 @@ export default function InventoryPage() {
         </div>
     );
 }
-
-    

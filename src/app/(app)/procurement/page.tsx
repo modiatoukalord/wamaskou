@@ -23,6 +23,7 @@ import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collection, query } from 'firebase/firestore';
 import type { Expense } from '@/lib/types';
 import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 
 export default function ProcurementPage() {
@@ -50,6 +51,10 @@ export default function ProcurementPage() {
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { id, value } = e.target;
         setNewExpense(prev => ({ ...prev, [id]: value }));
+    };
+    
+    const handleCategoryChange = (value: string) => {
+        setNewExpense(prev => ({ ...prev, category: value }));
     };
 
     const handleAddExpense = async () => {
@@ -118,7 +123,17 @@ export default function ProcurementPage() {
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="category" className="text-right">Catégorie</Label>
-                                <Input id="category" placeholder="ex: Ingrédients, Transport" value={newExpense.category} onChange={handleInputChange} className="col-span-3" />
+                                <Select value={newExpense.category} onValueChange={handleCategoryChange}>
+                                    <SelectTrigger className="col-span-3">
+                                        <SelectValue placeholder="Sélectionnez une catégorie" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="Transport">Transport</SelectItem>
+                                        <SelectItem value="Maintenance">Maintenance</SelectItem>
+                                        <SelectItem value="Matières premières">Matières premières</SelectItem>
+                                        <SelectItem value="Autres">Autres</SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="amount" className="text-right">Montant</Label>

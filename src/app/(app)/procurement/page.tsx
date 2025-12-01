@@ -37,7 +37,6 @@ export default function ProcurementPage() {
 
     const expensesQuery = useMemoFirebase(() => {
         if (!firestore || !user?.uid) return null;
-        // This query will fetch all expenses for the user. We can add category filters later if needed.
         return query(collection(firestore, 'expenses'), where('ownerId', '==', user.uid));
     }, [firestore, user?.uid]);
 

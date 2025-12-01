@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Landmark, Send } from "lucide-react";
+import { ArrowLeft, Landmark, Send, DollarSign } from "lucide-react";
 import Link from "next/link";
 import {
     Dialog,
@@ -37,6 +37,19 @@ export default function PayrollPage() {
   const totalMonthlyPayroll = staffData?.reduce((sum, staff) => sum + (staff.monthlySalary || (staff.hourlyRate * 160)), 0) || 0; 
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null);
   const [paymentAmount, setPaymentAmount] = useState<number | string>('');
+
+  const totalPaidThisMonth = useMemo(() => {
+    if (!payrollTransactions) return 0;
+    const currentMonth = new Date().getMonth();
+    const currentYear = new Date().getFullYear();
+    return payrollTransactions
+      .filter(tx => {
+        const txDate = new Date(tx.date);
+        return txDate.getMonth() === currentMonth && txDate.getFullYear() === currentYear;
+      })
+      .reduce((sum, tx) => sum + tx.amount, 0);
+  }, [payrollTransactions]);
+
 
   const handlePayClick = (staff: StaffMember) => {
     setSelectedStaff(staff);
@@ -84,7 +97,7 @@ export default function PayrollPage() {
         </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-3">
         <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Masse Salariale Mensuelle (Estimée)</CardTitle>
@@ -93,6 +106,16 @@ export default function PayrollPage() {
             <CardContent>
                 <div className="text-2xl font-bold">{totalMonthlyPayroll.toLocaleString('fr-FR')} Fcfa</div>
                 <p className="text-xs text-muted-foreground">Basé sur les salaires mensuels ou une estimation de 160h/mois.</p>
+            </CardContent>
+        </Card>
+        <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Paiements de ce mois</CardTitle>
+                <DollarSign className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+                <div className="text-2xl font-bold">{totalPaidThisMonth.toLocaleString('fr-FR')} Fcfa</div>
+                <p className="text-xs text-muted-foreground">Total des paiements de salaires déjà effectués ce mois-ci.</p>
             </CardContent>
         </Card>
       </div>

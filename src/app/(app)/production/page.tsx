@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ArrowLeft, PlusCircle, ChevronDown, Package, PackageCheck, XCircle, Users, Calendar as CalendarIcon, X } from "lucide-react";
 import Link from "next/link";
-import { format } from "date-fns";
+import { format, startOfToday } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
     Dialog,
@@ -45,7 +45,7 @@ export default function ProductionPage() {
     
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const initialFormState = {
-        date: new Date().toISOString().substring(0, 10),
+        date: new Date(),
         productName: '',
         quantityProduced: '',
         quantityFailed: '',
@@ -139,7 +139,7 @@ export default function ProductionPage() {
         }
 
         const reportToAdd: Omit<ProductionLog, 'id'> = {
-            date: newLog.date,
+            date: newLog.date.toISOString().split('T')[0],
             productName: newLog.productName,
             quantityProduced: produced,
             quantityFailed: failed,
@@ -215,7 +215,10 @@ export default function ProductionPage() {
                             <X className="h-4 w-4" />
                         </Button>
                     )}
-                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                    <Dialog open={isDialogOpen} onOpenChange={(open) => {
+                        setIsDialogOpen(open);
+                        if (!open) setNewLog(initialFormState);
+                    }}>
                         <DialogTrigger asChild>
                             <Button className="w-full sm:w-auto">
                                 <PlusCircle className="mr-2 h-4 w-4" />
@@ -232,7 +235,30 @@ export default function ProductionPage() {
                             <div className="grid gap-4 py-4">
                                  <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="date" className="text-right">Date</Label>
-                                    <Input id="date" type="date" value={newLog.date} onChange={handleInputChange} className="col-span-3" />
+                                    <Popover>
+                                        <PopoverTrigger asChild>
+                                        <Button
+                                            variant={"outline"}
+                                            className={cn(
+                                            "col-span-3 justify-start text-left font-normal",
+                                            !newLog.date && "text-muted-foreground"
+                                            )}
+                                        >
+                                            <CalendarIcon className="mr-2 h-4 w-4" />
+                                            {newLog.date ? format(newLog.date, "PPP", { locale: fr }) : <span>Choisir une date</span>}
+                                        </Button>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-auto p-0">
+                                        <Calendar
+                                            mode="single"
+                                            selected={newLog.date}
+                                            onSelect={(date) => setNewLog(p => ({ ...p, date: date || new Date() }))}
+                                            disabled={(date) => date > new Date()}
+                                            initialFocus
+                                            locale={fr}
+                                        />
+                                        </PopoverContent>
+                                    </Popover>
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="productName" className="text-right">Produit</Label>
@@ -380,4 +406,3 @@ export default function ProductionPage() {
 }
     
     
-

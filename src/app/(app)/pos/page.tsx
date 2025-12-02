@@ -154,26 +154,29 @@ export default function POSPerformancePage() {
         if (saleType !== 'pos' || !dialogSelectedPosId || !saleDate || !distributionData || !salesData || !productsData) return {};
         
         const stock: Record<string, number> = {};
-        const saleDay = saleDate.setHours(0, 0, 0, 0);
 
+        // Loop through all available products to calculate stock for each
         productsData.forEach(product => {
-            const distributed = distributionData
-                .filter(d => d.pointOfSaleId === dialogSelectedPosId && new Date(d.date).setHours(0,0,0,0) <= saleDay)
+            // 1. Calculate total quantity of the product distributed to the selected POS to date
+            const totalDistributed = distributionData
+                .filter(d => d.pointOfSaleId === dialogSelectedPosId)
                 .flatMap(d => d.items)
                 .filter(item => item.productName === product.name)
                 .reduce((sum, item) => sum + item.quantity, 0);
 
-            const sold = salesData
-                .filter(s => s.pointOfSaleId === dialogSelectedPosId && new Date(s.date).setHours(0,0,0,0) < saleDay) // Use < to not include sales from the same day
+            // 2. Calculate total quantity of the product sold by the selected POS to date
+            const totalSold = salesData
+                .filter(s => s.pointOfSaleId === dialogSelectedPosId)
                 .flatMap(s => s.items)
                 .filter(item => item.name === product.name)
                 .reduce((sum, item) => sum + item.quantity, 0);
 
-            stock[product.name] = distributed - sold;
+            // 3. The available stock is the difference
+            stock[product.name] = totalDistributed - totalSold;
         });
-
+        
         return stock;
-    }, [saleType, dialogSelectedPosId, saleDate, distributionData, salesData, productsData]);
+    }, [saleType, dialogSelectedPosId, distributionData, salesData, productsData]);
     
     const availableStockForWholesale = useMemo(() => {
         if (saleType !== 'wholesale' || !saleDate || !productionData || !salesData) return {};

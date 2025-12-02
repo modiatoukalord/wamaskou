@@ -637,7 +637,7 @@ export default function POSPerformancePage() {
                                 <TableRow><TableCell colSpan={4} className="text-center">Chargement de l'historique...</TableCell></TableRow>
                             ) : filteredSales.length > 0 ? (
                                 filteredSales.map((sale) => (
-                                    <Collapsible as="tbody" key={sale.id}>
+                                    <Collapsible as="tbody" className="w-full" key={sale.id}>
                                         <TableRow>
                                             <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
                                             <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>

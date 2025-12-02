@@ -35,7 +35,7 @@ export default function PayrollPage() {
   const { data: payrollTransactions, isLoading: isLoadingPayroll } = useCollection<PayrollTransaction>(payrollQuery);
 
 
-  const totalMonthlyPayroll = staffData?.reduce((sum, staff) => sum + (staff.monthlySalary || ((staff.contractHours || 0) * staff.hourlyRate)), 0) || 0; 
+  const totalMonthlyPayroll = staffData?.reduce((sum, staff) => sum + (staff.monthlySalary || 0), 0) || 0; 
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null);
   const [paymentAmount, setPaymentAmount] = useState<number | string>('');
   const [filterEmployeeId, setFilterEmployeeId] = useState<string | null>(null);
@@ -62,7 +62,7 @@ export default function PayrollPage() {
 
   const handlePayClick = (staff: StaffMember) => {
     setSelectedStaff(staff);
-    setPaymentAmount(staff.monthlySalary || ((staff.contractHours || 0) * staff.hourlyRate));
+    setPaymentAmount(staff.monthlySalary || 0);
   };
   
   const handleConfirmPayment = () => {
@@ -114,7 +114,7 @@ export default function PayrollPage() {
             </CardHeader>
             <CardContent>
                 <div className="text-2xl font-bold">{totalMonthlyPayroll.toLocaleString('fr-FR')} Fcfa</div>
-                <p className="text-xs text-muted-foreground">Basé sur les salaires mensuels ou le volume horaire.</p>
+                <p className="text-xs text-muted-foreground">Basé sur les salaires mensuels saisis.</p>
             </CardContent>
         </Card>
         <Card>

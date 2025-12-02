@@ -61,7 +61,6 @@ export type StaffMember = {
   role: 'Baker' | 'Cashier' | 'Manager';
   email: string;
   phone: string;
-  hourlyRate: number;
   contractHours?: number;
   monthlySalary?: number;
 };

@@ -127,12 +127,6 @@ export default function StaffPage() {
                 <Input id="contractHours" type="number" placeholder="ex: 160" value={newStaff.contractHours || ''} onChange={handleInputChange} className="col-span-3" />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="hourlyRate" className="text-right">
-                  Taux Horaire
-                </Label>
-                <Input id="hourlyRate" type="number" placeholder="0.00" value={newStaff.hourlyRate || ''} onChange={handleInputChange} className="col-span-3" />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="monthlySalary" className="text-right">
                   Salaire Mensuel
                 </Label>

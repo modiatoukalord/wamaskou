@@ -4,67 +4,48 @@
 
 @layer base {
   :root {
-    --background: 20 14% 4%; /* Dark, deep brown */
-    --foreground: 30 50% 95%; /* Light beige/off-white */
-
-    --card: 20 14% 6% / 0.85; /* Semi-transparent dark card */
-    --card-foreground: 30 50% 95%;
-
-    --popover: 20 14% 4%;
-    --popover-foreground: 30 50% 95%;
-
-    --primary: 30 90% 55%; /* A warm, rich orange */
-    --primary-foreground: 20 14% 4%;
-
-    --secondary: 25 15% 15%; /* Muted dark gray-brown */
-    --secondary-foreground: 30 50% 95%;
-
-    --muted: 25 15% 15%;
-    --muted-foreground: 30 40% 75%; /* Lighter muted text */
-
-    --accent: 30 90% 65%; /* A slightly lighter orange for accents */
-    --accent-foreground: 20 14% 4%;
-
-    --destructive: 0 62% 50%; /* Adjusted red for dark theme */
-    --destructive-foreground: 30 50% 95%;
-
-    --border: 25 15% 20%;
-    --input: 25 15% 18%;
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 30 90% 55%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96.1%;
+    --secondary-foreground: 222.2 47.4% 11.2%;
+    --muted: 210 40% 96.1%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 30 90% 65%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
     --ring: 30 90% 55%;
-    
     --radius: 0.5rem;
   }
  
   .dark {
-    --background: 20 14% 4%; /* Dark, deep brown */
-    --foreground: 30 50% 95%; /* Light beige/off-white */
-
-    --card: 20 14% 6% / 0.85; /* Semi-transparent dark card */
+    --background: 20 14% 4%;
+    --foreground: 30 50% 95%;
+    --card: 20 14% 6% / 0.85;
     --card-foreground: 30 50% 95%;
-
     --popover: 20 14% 4%;
     --popover-foreground: 30 50% 95%;
-
-    --primary: 30 90% 55%; /* A warm, rich orange */
+    --primary: 30 90% 55%;
     --primary-foreground: 20 14% 4%;
-
-    --secondary: 25 15% 15%; /* Muted dark gray-brown */
+    --secondary: 25 15% 15%;
     --secondary-foreground: 30 50% 95%;
-
     --muted: 25 15% 15%;
-    --muted-foreground: 30 40% 75%; /* Lighter muted text */
-
-    --accent: 30 90% 65%; /* A slightly lighter orange for accents */
+    --muted-foreground: 30 40% 75%;
+    --accent: 30 90% 65%;
     --accent-foreground: 20 14% 4%;
-
-    --destructive: 0 62% 50%; /* Adjusted red for dark theme */
+    --destructive: 0 62% 50%;
     --destructive-foreground: 30 50% 95%;
-
     --border: 25 15% 20%;
     --input: 25 15% 18%;
     --ring: 30 90% 55%;
-    
-    --radius: 0.5rem;
   }
 }
  
@@ -90,5 +71,10 @@
     filter: blur(2px) brightness(0.9);
     z-index: -1;
     opacity: 0.6;
+  }
+
+  .dark body::before {
+    filter: blur(2px) brightness(0.7);
+    opacity: 0.5;
   }
 }

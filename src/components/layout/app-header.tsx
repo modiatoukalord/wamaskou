@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Settings, User, Menu } from 'lucide-react';
 import { CupcakeIcon } from '../icons';
+import { ThemeToggle } from './theme-toggle';
 
 export function AppHeader() {
   return (
@@ -25,6 +26,7 @@ export function AppHeader() {
         </Link>
 
       <div className="flex items-center gap-2">
+        <ThemeToggle />
         <Button asChild variant="ghost" size="icon" className="rounded-full text-foreground/80 hover:bg-foreground/10">
             <Link href="/settings">
               <Settings className="h-5 w-5" />

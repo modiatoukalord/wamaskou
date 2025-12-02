@@ -22,8 +22,8 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection } from "firebase/firestore";
-import type { Product, PointOfSale, ProductionLog, DistributionLog } from "@/lib/types";
+import { collection, query } from "firebase/firestore";
+import type { Product, PointOfSale, ProductionLog, DistributionLog, Sale } from "@/lib/types";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
@@ -42,8 +42,11 @@ export default function DistributionPage() {
     const distributionLogsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'distributionLogs') : null, [firestore]);
     const { data: distributionData, isLoading: isLoadingDistribution } = useCollection<DistributionLog>(distributionLogsQuery);
 
-    const productionLogsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'productionLogs') : null, [firestore]);
+    const productionLogsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'productionLogs')) : null, [firestore]);
     const { data: productionData, isLoading: isLoadingProduction } = useCollection<ProductionLog>(productionLogsQuery);
+    
+    const salesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
+    const { data: salesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [items, setItems] = useState([{ productName: '', quantity: '' }]);
@@ -169,34 +172,40 @@ export default function DistributionPage() {
     }, [filteredData, productsMap]);
 
     const availableStock = useMemo(() => {
-        const selectedDate = new Date(dialogDate).toDateString();
-
-        if (!productionData || !distributionData) return {};
-
-        const productionForDay = productionData.filter(p => new Date(p.date).toDateString() === selectedDate);
-        const distributionForDay = distributionData.filter(d => new Date(d.date).toDateString() === selectedDate);
-        
+        if (!productionData || !distributionData || !salesData || !productsData) return {};
+    
         const stock: Record<string, number> = {};
-
-        // Calculate total vendable production for the day
-        productionForDay.forEach(prod => {
-            if (!stock[prod.productName]) {
-                stock[prod.productName] = 0;
+    
+        // 1. Sum total production available for sale for each product
+        productionData.forEach(p => {
+            if (!stock[p.productName]) {
+                stock[p.productName] = 0;
             }
-            stock[prod.productName] += prod.quantityForSale;
+            stock[p.productName] += p.quantityForSale;
         });
-
-        // Subtract already distributed items for the day
-        distributionForDay.forEach(dist => {
-            dist.items.forEach(item => {
-                if (stock[item.productName]) {
+    
+        // 2. Subtract all distributed items of this product to any POS
+        distributionData.forEach(d => {
+            d.items.forEach(item => {
+                if (stock[item.productName] !== undefined) {
                     stock[item.productName] -= item.quantity;
                 }
             });
         });
-
+    
+        // 3. Subtract all previously sold wholesale items of this product
+        salesData.forEach(s => {
+            if (s.type === 'wholesale') {
+                s.items.forEach(item => {
+                    if (stock[item.name] !== undefined) {
+                        stock[item.name] -= item.quantity;
+                    }
+                });
+            }
+        });
+    
         return stock;
-    }, [dialogDate, productionData, distributionData]);
+    }, [productionData, distributionData, salesData, productsData]);
 
     const allProducts = useMemo(() => {
         if (!productsData) return [];

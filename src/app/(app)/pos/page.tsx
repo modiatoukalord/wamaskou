@@ -637,51 +637,49 @@ export default function POSPerformancePage() {
                                 <TableRow><TableCell colSpan={4} className="text-center">Chargement de l'historique...</TableCell></TableRow>
                             ) : filteredSales.length > 0 ? (
                                 filteredSales.map((sale) => (
-                                    <Collapsible key={sale.id} asChild>
-                                        <>
-                                            <TableRow>
-                                                <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
-                                                <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
-                                                <TableCell className="text-right font-bold">{sale.total.toLocaleString('fr-FR')} Fcfa</TableCell>
-                                                <TableCell>
-                                                    <CollapsibleTrigger asChild>
-                                                        <Button variant="ghost" size="icon">
-                                                            <ChevronDown className="h-4 w-4" />
-                                                            <span className="sr-only">Voir détails</span>
-                                                        </Button>
-                                                    </CollapsibleTrigger>
+                                    <Collapsible as="tbody" key={sale.id}>
+                                        <TableRow>
+                                            <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
+                                            <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
+                                            <TableCell className="text-right font-bold">{sale.total.toLocaleString('fr-FR')} Fcfa</TableCell>
+                                            <TableCell>
+                                                <CollapsibleTrigger asChild>
+                                                    <Button variant="ghost" size="icon">
+                                                        <ChevronDown className="h-4 w-4" />
+                                                        <span className="sr-only">Voir détails</span>
+                                                    </Button>
+                                                </CollapsibleTrigger>
+                                            </TableCell>
+                                        </TableRow>
+                                        <CollapsibleContent asChild>
+                                            <tr className="bg-muted/50">
+                                                <TableCell colSpan={4} className="p-0">
+                                                    <div className="p-4">
+                                                        <h4 className="font-semibold text-sm mb-2 pl-12">Détail de la vente</h4>
+                                                        <Table>
+                                                            <TableHeader>
+                                                                <TableRow>
+                                                                    <TableHead className="pl-12">Article</TableHead>
+                                                                    <TableHead className="text-right">PU</TableHead>
+                                                                    <TableHead className="text-right">Quantité</TableHead>
+                                                                    <TableHead className="text-right pr-12">Total Article</TableHead>
+                                                                </TableRow>
+                                                            </TableHeader>
+                                                            <TableBody>
+                                                            {sale.items.map((item, index) => (
+                                                                <TableRow key={`${sale.id}-${index}`} className="border-none">
+                                                                    <TableCell className="pl-12">{item.name}</TableCell>
+                                                                    <TableCell className="text-right">{item.unitPrice.toLocaleString('fr-FR')} Fcfa</TableCell>
+                                                                    <TableCell className="text-right">{item.quantity}</TableCell>
+                                                                    <TableCell className="text-right pr-12">{(item.quantity * item.unitPrice).toLocaleString('fr-FR')} Fcfa</TableCell>
+                                                                </TableRow>
+                                                            ))}
+                                                            </TableBody>
+                                                        </Table>
+                                                    </div>
                                                 </TableCell>
-                                            </TableRow>
-                                            <CollapsibleContent asChild>
-                                                <tr className="bg-muted/50">
-                                                    <TableCell colSpan={4} className="p-0">
-                                                        <div className="p-4">
-                                                            <h4 className="font-semibold text-sm mb-2 pl-12">Détail de la vente</h4>
-                                                            <Table>
-                                                                <TableHeader>
-                                                                    <TableRow>
-                                                                        <TableHead className="pl-12">Article</TableHead>
-                                                                        <TableHead className="text-right">PU</TableHead>
-                                                                        <TableHead className="text-right">Quantité</TableHead>
-                                                                        <TableHead className="text-right pr-12">Total Article</TableHead>
-                                                                    </TableRow>
-                                                                </TableHeader>
-                                                                <TableBody>
-                                                                {sale.items.map((item, index) => (
-                                                                    <TableRow key={`${sale.id}-${index}`} className="border-none">
-                                                                        <TableCell className="pl-12">{item.name}</TableCell>
-                                                                        <TableCell className="text-right">{item.unitPrice.toLocaleString('fr-FR')} Fcfa</TableCell>
-                                                                        <TableCell className="text-right">{item.quantity}</TableCell>
-                                                                        <TableCell className="text-right pr-12">{(item.quantity * item.unitPrice).toLocaleString('fr-FR')} Fcfa</TableCell>
-                                                                    </TableRow>
-                                                                ))}
-                                                                </TableBody>
-                                                            </Table>
-                                                        </div>
-                                                    </TableCell>
-                                                </tr>
-                                            </CollapsibleContent>
-                                        </>
+                                            </tr>
+                                        </CollapsibleContent>
                                     </Collapsible>
                                 ))
                             ) : (

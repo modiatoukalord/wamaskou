@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, ArrowLeft, MoreHorizontal, Trash2, Edit } from "lucide-react";
+import { PlusCircle, ArrowLeft, MoreHorizontal, Trash2, Edit, AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import {
     Dialog,
@@ -15,6 +15,17 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog"
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -27,10 +38,13 @@ import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, doc, query, where } from "firebase/firestore";
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import type { Product, PointOfSale, InventoryItem } from "@/lib/types";
+import { resetAllData } from '@/lib/reset-data';
+import { useToast } from '@/hooks/use-toast';
 
 
 export default function SettingsPage() {
     const { firestore } = useFirebase();
+    const { toast } = useToast();
     
     // Products
     const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
@@ -179,6 +193,31 @@ export default function SettingsPage() {
         if (!firestore) return;
         if (confirm("Êtes-vous sûr de vouloir supprimer cet ingrédient ?")) {
             deleteDocumentNonBlocking(doc(firestore, 'inventoryItems', ingredientId));
+        }
+    };
+
+    const handleResetData = async () => {
+        if (!firestore) {
+            toast({
+                variant: 'destructive',
+                title: 'Erreur',
+                description: 'La connexion à la base de données a échoué.',
+            });
+            return;
+        }
+        try {
+            await resetAllData(firestore);
+            toast({
+                title: 'Succès',
+                description: 'Toutes les données de test ont été réinitialisées.',
+            });
+        } catch (error) {
+            console.error('Failed to reset data:', error);
+            toast({
+                variant: 'destructive',
+                title: 'Erreur de réinitialisation',
+                description: "Une erreur s'est produite lors de la suppression des données.",
+            });
         }
     };
 
@@ -424,6 +463,46 @@ export default function SettingsPage() {
                         ))}
                     </TableBody>
                 </Table>
+            </CardContent>
+        </Card>
+
+        {/* Danger Zone */}
+        <Card className="border-destructive">
+            <CardHeader>
+                <CardTitle className="text-destructive flex items-center gap-2">
+                    <AlertTriangle />
+                    Zone de Danger
+                </CardTitle>
+                <CardDescription>
+                    Ces actions sont irréversibles. Soyez certain avant de continuer.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                        <Button variant="destructive">
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Réinitialiser toutes les données
+                        </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Êtes-vous absolument sûr ?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Cette action est irréversible. Toutes les données de l'application (ventes, inventaire, employés, etc.) seront définitivement supprimées.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleResetData}>
+                                Oui, supprimer toutes les données
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+                <p className="text-sm text-muted-foreground mt-2">
+                    Ceci est utile pour réinitialiser l'application pour une nouvelle période ou pour effacer les données de test.
+                </p>
             </CardContent>
         </Card>
     </div>

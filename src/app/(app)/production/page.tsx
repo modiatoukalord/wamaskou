@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, PlusCircle, ChevronDown, Package, PackageCheck, XCircle, Users } from "lucide-react";
+import { ArrowLeft, PlusCircle, ChevronDown, Package, PackageCheck, XCircle, Users, Calendar as CalendarIcon, X } from "lucide-react";
 import Link from "next/link";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -25,6 +25,9 @@ import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, addDoc } from "firebase/firestore";
 import type { Product, ProductionLog } from "@/lib/types";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
 
 
 export default function ProductionPage() {
@@ -38,6 +41,7 @@ export default function ProductionPage() {
 
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
     const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+    const [filterDate, setFilterDate] = useState<Date | undefined>();
     
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const initialFormState = {
@@ -71,9 +75,12 @@ export default function ProductionPage() {
         if (!productionData) return [];
         return productionData.filter(log => {
             const logDate = new Date(log.date);
+            if (filterDate) {
+                return logDate.toDateString() === filterDate.toDateString();
+            }
             return logDate.getMonth() === selectedMonth && logDate.getFullYear() === selectedYear;
         });
-    }, [productionData, selectedMonth, selectedYear]);
+    }, [productionData, selectedMonth, selectedYear, filterDate]);
 
     // Group by date
     const groupedByDate = useMemo(() => {
@@ -160,8 +167,8 @@ export default function ProductionPage() {
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Suivi de Production</h1>
                 </div>
                  <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                    <Select value={String(selectedMonth)} onValueChange={(value) => setSelectedMonth(Number(value))}>
-                        <SelectTrigger className="w-full sm:w-[180px]">
+                    <Select value={String(selectedMonth)} onValueChange={(value) => setSelectedMonth(Number(value))} disabled={!!filterDate}>
+                        <SelectTrigger className="w-full sm:w-[150px]">
                             <SelectValue placeholder="Mois" />
                         </SelectTrigger>
                         <SelectContent>
@@ -170,8 +177,8 @@ export default function ProductionPage() {
                             ))}
                         </SelectContent>
                     </Select>
-                     <Select value={String(selectedYear)} onValueChange={(value) => setSelectedYear(Number(value))}>
-                        <SelectTrigger className="w-full sm:w-[120px]">
+                     <Select value={String(selectedYear)} onValueChange={(value) => setSelectedYear(Number(value))} disabled={!!filterDate}>
+                        <SelectTrigger className="w-full sm:w-[100px]">
                             <SelectValue placeholder="Année" />
                         </SelectTrigger>
                         <SelectContent>
@@ -180,6 +187,34 @@ export default function ProductionPage() {
                             ))}
                         </SelectContent>
                     </Select>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                        <Button
+                            variant={"outline"}
+                            className={cn(
+                            "w-full justify-start text-left font-normal md:w-[240px]",
+                            !filterDate && "text-muted-foreground"
+                            )}
+                        >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {filterDate ? format(filterDate, "PPP", { locale: fr }) : <span>Choisir une date</span>}
+                        </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                        <Calendar
+                            mode="single"
+                            selected={filterDate}
+                            onSelect={setFilterDate}
+                            initialFocus
+                            locale={fr}
+                        />
+                        </PopoverContent>
+                    </Popover>
+                    {filterDate && (
+                        <Button variant="ghost" size="icon" onClick={() => setFilterDate(undefined)}>
+                            <X className="h-4 w-4" />
+                        </Button>
+                    )}
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
                             <Button className="w-full sm:w-auto">
@@ -331,7 +366,11 @@ export default function ProductionPage() {
                 ) : (
                     <Card>
                         <CardContent className="pt-6">
-                            <p className="text-center text-muted-foreground">Aucun rapport de production trouvé pour {months.find(m => m.value === selectedMonth)?.label} {selectedYear}.</p>
+                            <p className="text-center text-muted-foreground">Aucun rapport de production trouvé pour {
+                                filterDate 
+                                ? format(filterDate, "PPP", { locale: fr })
+                                : `${months.find(m => m.value === selectedMonth)?.label} ${selectedYear}`
+                            }.</p>
                         </CardContent>
                     </Card>
                 )}
@@ -341,3 +380,4 @@ export default function ProductionPage() {
 }
     
     
+

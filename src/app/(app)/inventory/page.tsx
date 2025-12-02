@@ -117,7 +117,7 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryMov
                                                 </TableBody>
                                             </Table>
                                         ) : (
-                                            <p className="text-center text-muted-foreground p-4">Aucun historique de mouvement pour cet article.</p>
+                                            <p className="text-center text-muted-foreground p-4">Aucun historique de mouvement pour cet article sur la période sélectionnée.</p>
                                         )}
                                     </div>
                                 </TableCell>
@@ -139,12 +139,14 @@ export default function InventoryPage() {
     const { data: inventoryData, isLoading: isInventoryLoading } = useCollection<InventoryItem>(inventoryQuery);
     
     const movementsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'inventoryMovements'), orderBy('date', 'desc')) : null, [firestore]);
-    const { data: inventoryMovementsData } = useCollection<InventoryMovement>(movementsQuery);
+    const { data: allMovementsData } = useCollection<InventoryMovement>(movementsQuery);
 
     const [localInventory, setLocalInventory] = useState<InventoryItem[]>([]);
     const [isInventoryMode, setIsInventoryMode] = useState(false);
     const [showAlertsOnly, setShowAlertsOnly] = useState(false);
-    
+    const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
+    const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+
     useEffect(() => {
         if (inventoryData) {
             const sortedIngredients = inventoryData
@@ -153,6 +155,27 @@ export default function InventoryPage() {
             setLocalInventory(sortedIngredients);
         }
     }, [inventoryData]);
+
+    const inventoryMovementsData = useMemo(() => {
+        if (!allMovementsData) return null;
+        return allMovementsData.filter(mov => {
+            const movDate = new Date(mov.date);
+            return movDate.getMonth() === selectedMonth && movDate.getFullYear() === selectedYear;
+        });
+    }, [allMovementsData, selectedMonth, selectedYear]);
+
+    const years = useMemo(() => {
+        if (!allMovementsData) return [new Date().getFullYear()];
+        return Array.from(new Set(allMovementsData.map(log => new Date(log.date).getFullYear()))).sort((a, b) => b - a);
+    }, [allMovementsData]);
+
+    const months = [
+        { value: 0, label: "Janvier" }, { value: 1, label: "Février" }, { value: 2, label: "Mars" },
+        { value: 3, label: "Avril" }, { value: 4, label: "Mai" }, { value: 5, label: "Juin" },
+        { value: 6, label: "Juillet" }, { value: 7, label: "Août" }, { value: 8, label: "Septembre" },
+        { value: 9, label: "Octobre" }, { value: 10, label: "Novembre" }, { value: 11, label: "Décembre" },
+    ];
+
 
     const handleQuantityChange = (itemId: string, newQuantity: number) => {
         setLocalInventory(currentIngredients =>
@@ -232,6 +255,26 @@ export default function InventoryPage() {
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Inventaire des Ingrédients</h1>
                 </div>
                  <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
+                    <Select value={String(selectedMonth)} onValueChange={(value) => setSelectedMonth(Number(value))}>
+                        <SelectTrigger className="w-full sm:w-[150px]">
+                            <SelectValue placeholder="Mois" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {months.map(month => (
+                                <SelectItem key={month.value} value={String(month.value)}>{month.label}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                     <Select value={String(selectedYear)} onValueChange={(value) => setSelectedYear(Number(value))}>
+                        <SelectTrigger className="w-full sm:w-[100px]">
+                            <SelectValue placeholder="Année" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {years.map(year => (
+                                <SelectItem key={year} value={String(year)}>{year}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                     <Button 
                         variant={showAlertsOnly ? 'destructive' : 'outline'} 
                         onClick={() => setShowAlertsOnly(!showAlertsOnly)}

@@ -18,7 +18,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
 import { collection, addDoc } from 'firebase/firestore';
 import type { StaffMember, Shift } from '@/lib/types';
@@ -37,6 +37,23 @@ export default function StaffPage() {
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const initialNewStaffState = { name: '', role: '' as StaffMember['role'], email: '', phone: '', hourlyRate: 0, contractHours: 0, monthlySalary: 0 };
     const [newStaff, setNewStaff] = useState(initialNewStaffState);
+    const [filterEmployeeId, setFilterEmployeeId] = useState<string | null>(null);
+
+    const upcomingShifts = useMemo(() => {
+        if (!scheduleData) return [];
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        const filtered = scheduleData.filter(shift => {
+            const shiftDate = new Date(shift.date);
+            const matchesEmployee = !filterEmployeeId || shift.staffId === filterEmployeeId;
+            return shiftDate >= today && matchesEmployee;
+        });
+
+        return filtered.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime()).slice(0, 5);
+
+    }, [scheduleData, filterEmployeeId]);
+
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { id, value } = e.target;
@@ -184,12 +201,25 @@ export default function StaffPage() {
         </Card>
         
       <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
               <CardTitle className="font-headline">Planning à venir</CardTitle>
               <CardDescription>Horaires pour les prochains jours. <Link href="/schedule" className="text-primary underline">Voir le planning complet</Link></CardDescription>
             </div>
-            <Button asChild><Link href="/schedule">Gérer le planning</Link></Button>
+            <div className="flex w-full md:w-auto items-center gap-2">
+                 <Select value={filterEmployeeId || 'all'} onValueChange={(value) => setFilterEmployeeId(value === 'all' ? null : value)}>
+                    <SelectTrigger className="w-full md:w-[200px]">
+                        <SelectValue placeholder="Filtrer par employé" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">Tous les employés</SelectItem>
+                        {staffData?.map(staff => (
+                            <SelectItem key={staff.id} value={staff.id}>{staff.name}</SelectItem>
+                        ))}
+                    </SelectContent>
+                </Select>
+                <Button asChild><Link href="/schedule">Gérer le planning</Link></Button>
+            </div>
           </CardHeader>
           <CardContent>
             <Table>
@@ -206,16 +236,18 @@ export default function StaffPage() {
                         <TableCell colSpan={3} className="text-center">Chargement du planning...</TableCell>
                     </TableRow>
                 )}
-                {scheduleData && scheduleData.slice(0, 5).map((shift) => (
+                {upcomingShifts && upcomingShifts.map((shift) => (
                   <TableRow key={shift.id}>
                     <TableCell>{new Date(shift.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}</TableCell>
                     <TableCell className="font-medium">{shift.staffName}</TableCell>
                     <TableCell>{shift.startTime} - {shift.endTime}</TableCell>
                   </TableRow>
                 ))}
-                 {!isLoadingSchedules && (!scheduleData || scheduleData.length === 0) && (
+                 {!isLoadingSchedules && (!upcomingShifts || upcomingShifts.length === 0) && (
                      <TableRow>
-                        <TableCell colSpan={3} className="text-center">Aucun planning trouvé.</TableCell>
+                        <TableCell colSpan={3} className="text-center">
+                            {filterEmployeeId ? "Aucun planning à venir pour cet employé." : "Aucun planning trouvé."}
+                        </TableCell>
                     </TableRow>
                 )}
               </TableBody>

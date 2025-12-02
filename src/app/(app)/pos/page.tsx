@@ -179,37 +179,34 @@ export default function POSPerformancePage() {
     }, [saleType, dialogSelectedPosId, distributionData, salesData, productsData]);
     
     const availableStockForWholesale = useMemo(() => {
-        if (saleType !== 'wholesale' || !productionData || !distributionData || !salesData) return {};
+        if (saleType !== 'wholesale' || !productionData || !distributionData || !salesData || !productsData) return {};
 
         const stock: Record<string, number> = {};
 
-        // 1. Sum total production available for sale
-        productionData.forEach(log => {
-            stock[log.productName] = (stock[log.productName] || 0) + log.quantityForSale;
-        });
-
-        // 2. Subtract all distributed items to any POS
-        distributionData.forEach(dist => {
-            dist.items.forEach(item => {
-                if (stock[item.productName] !== undefined) {
-                    stock[item.productName] -= item.quantity;
-                }
-            });
-        });
-        
-        // 3. Subtract all previously sold wholesale items
-        salesData.forEach(sale => {
-            if(sale.type === 'wholesale'){
-                sale.items.forEach(item => {
-                    if (stock[item.name] !== undefined) {
-                        stock[item.name] -= item.quantity;
-                    }
-                });
-            }
+        productsData.forEach(product => {
+            // 1. Sum total production available for sale for the product
+            const totalProductionForSale = productionData
+                .filter(p => p.productName === product.name)
+                .reduce((sum, p) => sum + p.quantityForSale, 0);
+    
+            // 2. Subtract all distributed items of this product to any POS
+            const totalDistributed = distributionData
+                .flatMap(d => d.items)
+                .filter(item => item.productName === product.name)
+                .reduce((sum, item) => sum + item.quantity, 0);
+    
+            // 3. Subtract all previously sold wholesale items of this product
+            const totalWholesaleSold = salesData
+                .filter(s => s.type === 'wholesale')
+                .flatMap(s => s.items)
+                .filter(item => item.name === product.name)
+                .reduce((sum, item) => sum + item.quantity, 0);
+            
+            stock[product.name] = totalProductionForSale - totalDistributed - totalWholesaleSold;
         });
 
         return stock;
-    }, [saleType, productionData, distributionData, salesData]);
+    }, [saleType, productionData, distributionData, salesData, productsData]);
 
     const availableStock = saleType === 'pos' ? availableStockForPos : availableStockForWholesale;
 
@@ -296,7 +293,7 @@ export default function POSPerformancePage() {
         setIsDialogOpen(false);
     };
 
-    const isLoading = isLoadingSales || isLoadingPos || isLoadingDist || isLoadingProducts;
+    const isLoading = isLoadingSales || isLoadingPos || isLoadingDist || isLoadingProducts || isLoadingProduction;
 
     const resetDialog = () => {
         setDialogSelectedPosId('');

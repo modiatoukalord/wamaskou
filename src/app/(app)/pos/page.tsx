@@ -166,7 +166,7 @@ export default function POSPerformancePage() {
 
             // 2. Calculate total quantity of the product sold by the selected POS to date
             const totalSold = salesData
-                .filter(s => s.pointOfSaleId === dialogSelectedPosId)
+                .filter(s => s.pointOfSaleId === dialogSelectedPosId && s.type === 'pos')
                 .flatMap(s => s.items)
                 .filter(item => item.name === product.name)
                 .reduce((sum, item) => sum + item.quantity, 0);
@@ -191,7 +191,7 @@ export default function POSPerformancePage() {
         // 2. Subtract all distributed items to any POS
         distributionData.forEach(dist => {
             dist.items.forEach(item => {
-                if (stock[item.productName]) {
+                if (stock[item.productName] !== undefined) {
                     stock[item.productName] -= item.quantity;
                 }
             });
@@ -201,7 +201,7 @@ export default function POSPerformancePage() {
         salesData.forEach(sale => {
             if(sale.type === 'wholesale'){
                 sale.items.forEach(item => {
-                    if (stock[item.name]) {
+                    if (stock[item.name] !== undefined) {
                         stock[item.name] -= item.quantity;
                     }
                 });

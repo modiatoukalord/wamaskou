@@ -151,7 +151,7 @@ export default function POSPerformancePage() {
 
 
     const availableStockForPos = useMemo(() => {
-        if (saleType !== 'pos' || !dialogSelectedPosId || !saleDate || !distributionData || !salesData || !productsData) return {};
+        if (saleType !== 'pos' || !dialogSelectedPosId || !distributionData || !salesData || !productsData) return {};
         
         const stock: Record<string, number> = {};
 
@@ -179,21 +179,27 @@ export default function POSPerformancePage() {
     }, [saleType, dialogSelectedPosId, distributionData, salesData, productsData]);
     
     const availableStockForWholesale = useMemo(() => {
-        if (saleType !== 'wholesale' || !saleDate || !productionData || !salesData) return {};
+        if (saleType !== 'wholesale' || !productionData || !distributionData || !salesData) return {};
 
         const stock: Record<string, number> = {};
-        const saleDay = saleDate.setHours(0,0,0,0);
-        
-        // Sum total production available for sale up to sale date
+
+        // 1. Sum total production available for sale
         productionData.forEach(log => {
-            if(new Date(log.date).setHours(0,0,0,0) <= saleDay) {
-                stock[log.productName] = (stock[log.productName] || 0) + log.quantityForSale;
-            }
+            stock[log.productName] = (stock[log.productName] || 0) + log.quantityForSale;
         });
 
-        // Subtract all sales (wholesale and pos) up to previous day
+        // 2. Subtract all distributed items to any POS
+        distributionData.forEach(dist => {
+            dist.items.forEach(item => {
+                if (stock[item.productName]) {
+                    stock[item.productName] -= item.quantity;
+                }
+            });
+        });
+        
+        // 3. Subtract all previously sold wholesale items
         salesData.forEach(sale => {
-            if(new Date(sale.date).setHours(0,0,0,0) < saleDay){
+            if(sale.type === 'wholesale'){
                 sale.items.forEach(item => {
                     if (stock[item.name]) {
                         stock[item.name] -= item.quantity;
@@ -201,8 +207,9 @@ export default function POSPerformancePage() {
                 });
             }
         });
+
         return stock;
-    }, [saleType, saleDate, productionData, salesData]);
+    }, [saleType, productionData, distributionData, salesData]);
 
     const availableStock = saleType === 'pos' ? availableStockForPos : availableStockForWholesale;
 

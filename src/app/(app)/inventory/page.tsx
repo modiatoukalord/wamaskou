@@ -255,26 +255,6 @@ export default function InventoryPage() {
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Inventaire des Ingrédients</h1>
                 </div>
                  <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
-                    <Select value={String(selectedMonth)} onValueChange={(value) => setSelectedMonth(Number(value))}>
-                        <SelectTrigger className="w-full sm:w-[150px]">
-                            <SelectValue placeholder="Mois" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {months.map(month => (
-                                <SelectItem key={month.value} value={String(month.value)}>{month.label}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                     <Select value={String(selectedYear)} onValueChange={(value) => setSelectedYear(Number(value))}>
-                        <SelectTrigger className="w-full sm:w-[100px]">
-                            <SelectValue placeholder="Année" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {years.map(year => (
-                                <SelectItem key={year} value={String(year)}>{year}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
                     <Button 
                         variant={showAlertsOnly ? 'destructive' : 'outline'} 
                         onClick={() => setShowAlertsOnly(!showAlertsOnly)}
@@ -295,7 +275,29 @@ export default function InventoryPage() {
                     <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                         <div>
                             <CardTitle className="font-headline">Stock Actuel des Ingrédients</CardTitle>
-                            <CardDescription>Cliquez sur "Faire l'inventaire" pour modifier les quantités. Utilisez l'icône d'historique pour voir les mouvements de stock.</CardDescription>
+                            <CardDescription>Cliquez sur "Faire l'inventaire" pour modifier les quantités. L'historique est filtré par la période sélectionnée.</CardDescription>
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                           <Select value={String(selectedMonth)} onValueChange={(value) => setSelectedMonth(Number(value))}>
+                                <SelectTrigger className="w-full sm:w-[150px]">
+                                    <SelectValue placeholder="Mois" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {months.map(month => (
+                                        <SelectItem key={month.value} value={String(month.value)}>{month.label}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                             <Select value={String(selectedYear)} onValueChange={(value) => setSelectedYear(Number(value))}>
+                                <SelectTrigger className="w-full sm:w-[100px]">
+                                    <SelectValue placeholder="Année" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {years.map(year => (
+                                        <SelectItem key={year} value={String(year)}>{year}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                         </div>
                     </div>
                 </CardHeader>

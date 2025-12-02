@@ -1,5 +1,3 @@
-
-
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -22,7 +20,6 @@ import { fr } from 'date-fns/locale';
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { productionData } from "@/lib/data";
 
 type SaleItem = {
     name: string;
@@ -189,9 +186,9 @@ export default function POSPerformancePage() {
     
     const availableStockForWholesale = useMemo(() => {
         if (saleType !== 'wholesale' || !productionData || !distributionData || !salesData || !productsData) return {};
-
+    
         const stock: Record<string, number> = {};
-
+    
         productsData.forEach(product => {
             // 1. Sum total production available for sale for the product
             const totalProductionForSale = productionData
@@ -213,7 +210,7 @@ export default function POSPerformancePage() {
             
             stock[product.name] = totalProductionForSale - totalDistributed - totalWholesaleSold;
         });
-
+    
         return stock;
     }, [saleType, productionData, distributionData, salesData, productsData]);
 
@@ -671,78 +668,69 @@ export default function POSPerformancePage() {
                                 <TableHead className="w-12" />
                             </TableRow>
                         </TableHeader>
-                        
+                        <TableBody>
                             {isLoadingSales ? (
-                                <TableBody>
                                 <TableRow><TableCell colSpan={4} className="text-center">Chargement de l'historique...</TableCell></TableRow>
-                                </TableBody>
                             ) : filteredSales.length > 0 ? (
                                 filteredSales.map((sale) => (
-                                    <Collapsible as="tbody" className="w-full" key={sale.id}>
-                                        <TableRow>
-                                            <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
-                                            <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
-                                            <TableCell className="text-right font-bold">{sale.total.toLocaleString('fr-FR')} Fcfa</TableCell>
-                                            <TableCell>
-                                                <CollapsibleTrigger asChild>
-                                                    <Button variant="ghost" size="icon">
-                                                        <ChevronDown className="h-4 w-4" />
-                                                        <span className="sr-only">Voir détails</span>
-                                                    </Button>
-                                                </CollapsibleTrigger>
-                                            </TableCell>
-                                        </TableRow>
-                                        <CollapsibleContent asChild>
-                                            <tr className="bg-muted/50">
-                                                <TableCell colSpan={4} className="p-0">
-                                                    <div className="p-4">
-                                                        <h4 className="font-semibold text-sm mb-2 pl-12">Détail de la vente</h4>
-                                                        <Table>
-                                                            <TableHeader>
-                                                                <TableRow>
-                                                                    <TableHead className="pl-12">Article</TableHead>
-                                                                    <TableHead className="text-right">PU</TableHead>
-                                                                    <TableHead className="text-right">Quantité</TableHead>
-                                                                    <TableHead className="text-right pr-12">Total Article</TableHead>
-                                                                </TableRow>
-                                                            </TableHeader>
-                                                            <TableBody>
-                                                            {sale.items.map((item, index) => (
-                                                                <TableRow key={`${sale.id}-${index}`} className="border-none">
-                                                                    <TableCell className="pl-12">{item.name}</TableCell>
-                                                                    <TableCell className="text-right">{item.unitPrice.toLocaleString('fr-FR')} Fcfa</TableCell>
-                                                                    <TableCell className="text-right">{item.quantity}</TableCell>
-                                                                    <TableCell className="text-right pr-12">{(item.quantity * item.unitPrice).toLocaleString('fr-FR')} Fcfa</TableCell>
-                                                                </TableRow>
-                                                            ))}
-                                                            </TableBody>
-                                                        </Table>
-                                                    </div>
+                                    <Collapsible asChild key={sale.id}>
+                                        <React.Fragment>
+                                            <TableRow>
+                                                <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
+                                                <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
+                                                <TableCell className="text-right font-bold">{sale.total.toLocaleString('fr-FR')} Fcfa</TableCell>
+                                                <TableCell>
+                                                    <CollapsibleTrigger asChild>
+                                                        <Button variant="ghost" size="icon">
+                                                            <ChevronDown className="h-4 w-4" />
+                                                            <span className="sr-only">Voir détails</span>
+                                                        </Button>
+                                                    </CollapsibleTrigger>
                                                 </TableCell>
-                                            </tr>
-                                        </CollapsibleContent>
+                                            </TableRow>
+                                            <CollapsibleContent asChild>
+                                                <tr className="bg-muted/50">
+                                                    <TableCell colSpan={4} className="p-0">
+                                                        <div className="p-4">
+                                                            <h4 className="font-semibold text-sm mb-2 pl-12">Détail de la vente</h4>
+                                                            <Table>
+                                                                <TableHeader>
+                                                                    <TableRow>
+                                                                        <TableHead className="pl-12">Article</TableHead>
+                                                                        <TableHead className="text-right">PU</TableHead>
+                                                                        <TableHead className="text-right">Quantité</TableHead>
+                                                                        <TableHead className="text-right pr-12">Total Article</TableHead>
+                                                                    </TableRow>
+                                                                </TableHeader>
+                                                                <TableBody>
+                                                                {sale.items.map((item, index) => (
+                                                                    <TableRow key={`${sale.id}-${index}`} className="border-none">
+                                                                        <TableCell className="pl-12">{item.name}</TableCell>
+                                                                        <TableCell className="text-right">{item.unitPrice.toLocaleString('fr-FR')} Fcfa</TableCell>
+                                                                        <TableCell className="text-right">{item.quantity}</TableCell>
+                                                                        <TableCell className="text-right pr-12">{(item.quantity * item.unitPrice).toLocaleString('fr-FR')} Fcfa</TableCell>
+                                                                    </TableRow>
+                                                                ))}
+                                                                </TableBody>
+                                                            </Table>
+                                                        </div>
+                                                    </TableCell>
+                                                </tr>
+                                            </CollapsibleContent>
+                                        </React.Fragment>
                                     </Collapsible>
                                 ))
                             ) : (
-                                <TableBody>
                                 <TableRow>
                                     <TableCell colSpan={4} className="text-center h-24">
                                         Aucun historique de vente à afficher pour la sélection actuelle.
                                     </TableCell>
                                 </TableRow>
-                                </TableBody>
                             )}
-                        
+                        </TableBody>
                     </Table>
                 </CardContent>
             </Card>
-
         </div>
     );
 }
-
-    
-
-    
-
-    

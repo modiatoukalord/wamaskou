@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { DollarSign, PlusCircle, ArrowLeft, ChevronDown, X, Calendar as CalendarIcon } from "lucide-react";
+import { DollarSign, PlusCircle, ArrowLeft, X, Calendar as CalendarIcon } from "lucide-react";
 import Link from "next/link";
 import React, { useState, useMemo, useEffect } from "react";
 import {
@@ -19,7 +19,6 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -28,7 +27,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, where } from "firebase/firestore";
+import { collection, query } from "firebase/firestore";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 
 
@@ -76,11 +75,23 @@ export default function SalesPage() {
             const matchesSearch = clientName.toLowerCase().includes(searchTerm.toLowerCase());
 
             return matchesDate && matchesSearch;
-        });
+        }).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [searchTerm, filterDate, allSalesData]);
 
-    const wholesaleOrders = filteredSales.filter(sale => sale.type === 'wholesale');
-    const posSales = filteredSales.filter(sale => sale.type === 'pos');
+    const flattenedSales = useMemo(() => {
+        return filteredSales.flatMap(sale => 
+            sale.items.map(item => ({
+                ...sale,
+                itemName: item.name,
+                itemQuantity: item.quantity,
+                itemUnitPrice: item.unitPrice
+            }))
+        );
+    }, [filteredSales]);
+
+    const wholesaleOrders = flattenedSales.filter(sale => sale.type === 'wholesale');
+    const posSales = flattenedSales.filter(sale => sale.type === 'pos');
+
 
     const todayRevenue = useMemo(() => {
         return allSalesData
@@ -129,7 +140,7 @@ export default function SalesPage() {
         const baseSale: Omit<Sale, 'id' | 'customerName' | 'pointOfSaleId' | 'pointOfSaleName'> = {
             date: new Date().toISOString(),
             total,
-            items: items.map(i => ({...i, unitPrice: parseFloat(i.unitPrice) || 0})),
+            items: items.map(i => ({...i, quantity: Number(i.quantity), unitPrice: parseFloat(i.unitPrice) || 0})),
             type: newSale.type,
             status: newSale.status,
         };
@@ -157,65 +168,30 @@ export default function SalesPage() {
         setIsDialogOpen(false);
     }
     
-    const SalesTable = ({ sales, isLoading }: { sales: Sale[], isLoading: boolean }) => (
+    const SalesTable = ({ sales, isLoading, type }: { sales: any[], isLoading: boolean, type: 'wholesale' | 'pos' }) => (
          <Table>
             <TableHeader>
                 <TableRow>
                     <TableHead>Date</TableHead>
-                    <TableHead>Client / Point de Vente</TableHead>
-                    <TableHead className="text-right">Total Commande</TableHead>
-                    <TableHead className="w-12" />
+                    <TableHead>{type === 'wholesale' ? 'Client' : 'Point de Vente'}</TableHead>
+                    <TableHead>Article</TableHead>
+                    <TableHead className="text-right">Quantité</TableHead>
+                    <TableHead className="text-right">Prix Unitaire</TableHead>
+                    <TableHead className="text-right">Total Vente</TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
-                {isLoading && <TableRow><TableCell colSpan={4} className="text-center">Chargement...</TableCell></TableRow>}
-                {!isLoading && sales.length === 0 && <TableRow><TableCell colSpan={4} className="text-center">Aucune vente trouvée.</TableCell></TableRow>}
-                {!isLoading && sales.map((sale) => (
-                    <Collapsible asChild key={sale.id}>
-                         <React.Fragment>
-                            <TableRow>
-                                <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
-                                <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
-                                <TableCell className="text-right font-bold">{sale.total.toFixed(2)} Fcfa</TableCell>
-                                <TableCell>
-                                    <CollapsibleTrigger asChild>
-                                        <Button variant="ghost" size="icon">
-                                            <ChevronDown className="h-4 w-4" />
-                                            <span className="sr-only">Voir détails</span>
-                                        </Button>
-                                    </CollapsibleTrigger>
-                                </TableCell>
-                            </TableRow>
-                            <CollapsibleContent asChild>
-                                <tr className="bg-muted/50">
-                                    <TableCell colSpan={4} className="p-0">
-                                        <div className="p-4">
-                                            <Table>
-                                                <TableHeader>
-                                                    <TableRow>
-                                                        <TableHead className="pl-12">Article</TableHead>
-                                                        <TableHead className="text-right">PU</TableHead>
-                                                        <TableHead className="text-right">Quantité</TableHead>
-                                                        <TableHead className="text-right pr-12">Total Article</TableHead>
-                                                    </TableRow>
-                                                </TableHeader>
-                                                <TableBody>
-                                                {sale.items.map((item, index) => (
-                                                    <TableRow key={`${sale.id}-${index}`} className="border-none">
-                                                        <TableCell className="pl-12">{item.name}</TableCell>
-                                                        <TableCell className="text-right">{item.unitPrice.toFixed(2)} Fcfa</TableCell>
-                                                        <TableCell className="text-right">{item.quantity}</TableCell>
-                                                        <TableCell className="text-right pr-12">{(item.quantity * item.unitPrice).toFixed(2)} Fcfa</TableCell>
-                                                    </TableRow>
-                                                ))}
-                                                </TableBody>
-                                            </Table>
-                                        </div>
-                                    </TableCell>
-                                </tr>
-                            </CollapsibleContent>
-                        </React.Fragment>
-                    </Collapsible>
+                {isLoading && <TableRow><TableCell colSpan={6} className="text-center">Chargement...</TableCell></TableRow>}
+                {!isLoading && sales.length === 0 && <TableRow><TableCell colSpan={6} className="text-center">Aucune vente trouvée.</TableCell></TableRow>}
+                {!isLoading && sales.map((sale, index) => (
+                    <TableRow key={`${sale.id}-${index}`}>
+                        <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
+                        <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
+                        <TableCell className="font-medium">{sale.itemName}</TableCell>
+                        <TableCell className="text-right">{sale.itemQuantity}</TableCell>
+                        <TableCell className="text-right">{sale.itemUnitPrice.toLocaleString('fr-FR')} Fcfa</TableCell>
+                        <TableCell className="text-right font-bold">{sale.total.toLocaleString('fr-FR')} Fcfa</TableCell>
+                    </TableRow>
                 ))}
             </TableBody>
         </Table>
@@ -358,7 +334,7 @@ export default function SalesPage() {
                         <DollarSign className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{todayRevenue.toFixed(2)} Fcfa</div>
+                        <div className="text-2xl font-bold">{todayRevenue.toLocaleString('fr-FR')} Fcfa</div>
                     </CardContent>
                 </Card>
                 <Card>
@@ -367,7 +343,7 @@ export default function SalesPage() {
                         <DollarSign className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{monthRevenue.toFixed(2)} Fcfa</div>
+                        <div className="text-2xl font-bold">{monthRevenue.toLocaleString('fr-FR')} Fcfa</div>
                     </CardContent>
                 </Card>
             </div>
@@ -376,7 +352,7 @@ export default function SalesPage() {
                  <Tabs defaultValue="wholesale">
                     <CardHeader className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                         <TabsList className="grid w-full grid-cols-2 md:w-auto">
-                            <TabsTrigger value="wholesale">Commande</TabsTrigger>
+                            <TabsTrigger value="wholesale">Commandes</TabsTrigger>
                             <TabsTrigger value="pos">Ventes par Point de Vente</TabsTrigger>
                         </TabsList>
                         <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
@@ -419,10 +395,10 @@ export default function SalesPage() {
                     </CardHeader>
                     <CardContent>
                         <TabsContent value="wholesale">
-                            <SalesTable sales={wholesaleOrders} isLoading={isLoadingSales} />
+                            <SalesTable sales={wholesaleOrders} isLoading={isLoadingSales} type="wholesale"/>
                         </TabsContent>
                         <TabsContent value="pos">
-                           <SalesTable sales={posSales} isLoading={isLoadingSales} />
+                           <SalesTable sales={posSales} isLoading={isLoadingSales} type="pos"/>
                         </TabsContent>
                     </CardContent>
                 </Tabs>
@@ -430,7 +406,3 @@ export default function SalesPage() {
         </div>
     );
 }
-
-
-
-    

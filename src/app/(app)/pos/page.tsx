@@ -23,6 +23,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { productionData } from "@/lib/data";
 
+type SaleItem = {
+    name: string;
+    quantity: number;
+    unitPrice: string;
+    isDayOld: boolean;
+};
+
 export default function POSPerformancePage() {
     const { firestore } = useFirebase();
 
@@ -51,7 +58,7 @@ export default function POSPerformancePage() {
     const [customerName, setCustomerName] = useState('');
     const [dialogSelectedPosId, setDialogSelectedPosId] = useState('');
     const [saleDate, setSaleDate] = useState<Date | undefined>(new Date());
-    const [items, setItems] = useState([{ name: '', quantity: 1, unitPrice: '' }]);
+    const [items, setItems] = useState<SaleItem[]>([{ name: '', quantity: 1, unitPrice: '', isDayOld: false }]);
 
 
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
@@ -225,33 +232,47 @@ export default function POSPerformancePage() {
 
 
     const handleAddItem = () => {
-        setItems([...items, { name: '', quantity: 1, unitPrice: '' }]);
+        setItems([...items, { name: '', quantity: 1, unitPrice: '', isDayOld: false }]);
     };
 
-    const handleItemChange = (index: number, field: string, value: string | number) => {
+    const handleItemChange = (index: number, field: keyof SaleItem, value: string | number | boolean) => {
         const newItems = [...items];
         const item = { ...newItems[index] };
-        // @ts-ignore
-        item[field] = value;
-
+        
         if (field === 'name') {
-            const product = productsMap.get(value as string);
+            const productName = value as string;
+            item.name = productName;
+            const product = productsMap.get(productName);
             if (product) {
                 item.unitPrice = String(product.price);
             }
+            item.isDayOld = false; // Reset day-old status when product changes
+        } else {
+            // @ts-ignore
+            item[field] = value;
         }
         
         newItems[index] = item;
         setItems(newItems);
     };
 
-    const handleDayOldClick = (index: number) => {
-        const item = items[index];
+    const toggleDayOldStatus = (index: number) => {
+        const newItems = [...items];
+        const item = newItems[index];
         const product = productsMap.get(item.name);
-        if (product) {
-            const newPrice = product.price - 25;
-            handleItemChange(index, 'unitPrice', String(newPrice));
-        }
+        
+        if (!product) return;
+
+        const newIsDayOld = !item.isDayOld;
+        const newPrice = newIsDayOld ? product.price - 25 : product.price;
+
+        newItems[index] = {
+            ...item,
+            isDayOld: newIsDayOld,
+            unitPrice: String(newPrice),
+        };
+        
+        setItems(newItems);
     };
 
     const handleRemoveItem = (index: number) => {
@@ -309,7 +330,7 @@ export default function POSPerformancePage() {
         setDialogSelectedPosId('');
         setCustomerName('');
         setSaleDate(new Date());
-        setItems([{ name: '', quantity: 1, unitPrice: '' }]);
+        setItems([{ name: '', quantity: 1, unitPrice: '', isDayOld: false }]);
         setSaleType('pos');
     }
 
@@ -455,7 +476,14 @@ export default function POSPerformancePage() {
                                                         value={item.unitPrice}
                                                         onChange={(e) => handleItemChange(index, 'unitPrice', e.target.value)}
                                                     />
-                                                    <Button variant="outline" size="sm" onClick={() => handleDayOldClick(index)} disabled={!item.name}>Veille</Button>
+                                                    <Button 
+                                                        variant={item.isDayOld ? 'secondary' : 'outline'}
+                                                        size="sm" 
+                                                        onClick={() => toggleDayOldStatus(index)} 
+                                                        disabled={!item.name}
+                                                    >
+                                                        Veille
+                                                    </Button>
                                                 </div>
                                             </div>
                                             <div className="col-span-1 flex items-center h-full">

@@ -185,22 +185,22 @@ export default function ReportsPage() {
         <div className="space-y-6">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                    <Button asChild variant="outline" size="icon" className="bg-white/80">
+                    <Button asChild variant="outline" size="icon" className="bg-card">
                         <Link href="/">
                             <ArrowLeft className="h-4 w-4" />
                             <span className="sr-only">Retour</span>
                         </Link>
                     </Button>
-                    <h1 className="text-3xl font-headline font-bold tracking-tight text-stone-800">Rapports</h1>
+                    <h1 className="text-3xl font-headline font-bold tracking-tight text-foreground">Rapports</h1>
                 </div>
             </div>
 
-            <Card className="col-span-1 lg:col-span-2 bg-white/80 backdrop-blur-sm">
+            <Card className="col-span-1 lg:col-span-2">
                 <CardHeader>
                     <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                         <div>
-                            <CardTitle className="font-headline text-stone-800">Aperçu Financier</CardTitle>
-                            <CardDescription className="text-stone-600">Revenus vs Dépenses.</CardDescription>
+                            <CardTitle className="font-headline text-foreground">Aperçu Financier</CardTitle>
+                            <CardDescription className="text-muted-foreground">Revenus vs Dépenses.</CardDescription>
                         </div>
                         <div className="flex flex-col sm:flex-row gap-2">
                              <Tabs defaultValue="month" onValueChange={(value) => setPeriod(value as Period)}>
@@ -253,12 +253,12 @@ export default function ReportsPage() {
                 </CardContent>
             </Card>
 
-             <Card className="col-span-1 lg:col-span-2 bg-white/80 backdrop-blur-sm">
+             <Card className="col-span-1 lg:col-span-2">
                 <CardHeader>
                     <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                         <div>
-                            <CardTitle className="font-headline text-stone-800">Analyse de la Production vs Ventes</CardTitle>
-                            <CardDescription className="text-stone-600">Valeur de la production totale vs revenus des ventes.</CardDescription>
+                            <CardTitle className="font-headline text-foreground">Analyse de la Production vs Ventes</CardTitle>
+                            <CardDescription className="text-muted-foreground">Valeur de la production totale vs revenus des ventes.</CardDescription>
                         </div>
                         <div className="flex flex-col sm:flex-row gap-2">
                              <Tabs defaultValue="month" onValueChange={(value) => setPeriod(value as Period)}>
@@ -307,10 +307,10 @@ export default function ReportsPage() {
                 </CardContent>
             </Card>
 
-            <Card className="bg-white/80 backdrop-blur-sm">
+            <Card>
                 <CardHeader>
-                    <CardTitle className="font-headline text-stone-800">Analyse des Flux de Produits par Point de Vente</CardTitle>
-                    <CardDescription className="text-stone-600">
+                    <CardTitle className="font-headline text-foreground">Analyse des Flux de Produits par Point de Vente</CardTitle>
+                    <CardDescription className="text-muted-foreground">
                         Comparaison des quantités distribuées, vendues et invendues (historique complet).
                     </CardDescription>
                 </CardHeader>

@@ -4,64 +4,64 @@
 
 @layer base {
   :root {
-    --background: 35 100% 97%; /* A very light, warm beige */
-    --foreground: 20 25% 15%; /* Dark brown */
+    --background: 20 14% 4%; /* Dark, deep brown */
+    --foreground: 30 50% 95%; /* Light beige/off-white */
 
-    --card: 35 100% 97% / 0.8;
-    --card-foreground: 20 25% 15%;
+    --card: 20 14% 6% / 0.85; /* Semi-transparent dark card */
+    --card-foreground: 30 50% 95%;
 
-    --popover: 35 100% 97%;
-    --popover-foreground: 20 25% 15%;
+    --popover: 20 14% 4%;
+    --popover-foreground: 30 50% 95%;
 
     --primary: 30 90% 55%; /* A warm, rich orange */
-    --primary-foreground: 20 25% 15%;
+    --primary-foreground: 20 14% 4%;
 
-    --secondary: 35 70% 85%; /* A lighter, muted beige */
-    --secondary-foreground: 20 25% 15%;
+    --secondary: 25 15% 15%; /* Muted dark gray-brown */
+    --secondary-foreground: 30 50% 95%;
 
-    --muted: 35 70% 85%;
-    --muted-foreground: 30 25% 40%;
+    --muted: 25 15% 15%;
+    --muted-foreground: 30 40% 75%; /* Lighter muted text */
 
     --accent: 30 90% 65%; /* A slightly lighter orange for accents */
-    --accent-foreground: 20 25% 15%;
+    --accent-foreground: 20 14% 4%;
 
-    --destructive: 0 70% 50%;
-    --destructive-foreground: 35 100% 97%;
+    --destructive: 0 62% 50%; /* Adjusted red for dark theme */
+    --destructive-foreground: 30 50% 95%;
 
-    --border: 30 20% 70%;
-    --input: 30 20% 90%;
+    --border: 25 15% 20%;
+    --input: 25 15% 18%;
     --ring: 30 90% 55%;
     
     --radius: 0.5rem;
   }
  
   .dark {
-    --background: 35 100% 97%; /* A very light, warm beige */
-    --foreground: 20 25% 15%; /* Dark brown */
+    --background: 20 14% 4%; /* Dark, deep brown */
+    --foreground: 30 50% 95%; /* Light beige/off-white */
 
-    --card: 35 100% 97% / 0.8;
-    --card-foreground: 20 25% 15%;
+    --card: 20 14% 6% / 0.85; /* Semi-transparent dark card */
+    --card-foreground: 30 50% 95%;
 
-    --popover: 35 100% 97%;
-    --popover-foreground: 20 25% 15%;
+    --popover: 20 14% 4%;
+    --popover-foreground: 30 50% 95%;
 
     --primary: 30 90% 55%; /* A warm, rich orange */
-    --primary-foreground: 20 25% 15%;
+    --primary-foreground: 20 14% 4%;
 
-    --secondary: 35 70% 85%; /* A lighter, muted beige */
-    --secondary-foreground: 20 25% 15%;
+    --secondary: 25 15% 15%; /* Muted dark gray-brown */
+    --secondary-foreground: 30 50% 95%;
 
-    --muted: 35 70% 85%;
-    --muted-foreground: 30 25% 40%;
+    --muted: 25 15% 15%;
+    --muted-foreground: 30 40% 75%; /* Lighter muted text */
 
     --accent: 30 90% 65%; /* A slightly lighter orange for accents */
-    --accent-foreground: 20 25% 15%;
+    --accent-foreground: 20 14% 4%;
 
-    --destructive: 0 70% 50%;
-    --destructive-foreground: 35 100% 97%;
+    --destructive: 0 62% 50%; /* Adjusted red for dark theme */
+    --destructive-foreground: 30 50% 95%;
 
-    --border: 30 20% 70%;
-    --input: 30 20% 90%;
+    --border: 25 15% 20%;
+    --input: 25 15% 18%;
     --ring: 30 90% 55%;
     
     --radius: 0.5rem;

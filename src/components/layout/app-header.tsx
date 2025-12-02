@@ -19,20 +19,20 @@ export function AppHeader() {
             <div className="bg-primary text-primary-foreground p-1.5 rounded-lg">
                 <CupcakeIcon className="w-6 h-6" />
             </div>
-            <h1 className="text-xl font-semibold text-stone-800">
+            <h1 className="text-xl font-semibold text-foreground">
                 WAMAS
             </h1>
         </Link>
 
       <div className="flex items-center gap-2">
-        <Button asChild variant="ghost" size="icon" className="rounded-full text-stone-700 hover:bg-white/50">
+        <Button asChild variant="ghost" size="icon" className="rounded-full text-foreground/80 hover:bg-foreground/10">
             <Link href="/settings">
               <Settings className="h-5 w-5" />
             </Link>
         </Button>
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="rounded-full text-stone-700 hover:bg-white/50">
+                <Button variant="ghost" size="icon" className="rounded-full text-foreground/80 hover:bg-foreground/10">
                     <Menu className="h-5 w-5" />
                 </Button>
             </DropdownMenuTrigger>

@@ -2,8 +2,15 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Les utilisateurs doivent être connectés pour lire ou écrire des données
+    // Allow anyone to read the employees collection to check for the first user
+    match /employees/{employeeId} {
+      allow read: if true;
+      allow write: if request.auth != null;
+    }
+
+    // For all other documents, require authentication
     match /{document=**} {
+      // This rule will not apply to /employees/{employeeId} because the more specific rule above takes precedence.
       allow read, write: if request.auth != null;
     }
   }

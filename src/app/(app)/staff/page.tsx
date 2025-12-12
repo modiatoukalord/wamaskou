@@ -119,8 +119,8 @@ export default function StaffPage() {
                         <SelectValue placeholder="Sélectionnez un rôle" />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="Baker">Pâtissier</SelectItem>
-                        <SelectItem value="Cashier">Caissier</SelectItem>
+                        <SelectItem value="Pointeur">Pointeur</SelectItem>
+                        <SelectItem value="Gérant">Gérant</SelectItem>
                         <SelectItem value="Manager">Manager</SelectItem>
                     </SelectContent>
                 </Select>

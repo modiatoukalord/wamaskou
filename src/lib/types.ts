@@ -58,7 +58,7 @@ export type Expense = {
 export type StaffMember = {
   id: string;
   name:string;
-  role: 'Baker' | 'Cashier' | 'Manager';
+  role: 'Pointeur' | 'Gérant' | 'Manager';
   email: string;
   phone: string;
   contractHours?: number;

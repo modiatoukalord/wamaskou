@@ -48,7 +48,7 @@ export default function LoginPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, registerEmail, registerPassword);
       const user = userCredential.user;
 
-      const role = isFirstUser ? 'Manager' : 'Cashier'; // First user is a Manager
+      const role = isFirstUser ? 'Manager' : 'Pointeur'; // First user is a Manager
 
       // Create employee document
       await addDoc(collection(firestore, 'employees'), {

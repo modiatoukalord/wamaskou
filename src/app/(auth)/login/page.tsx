@@ -1,0 +1,125 @@
+
+'use client';
+
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@/firebase';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
+import { FirebaseError } from 'firebase/app';
+import { addDoc, collection, getDocs } from 'firebase/firestore';
+import { useFirebase } from '@/firebase';
+
+export default function LoginPage() {
+  const { auth, firestore } = useFirebase();
+  const { toast } = useToast();
+  const router = useRouter();
+
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [registerName, setRegisterName] = useState('');
+  const [registerEmail, setRegisterEmail] = useState('');
+  const [registerPassword, setRegisterPassword] = useState('');
+
+  const handleLogin = async () => {
+    try {
+      await signInWithEmailAndPassword(auth, loginEmail, loginPassword);
+      toast({ title: 'Connexion réussie', description: 'Bienvenue !' });
+      router.push('/');
+    } catch (e) {
+      const error = e as FirebaseError;
+      toast({ variant: 'destructive', title: 'Erreur de connexion', description: error.message });
+    }
+  };
+
+  const handleRegister = async () => {
+    try {
+      if (!firestore) throw new Error("Firestore is not available");
+
+      // Check if any employees exist
+      const employeesSnapshot = await getDocs(collection(firestore, 'employees'));
+      const isFirstUser = employeesSnapshot.empty;
+      
+      const userCredential = await createUserWithEmailAndPassword(auth, registerEmail, registerPassword);
+      const user = userCredential.user;
+
+      const role = isFirstUser ? 'Manager' : 'Cashier'; // First user is a Manager
+
+      // Create employee document
+      await addDoc(collection(firestore, 'employees'), {
+        name: registerName,
+        email: registerEmail,
+        role: role,
+        uid: user.uid, // Link employee to the auth user
+      });
+      
+      toast({ title: 'Inscription réussie', description: `Bienvenue ${registerName} ! Votre rôle est : ${role}` });
+      router.push('/');
+    } catch (e) {
+      const error = e as FirebaseError;
+      toast({ variant: 'destructive', title: 'Erreur d\'inscription', description: error.message });
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background/80 backdrop-blur-sm">
+      <Tabs defaultValue="login" className="w-full max-w-md">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="login">Connexion</TabsTrigger>
+          <TabsTrigger value="register">Inscription</TabsTrigger>
+        </TabsList>
+        <TabsContent value="login">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-headline">Connexion</CardTitle>
+              <CardDescription>Accédez à votre espace de gestion.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="login-email">Email</Label>
+                <Input id="login-email" type="email" placeholder="email@example.com" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="login-password">Mot de passe</Label>
+                <Input id="login-password" type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} />
+              </div>
+            </CardContent>
+            <CardFooter>
+              <Button onClick={handleLogin} className="w-full">Se connecter</Button>
+            </CardFooter>
+          </Card>
+        </TabsContent>
+        <TabsContent value="register">
+          <Card>
+            <CardHeader>
+              <CardTitle className="font-headline">Inscription</CardTitle>
+              <CardDescription>Créez un nouveau compte. Le premier utilisateur sera administrateur.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+               <div className="space-y-2">
+                <Label htmlFor="register-name">Nom complet</Label>
+                <Input id="register-name" placeholder="Jean Dupont" value={registerName} onChange={(e) => setRegisterName(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="register-email">Email</Label>
+                <Input id="register-email" type="email" placeholder="email@example.com" value={registerEmail} onChange={(e) => setRegisterEmail(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="register-password">Mot de passe</Label>
+                <Input id="register-password" type="password" value={registerPassword} onChange={(e) => setRegisterPassword(e.target.value)} />
+              </div>
+            </CardContent>
+            <CardFooter>
+              <Button onClick={handleRegister} className="w-full">S'inscrire</Button>
+            </CardFooter>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

@@ -10,13 +10,25 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Settings, User, Menu, LogOut } from 'lucide-react';
+import { Settings, User, LogOut } from 'lucide-react';
 import { CupcakeIcon } from '../icons';
 import { ThemeToggle } from './theme-toggle';
-import { useAuth } from '@/firebase';
+import { useAuth, useUser, useDoc, useMemoFirebase } from '@/firebase';
+import { doc, collection } from 'firebase/firestore';
+import type { StaffMember } from '@/lib/types';
+import { useFirebase } from '@/firebase';
 
 export function AppHeader() {
-  const auth = useAuth();
+  const { auth, firestore } = useFirebase();
+  const { user } = useUser();
+
+  const employeeDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(collection(firestore, 'employees'), user.uid);
+  }, [firestore, user]);
+
+  const { data: employeeData } = useDoc<StaffMember>(employeeDocRef);
+
   const handleLogout = () => {
     auth.signOut();
   }
@@ -42,11 +54,16 @@ export function AppHeader() {
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" className="rounded-full text-foreground/80 hover:bg-foreground/10">
-                    <Menu className="h-5 w-5" />
+                    <Avatar className="h-8 w-8">
+                      <AvatarImage src={user?.photoURL || ''} alt={employeeData?.name || ''} />
+                      <AvatarFallback>
+                        {employeeData ? employeeData.name.charAt(0).toUpperCase() : <User className="h-4 w-4" />}
+                      </AvatarFallback>
+                    </Avatar>
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-                <DropdownMenuLabel>Mon Compte</DropdownMenuLabel>
+                <DropdownMenuLabel>{employeeData?.name || 'Mon Compte'}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                     <Link href="/staff">

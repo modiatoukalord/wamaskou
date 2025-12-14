@@ -1,17 +1,99 @@
 
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow anyone to read the employees collection to check for the first user
-    match /employees/{employeeId} {
-      allow read: if true;
-      allow write: if request.auth != null;
+  
+    // Helper function to get the user's role from the 'employees' collection
+    function getUserRole(userId) {
+      return get(/databases/$(database)/documents/employees/$(userId)).data.role;
+    }
+    
+    function isManager() {
+      return request.auth != null && getUserRole(request.auth.uid) == 'Manager';
+    }
+    
+    function isGerant() {
+      return request.auth != null && (getUserRole(request.auth.uid) == 'Gérant' || isManager());
+    }
+    
+    function isPointeur() {
+       return request.auth != null && (getUserRole(request.auth.uid) == 'Pointeur' || isGerant());
     }
 
-    // For all other documents, require authentication
+    // Allow anyone to read the employees collection to check for the first user during registration.
+    // Only logged-in users can see the list. Only managers can create/update/delete employees.
+    match /employees/{employeeId} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if isManager();
+      // Allow a user to be created on sign up without being authenticated
+      allow create: if request.auth == null;
+    }
+
+    // General read access for most collections is granted to Gérant and above
+    // Pointeurs can only write to specific logs/documents.
+    
+    // Financial & Core Business Data: Gérant and Manager only
+    match /orders/{orderId} {
+      allow read: if isGerant();
+      allow create, update: if isPointeur();
+    }
+    match /expenses/{expenseId} {
+    	allow read, write: if isGerant();
+    }
+     match /payrollTransactions/{transactionId} {
+    	allow read, write: if isManager();
+    }
+    match /reports/{reportId} {
+       allow read: if isManager();
+    }
+    
+    // Operational Data: Pointeurs can create, Gérants can read/write
+    match /productionLogs/{logId} {
+      allow read: if isGerant();
+      allow create: if isPointeur();
+    }
+    match /distributionLogs/{logId} {
+       allow read: if isGerant();
+       allow create: if isPointeur();
+    }
+    match /inventoryMovements/{movementId} {
+       allow read: if isGerant();
+       allow create: if isPointeur();
+    }
+    match /inventoryLogs/{logId} {
+       allow read: if isGerant();
+       allow create: if isPointeur();
+    }
+    
+    // Core Settings: Manager has full control, Gérant can read.
+    match /products/{productId} {
+      allow read: if isGerant();
+      allow write: if isManager();
+    }
+    match /pointsOfSale/{posId} {
+       allow read: if isGerant();
+       allow write: if isManager();
+    }
+    match /inventoryItems/{itemId} {
+       allow read: if isGerant();
+       allow write: if isGerant(); // Gérant can update quantities
+       allow create, delete: if isManager();
+    }
+     match /recipes/{recipeId} {
+       allow read: if isGerant();
+       allow write: if isManager();
+    }
+    
+    // Schedules: Gérants can manage, all authenticated can view
+    match /schedules/{scheduleId} {
+      allow read: if request.auth != null;
+      allow write: if isGerant();
+    }
+    
+    // Default deny for any path not matched above
     match /{document=**} {
-      // This rule will not apply to /employees/{employeeId} because the more specific rule above takes precedence.
-      allow read, write: if request.auth != null;
+      allow read, write: if false;
     }
   }
 }

@@ -12,7 +12,7 @@ import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'fire
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { FirebaseError } from 'firebase/app';
-import { addDoc, collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, doc, setDoc } from 'firebase/firestore';
 import { useFirebase } from '@/firebase';
 
 export default function LoginPage() {
@@ -50,12 +50,13 @@ export default function LoginPage() {
 
       const role = isFirstUser ? 'Manager' : 'Pointeur'; // First user is a Manager
 
-      // Create employee document
-      await addDoc(collection(firestore, 'employees'), {
+      // Create employee document using the user's UID as the document ID
+      const employeeDocRef = doc(firestore, 'employees', user.uid);
+      await setDoc(employeeDocRef, {
         name: registerName,
         email: registerEmail,
         role: role,
-        uid: user.uid, // Link employee to the auth user
+        // No need to store uid inside the doc if it's the ID, but can be useful for queries
       });
       
       toast({ title: 'Inscription réussie', description: `Bienvenue ${registerName} ! Votre rôle est : ${role}` });

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -133,7 +134,13 @@ export default function StaffPage() {
             </Button>
             <h1 className="text-3xl font-headline font-bold tracking-tight">Gestion du Personnel</h1>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+        <Dialog open={isDialogOpen} onOpenChange={(open) => {
+            setIsDialogOpen(open);
+            if (!open) {
+                setEditingStaff(null);
+                setNewStaff(initialNewStaffState);
+            }
+        }}>
           <DialogTrigger asChild>
             <Button onClick={openNewDialog}>
               <PlusCircle className="mr-2 h-4 w-4" />

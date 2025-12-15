@@ -147,13 +147,13 @@ export default function StaffPage() {
         if(confirm(`Êtes-vous sûr de vouloir supprimer l'employé ${staffName} ? Cette action est irréversible et supprimera son compte et ses données.`)) {
             try {
                 const result = await deleteUserAccount({ userId: staffId });
-                if (result.success) {
+                if (result.data.success) {
                     toast({
                         title: "Employé supprimé",
                         description: `${staffName} a été supprimé avec succès.`,
                     });
                 } else {
-                     throw new Error(result.error || "Une erreur inconnue est survenue.");
+                     throw new Error(result.data.message || "Une erreur inconnue est survenue.");
                 }
             } catch (error: any) {
                 console.error("Delete user error:", error);
@@ -395,3 +395,6 @@ export default function StaffPage() {
 
 
 
+
+
+    

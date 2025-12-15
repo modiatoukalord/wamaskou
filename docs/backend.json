@@ -1,5 +1,17 @@
 {
   "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Represents a user's profile information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The user's unique ID." },
+        "email": { "type": "string", "format": "email", "description": "The user's email address." },
+        "displayName": { "type": "string", "description": "The user's display name." },
+        "role": { "type": "string", "enum": ["Manager", "Gérant", "Pointeur"], "description": "The user's role in the application." }
+      },
+      "required": ["uid", "email"]
+    },
     "Order": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Order",
@@ -529,260 +541,21 @@
   },
   "auth": {
     "providers": [
-      "anonymous"
+      "email-password"
     ]
   },
   "firestore": {
     "structure": [
       {
-        "path": "/orders/{orderId}",
+        "path": "/users/{userId}",
         "definition": {
-          "entityName": "Sale",
+          "entityName": "UserProfile",
           "schema": {
-            "$ref": "#/backend/entities/Sale"
+            "$ref": "#/backend/entities/UserProfile"
           },
-          "description": "Represents a customer order or POS sale. Includes ownerId for security.",
-          "params": [
-            {
-              "name": "orderId",
-              "description": "Unique identifier for the order."
-            }
-          ]
-        }
-      },
-       {
-        "path": "/pointsOfSale/{pointOfSaleId}",
-        "definition": {
-          "entityName": "PointOfSale",
-          "schema": {
-            "$ref": "#/backend/entities/PointOfSale"
-          },
-          "description": "Represents a point of sale. Managed by authenticated users.",
-          "params": [
-            {
-              "name": "pointOfSaleId",
-              "description": "Unique identifier for the point of sale."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/orders/{orderId}/orderItems/{orderItemId}",
-        "definition": {
-          "entityName": "OrderItem",
-          "schema": {
-            "$ref": "#/backend/entities/OrderItem"
-          },
-          "description": "Represents an item within a customer order.",
-          "params": [
-            {
-              "name": "orderId",
-              "description": "Unique identifier for the order."
-            },
-            {
-              "name": "orderItemId",
-              "description": "Unique identifier for the order item."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/products/{productId}",
-        "definition": {
-          "entityName": "Product",
-          "schema": {
-            "$ref": "#/backend/entities/Product"
-          },
-          "description": "Represents a product sold by the bakery. Includes denormalized authorization data if needed (e.g., members map or ownerId).",
-          "params": [
-            {
-              "name": "productId",
-              "description": "Unique identifier for the product."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/inventoryItems/{inventoryItemId}",
-        "definition": {
-          "entityName": "InventoryItem",
-          "schema": {
-            "$ref": "#/backend/entities/InventoryItem"
-          },
-          "description": "Represents an item in the inventory. Includes denormalized authorization data if needed (e.g., members map or ownerId).",
-          "params": [
-            {
-              "name": "inventoryItemId",
-              "description": "Unique identifier for the inventory item."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/inventoryLogs/{logId}",
-        "definition": {
-          "entityName": "InventoryLog",
-          "schema": {
-            "$ref": "#/backend/entities/InventoryLog"
-          },
-          "description": "Stores logs of inventory counts over time for historical analysis.",
-          "params": [
-            {
-              "name": "logId",
-              "description": "Unique identifier for the inventory log entry."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/inventoryMovements/{movementId}",
-        "definition": {
-          "entityName": "InventoryMovement",
-          "schema": {
-            "$ref": "#/backend/entities/InventoryMovement"
-          },
-          "description": "Stores individual inventory movements for detailed tracking.",
-          "params": [
-            {
-              "name": "movementId",
-              "description": "Unique identifier for the inventory movement."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/expenses/{expenseId}",
-        "definition": {
-          "entityName": "Expense",
-          "schema": {
-            "$ref": "#/backend/entities/Expense"
-          },
-          "description": "Represents a daily operational expense.",
-          "params": [
-            {
-              "name": "expenseId",
-              "description": "Unique identifier for the expense."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/expenses/{expenseId}/procurementItems/{procurementItemId}",
-        "definition": {
-            "entityName": "ProcurementItem",
-            "schema": {
-                "$ref": "#/backend/entities/ProcurementItem"
-            },
-            "description": "Items associated with a 'Matières premières' expense.",
-             "params": [
-                {
-                    "name": "expenseId",
-                    "description": "The ID of the parent expense document."
-                },
-                {
-                    "name": "procurementItemId",
-                    "description": "The ID of the procurement item."
-                }
-            ]
-        }
-      },
-      {
-        "path": "/employees/{employeeId}",
-        "definition": {
-          "entityName": "Employee",
-          "schema": {
-            "$ref": "#/backend/entities/Employee"
-          },
-          "description": "Represents an employee of the bakery. Includes denormalized authorization data if needed (e.g., members map or ownerId).",
-          "params": [
-            {
-              "name": "employeeId",
-              "description": "Unique identifier for the employee."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/schedules/{scheduleId}",
-        "definition": {
-          "entityName": "Schedule",
-          "schema": {
-            "$ref": "#/backend/entities/Schedule"
-          },
-          "description": "Represents an employee's work schedule. Stored top-level for easy cross-employee queries.",
-          "params": [
-            {
-              "name": "scheduleId",
-              "description": "Unique identifier for the schedule."
-            }
-          ]
-        }
-      },
-       {
-        "path": "/productionLogs/{logId}",
-        "definition": {
-          "entityName": "ProductionLog",
-          "schema": {
-            "$ref": "#/backend/entities/ProductionLog"
-          },
-          "description": "Stores daily production logs for each product.",
-          "params": [
-            {
-              "name": "logId",
-              "description": "Unique identifier for the production log entry."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/distributionLogs/{logId}",
-        "definition": {
-          "entityName": "DistributionLog",
-          "schema": {
-            "$ref": "#/backend/entities/DistributionLog"
-          },
-          "description": "Stores logs of product distributions to points of sale.",
-          "params": [
-            {
-              "name": "logId",
-              "description": "Unique identifier for the distribution log entry."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/payrollTransactions/{transactionId}",
-        "definition": {
-          "entityName": "PayrollTransaction",
-          "schema": {
-            "$ref": "#/backend/entities/PayrollTransaction"
-          },
-          "description": "Stores records of payroll payments to staff.",
-          "params": [
-            {
-              "name": "transactionId",
-              "description": "Unique identifier for the payroll transaction."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/recipes/{recipeId}",
-        "definition": {
-          "entityName": "Recipe",
-          "schema": {
-            "$ref": "#/backend/entities/Recipe"
-          },
-          "description": "Represents a recipe for a finished product.",
-          "params": [
-            {
-              "name": "recipeId",
-              "description": "Unique identifier for the recipe."
-            }
-          ]
+          "description": "Stores public user profile information."
         }
       }
-    ],
-    "reasoning": "The Firestore structure is designed to manage bakery operations, including orders, inventory, expenses, and employee schedules. User authentication is enabled via password and anonymous login.  The structure prioritizes Authorization Independence and QAPs. Path-based ownership is used for user-specific data (none in the current schema but considered for future expansion) and collaborative data uses membership maps. Data clarity is achieved through explicit state modeling and predictable schema.\n\n*   **Orders and Order Items:** Orders are stored in a top-level `orders` collection. OrderItems are stored as a subcollection of orders (`/orders/{orderId}/orderItems/{orderItemId}`). This reflects the 1:N relationship and enables efficient querying of items within a specific order.\n*   **Products and Inventory:** Products and InventoryItems maintain a 1:1 relationship. Products are stored in a `products` collection, while inventory items reside in an `inventoryItems` collection. While a subcollection might seem logical, a top-level collection allows for simpler queries across all inventory, and the `productID` field establishes the link. Inventory could also be tracked as a subcollection of products if granular product-level inventory control is needed.\n*   **Expenses:** Expenses are stored in a `expenses` collection. Given the nature of financial data, access should be strictly controlled.\n*   **Employees and Schedules:** Employees are stored in a top-level `employees` collection. Schedules are also stored in a top-level `schedules` collection for easier querying across all employees (e.g., 'show me the full schedule for next week'). The `employeeId` field links a schedule to an employee.\n*   **Payroll:** Payroll transactions are stored in their own top-level collection to easily query all payments across all employees.\n\n**Authorization Independence:**  Since roles are not present in the current schema, any authorization constraints would need to be incorporated into the documents themselves. Consider storing an `ownerId` on documents where ownership matters, and potentially a `members` map for collaborative scenarios.  For example, if certain employees can only view specific expense categories, then `allowedViewers` field can be added to the document.\n\n**QAPs Support:**  Structural segregation is achieved through the separation of data into distinct collections based on entity type.  For example, `orders`, `products`, `expenses`, and `employees` are all in separate collections. If certain products were \"featured\" and should have public read access, while others were private drafts only accessible to admins, they would need to be in separate collections (`featured_products`, `draft_products`).\n\n**Scalability:** Using subcollections allows for scalability because querying a subcollection is isolated to a specific parent document. This approach prevents collection-wide scans and improves query performance as the database grows.\n"
+    ]
   }
 }

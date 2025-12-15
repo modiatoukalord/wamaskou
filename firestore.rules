@@ -3,8 +3,111 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if true;
+  
+    // Helper functions to check user roles
+    function isAnyAuthenticatedUser() {
+      return request.auth != null;
+    }
+
+    function getUserRole() {
+      return get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.role;
+    }
+
+    function isManager() {
+      return getUserRole() == 'Manager';
+    }
+
+    function isGerant() {
+      let role = getUserRole();
+      return role == 'Gérant' || role == 'Manager';
+    }
+
+    function isPointeur() {
+      let role = getUserRole();
+      return role == 'Pointeur' || role == 'Gérant' || role == 'Manager';
+    }
+
+    // Rules for collections
+    match /employees/{employeeId} {
+      // Only a manager can create a new employee (see login page logic for the very first user)
+      allow create: if isManager() || (resource.data.role == 'Manager' && !exists(/databases/$(database)/documents/employees/$(request.auth.uid)));
+      // Authenticated users can see their own data, managers can see everyone
+      allow read: if isAnyAuthenticatedUser() && (request.auth.uid == employeeId || isManager());
+      // Managers can list all employees
+      allow list: if isManager();
+      // Only managers can update roles
+      allow update: if isManager();
+      // Only managers can delete users
+      allow delete: if isManager();
+    }
+    
+    match /orders/{orderId} {
+      allow read, list: if isPointeur();
+      allow write: if isPointeur();
+    }
+
+    match /pointsOfSale/{pointOfSaleId} {
+      allow read, list: if isAnyAuthenticatedUser();
+      allow write: if isManager();
+    }
+    
+    match /products/{productId} {
+      allow read, list: if isAnyAuthenticatedUser();
+      allow write: if isGerant();
+    }
+    
+    match /inventoryItems/{inventoryItemId} {
+      allow read, list: if isAnyAuthenticatedUser();
+      allow write: if isPointeur();
+    }
+    
+    match /inventoryLogs/{logId} {
+      allow read, list: if isPointeur();
+      allow create: if isPointeur();
+      allow update, delete: if isGerant();
+    }
+
+    match /inventoryMovements/{movementId} {
+      allow read, list: if isPointeur();
+      allow create: if isPointeur();
+      allow update, delete: if isGerant();
+    }
+    
+    match /expenses/{expenseId} {
+      allow read, list: if isGerant();
+      allow write: if isGerant();
+    }
+
+    match /expenses/{expenseId}/procurementItems/{procurementItemId} {
+      allow read, list: if isGerant();
+      allow write: if isGerant();
+    }
+
+    match /schedules/{scheduleId} {
+      allow read, list: if isAnyAuthenticatedUser();
+      allow write: if isGerant();
+    }
+
+    match /productionLogs/{logId} {
+      allow read, list: if isPointeur();
+      allow create: if isPointeur();
+      allow update, delete: if isGerant();
+    }
+    
+    match /distributionLogs/{logId} {
+      allow read, list: if isAnyAuthenticatedUser();
+      allow create: if isAnyAuthenticatedUser();
+      allow update, delete: if isGerant();
+    }
+
+    match /payrollTransactions/{transactionId} {
+      allow read, list: if isManager();
+      allow write: if isManager();
+    }
+    
+    match /recipes/{recipeId} {
+      allow read, list: if isGerant();
+      allow write: if isGerant();
     }
   }
 }

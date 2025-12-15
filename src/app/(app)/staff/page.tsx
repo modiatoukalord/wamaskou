@@ -25,7 +25,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useTransition } from 'react';
 import { useFirebase, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, addDoc, doc, setDoc, getDocs } from 'firebase/firestore';
 import type { StaffMember, Shift } from '@/lib/types';
@@ -33,13 +33,13 @@ import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useToast } from "@/hooks/use-toast";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
-import { useDeleteUserAccount } from "@/firebase/functions";
+import { deleteUserAction } from "@/app/actions/delete-user";
 
 export default function StaffPage() {
     const { auth, firestore } = useFirebase();
     const { user } = useUser();
     const { toast } = useToast();
-    const deleteUserAccount = useDeleteUserAccount();
+    const [isPending, startTransition] = useTransition();
 
     const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
     const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
@@ -145,27 +145,28 @@ export default function StaffPage() {
     };
 
     const handleDeleteClick = async (staffId: string, staffName: string) => {
-        if(confirm(`Êtes-vous sûr de vouloir supprimer l'employé ${staffName} ? Cette action est irréversible et supprimera son compte et ses données.`)) {
-            try {
-                const result = await deleteUserAccount({ userId: staffId });
-                if (result.data.success) {
+        if (!isManager) {
+            toast({ variant: "destructive", title: "Accès refusé", description: "Seul un manager peut supprimer un employé." });
+            return;
+        }
+        if (confirm(`Êtes-vous sûr de vouloir supprimer l'employé ${staffName} ? Cette action est irréversible.`)) {
+            startTransition(async () => {
+                const result = await deleteUserAction(staffId);
+                if (result.success) {
                     toast({
                         title: "Employé supprimé",
-                        description: `${staffName} a été supprimé avec succès.`,
+                        description: `${staffName} a été retiré du système.`,
                     });
                 } else {
-                     throw new Error(result.data.message || "Une erreur inconnue est survenue.");
+                    toast({
+                        variant: "destructive",
+                        title: "Erreur de suppression",
+                        description: result.message,
+                    });
                 }
-            } catch (error: any) {
-                console.error("Delete user error:", error);
-                toast({
-                    variant: "destructive",
-                    title: "Erreur de suppression",
-                    description: error.message || "Impossible de supprimer l'employé.",
-                });
-            }
+            });
         }
-    }
+    };
     
     const openNewDialog = () => {
         setEditingStaff(null);
@@ -311,7 +312,7 @@ export default function StaffPage() {
                         <TableCell className="text-center">
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                    <Button variant="ghost" size="icon" disabled={isPending}><MoreHorizontal /></Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent>
                                     <DropdownMenuItem onClick={() => handleEditClick(staff)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>

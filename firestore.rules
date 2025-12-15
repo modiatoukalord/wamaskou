@@ -38,7 +38,7 @@ service cloud.firestore {
 
     // Financial & Core Business Data: Gérant and Manager only
     match /orders/{orderId} {
-      allow read: if isGerant();
+      allow read: if isAnyAuthenticatedUser();
       allow write: if isGerant(); // Gérants and Pointeurs can record sales
     }
     match /expenses/{expenseId} {

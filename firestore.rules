@@ -58,7 +58,7 @@ service cloud.firestore {
       allow update, delete: if isGerant();
     }
     match /distributionLogs/{logId} {
-       allow read: if isGerant();
+       allow read: if isAnyAuthenticatedUser();
        allow create: if isAnyAuthenticatedUser();
        allow update, delete: if isGerant();
     }

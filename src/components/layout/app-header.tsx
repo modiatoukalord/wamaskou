@@ -17,6 +17,7 @@ import {
 import { useFirebase } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
+import { ChangePasswordDialog } from '@/components/auth/change-password-dialog';
 
 export function AppHeader() {
   const { auth, user } = useFirebase();
@@ -60,6 +61,8 @@ export function AppHeader() {
                 <p>Connecté en tant que</p>
                 <p className="font-medium text-foreground">{user.email}</p>
               </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <ChangePasswordDialog />
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
                 <LogOut className="mr-2 h-4 w-4" />

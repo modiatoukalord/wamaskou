@@ -33,7 +33,7 @@ import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useToast } from "@/hooks/use-toast";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
-import { deleteEmployee } from '@/ai/flows/delete-employee-flow';
+import { deleteUserAccount } from "@/firebase/functions";
 
 export default function StaffPage() {
     const { auth, firestore } = useFirebase();
@@ -146,12 +146,17 @@ export default function StaffPage() {
     const handleDeleteClick = async (staffId: string, staffName: string) => {
         if(confirm(`Êtes-vous sûr de vouloir supprimer l'employé ${staffName} ? Cette action est irréversible et supprimera son compte et ses données.`)) {
             try {
-                await deleteEmployee({ employeeId: staffId });
-                toast({
-                    title: "Employé supprimé",
-                    description: `${staffName} a été supprimé avec succès.`,
-                });
+                const result = await deleteUserAccount({ userId: staffId });
+                if (result.success) {
+                    toast({
+                        title: "Employé supprimé",
+                        description: `${staffName} a été supprimé avec succès.`,
+                    });
+                } else {
+                     throw new Error(result.error || "Une erreur inconnue est survenue.");
+                }
             } catch (error: any) {
+                console.error("Delete user error:", error);
                 toast({
                     variant: "destructive",
                     title: "Erreur de suppression",
@@ -386,6 +391,7 @@ export default function StaffPage() {
   );
 
     
+
 
 
 

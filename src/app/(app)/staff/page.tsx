@@ -33,6 +33,7 @@ import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase
 import { useToast } from "@/hooks/use-toast";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
+import { deleteEmployee } from '@/ai/flows/delete-employee-flow';
 
 export default function StaffPage() {
     const { auth, firestore } = useFirebase();
@@ -108,6 +109,11 @@ export default function StaffPage() {
                 return;
             }
             try {
+                // Check if any employees exist. If not, this is the first user (Manager).
+                const employeesSnapshot = await getDocs(collection(firestore, 'employees'));
+                const isFirstUser = employeesSnapshot.empty;
+                const userRole = isFirstUser ? 'Manager' : role;
+      
                 const userCredential = await createUserWithEmailAndPassword(auth, email, password);
                 const user = userCredential.user;
 
@@ -116,7 +122,7 @@ export default function StaffPage() {
                     name: name,
                     email: email,
                     poste: poste,
-                    role: role || null,
+                    role: userRole || null,
                 });
                 
                 toast({ title: "Succès", description: `L'employé ${name} a été créé.` });
@@ -137,10 +143,21 @@ export default function StaffPage() {
         setIsDialogOpen(true);
     };
 
-    const handleDeleteClick = (staffId: string) => {
-        if (!firestore) return;
-        if(confirm("Êtes-vous sûr de vouloir supprimer cet employé ? Cette action est irréversible.")) {
-            deleteDocumentNonBlocking(doc(firestore, 'employees', staffId));
+    const handleDeleteClick = async (staffId: string, staffName: string) => {
+        if(confirm(`Êtes-vous sûr de vouloir supprimer l'employé ${staffName} ? Cette action est irréversible et supprimera son compte et ses données.`)) {
+            try {
+                await deleteEmployee({ employeeId: staffId });
+                toast({
+                    title: "Employé supprimé",
+                    description: `${staffName} a été supprimé avec succès.`,
+                });
+            } catch (error: any) {
+                toast({
+                    variant: "destructive",
+                    title: "Erreur de suppression",
+                    description: error.message || "Impossible de supprimer l'employé.",
+                });
+            }
         }
     }
     
@@ -181,7 +198,7 @@ export default function StaffPage() {
                 <DialogHeader>
                 <DialogTitle className="font-headline">{editingStaff ? "Modifier" : "Ajouter"} un employé</DialogTitle>
                 <DialogDescription>
-                    Remplissez les informations ci-dessous.
+                    {editingStaff ? "Modifiez les informations ci-dessous." : "Le premier utilisateur inscrit sera Manager. Pour les autres, un rôle doit être assigné."}
                 </DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
@@ -292,7 +309,7 @@ export default function StaffPage() {
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent>
                                     <DropdownMenuItem onClick={() => handleEditClick(staff)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleDeleteClick(staff.id)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleDeleteClick(staff.id, staff.name)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </TableCell>
@@ -367,3 +384,4 @@ export default function StaffPage() {
   );
 
     
+

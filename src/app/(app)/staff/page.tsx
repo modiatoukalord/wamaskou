@@ -175,6 +175,8 @@ export default function StaffPage() {
                     <SelectContent>
                         <SelectItem value="Boulanger">Boulanger</SelectItem>
                         <SelectItem value="Caissier(e)">Caissier(e)</SelectItem>
+                        <SelectItem value="Surveillant">Surveillant</SelectItem>
+                        <SelectItem value="Responsable boutique">Responsable boutique</SelectItem>
                     </SelectContent>
                 </Select>
               </div>

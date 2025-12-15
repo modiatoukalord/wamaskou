@@ -5,9 +5,10 @@ import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Archive, Users, LineChart, Store, Settings, BarChart3, Receipt, Truck, ClipboardList, CalendarDays, Landmark, Package, ShoppingCart, Warehouse, BookOpen } from "lucide-react";
 import React, { useMemo } from 'react';
-import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection } from "firebase/firestore";
-import type { ProductionLog, DistributionLog, Sale } from "@/lib/types";
+import { useFirebase, useCollection, useMemoFirebase, useUser } from "@/firebase";
+import { collection, doc } from "firebase/firestore";
+import type { ProductionLog, DistributionLog, Sale, StaffMember } from "@/lib/types";
+import { useDoc } from '@/firebase';
 
 
 const allNavItems = [
@@ -16,7 +17,7 @@ const allNavItems = [
   { href: '/production', label: 'Production', icon: ClipboardList, description: "Suivre la production journalière et les pertes.", roles: ['Manager', 'Gérant', 'Pointeur'] },
   { href: '/distribution', label: 'Distribution', icon: Truck, description: "Répartir la production entre les points de vente.", roles: ['Manager', 'Gérant', 'Pointeur'] },
   { href: '/procurement', label: 'Charges opérationnelles', icon: Receipt, description: "Gérer les charges variables (ingrédients, transport...)." , roles: ['Manager', 'Gérant']},
-  { href: '/staff', label: 'Personnel', icon: Users, description: "Gérer la liste des employés.", roles: ['Manager', 'Gérant'] },
+  { href: '/staff', label: 'Personnel', icon: Users, description: "Gérer la liste des employés.", roles: ['Manager'] },
   { href: '/schedule', label: 'Planning', icon: CalendarDays, description: "Planifier les horaires des employés.", roles: ['Manager', 'Gérant']},
   { href: '/reports', label: 'Rapports', icon: LineChart, description: "Visualiser les données financières.", roles: ['Manager'] },
   { href: '/cashflow', label: 'Flux de Trésorerie', icon: BarChart3, description: "Analyser les entrées et sorties d'argent.", roles: ['Manager', 'Gérant'] },
@@ -27,6 +28,14 @@ const allNavItems = [
 
 export default function DashboardPage() {
   const { firestore } = useFirebase();
+  const { user } = useUser();
+
+  const userDocRef = useMemoFirebase(() => {
+    if (!firestore || !user) return null;
+    return doc(firestore, 'employees', user.uid);
+  }, [firestore, user]);
+  const { data: currentUserData } = useDoc<StaffMember>(userDocRef);
+  const currentUserRole = currentUserData?.role;
 
   const productionLogsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'productionLogs') : null, [firestore]);
   const { data: productionData, isLoading: isLoadingProduction } = useCollection<ProductionLog>(productionLogsQuery);
@@ -36,6 +45,11 @@ export default function DashboardPage() {
 
   const salesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
   const { data: salesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
+
+  const navItems = useMemo(() => {
+    if (!currentUserRole) return [];
+    return allNavItems.filter(item => item.roles.includes(currentUserRole));
+  }, [currentUserRole]);
   
   const stockSummary = useMemo(() => {
     if (!productionData || !distributionData || !salesData) {
@@ -103,7 +117,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {allNavItems.map((item) => (
+        {navItems.map((item) => (
           <Link href={item.href} key={item.href}>
             <Card className="bg-card hover:bg-card/90 border-border hover:border-primary transition-all duration-300 transform hover:-translate-y-1 shadow-lg h-full">
               <CardHeader className="flex flex-col items-center text-center">

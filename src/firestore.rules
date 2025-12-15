@@ -29,84 +29,85 @@ service cloud.firestore {
 
     // Rules for collections
     match /employees/{employeeId} {
-      allow read: if isAnyAuthenticatedUser();
-      allow create: if isManager(); // Only managers can create new employees
-      allow update: if isManager(); // Only managers can update employee info
+      // Only a manager can create a new employee (see login page logic for the very first user)
+      allow create: if isManager() || (resource.data.role == 'Manager' && !exists(/databases/$(database)/documents/employees/$(request.auth.uid)));
+      // Authenticated users can see their own data, managers can see everyone
+      allow read: if isAnyAuthenticatedUser() && (request.auth.uid == employeeId || isManager());
+      // Managers can list all employees
+      allow list: if isManager();
+      // Only managers can update roles
+      allow update: if isManager();
+      // Only managers can delete users
       allow delete: if isManager();
     }
     
     match /orders/{orderId} {
-      allow read: if isPointeur();
+      allow read, list: if isPointeur();
       allow write: if isPointeur();
     }
 
     match /pointsOfSale/{pointOfSaleId} {
-      allow read: if isAnyAuthenticatedUser();
+      allow read, list: if isAnyAuthenticatedUser();
       allow write: if isManager();
     }
     
     match /products/{productId} {
-      allow read: if isAnyAuthenticatedUser();
+      allow read, list: if isAnyAuthenticatedUser();
       allow write: if isGerant();
     }
     
     match /inventoryItems/{inventoryItemId} {
-      allow read: if isAnyAuthenticatedUser();
+      allow read, list: if isAnyAuthenticatedUser();
       allow write: if isPointeur();
     }
     
     match /inventoryLogs/{logId} {
-        allow read: if isPointeur();
-        allow create: if isPointeur();
-        allow update, delete: if isGerant();
+      allow read, list: if isPointeur();
+      allow create: if isPointeur();
+      allow update, delete: if isGerant();
     }
 
     match /inventoryMovements/{movementId} {
-        allow read: if isPointeur();
-        allow create: if isPointeur();
-        allow update, delete: if isGerant();
+      allow read, list: if isPointeur();
+      allow create: if isPointeur();
+      allow update, delete: if isGerant();
     }
     
     match /expenses/{expenseId} {
-      allow read: if isGerant();
+      allow read, list: if isGerant();
       allow write: if isGerant();
     }
 
     match /expenses/{expenseId}/procurementItems/{procurementItemId} {
-      allow read: if isGerant();
+      allow read, list: if isGerant();
       allow write: if isGerant();
     }
 
     match /schedules/{scheduleId} {
-        allow read: if isAnyAuthenticatedUser();
-        allow write: if isGerant();
+      allow read, list: if isAnyAuthenticatedUser();
+      allow write: if isGerant();
     }
 
     match /productionLogs/{logId} {
-      allow read: if isPointeur();
+      allow read, list: if isPointeur();
       allow create: if isPointeur();
       allow update, delete: if isGerant();
     }
     
     match /distributionLogs/{logId} {
-        allow read: if isPointeur();
-        allow create: if isPointeur();
-        allow update, delete: if isGerant();
+      allow read, list: if isAnyAuthenticatedUser();
+      allow create: if isAnyAuthenticatedUser();
+      allow update, delete: if isGerant();
     }
 
     match /payrollTransactions/{transactionId} {
-      allow read: if isManager();
+      allow read, list: if isManager();
       allow write: if isManager();
     }
     
     match /recipes/{recipeId} {
-        allow read: if isGerant();
-        allow write: if isGerant();
-    }
-
-    // Default deny all other access
-    match /{document=**} {
-      allow read, write: if false;
+      allow read, list: if isGerant();
+      allow write: if isGerant();
     }
   }
 }

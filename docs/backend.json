@@ -270,10 +270,14 @@
           "type": "string",
           "description": "Full name of the employee."
         },
+        "poste": {
+          "type": "string",
+          "description": "Job title of the employee within the company."
+        },
         "role": {
           "type": "string",
           "enum": ["Pointeur", "Gérant", "Manager"],
-          "description": "Job position of the employee."
+          "description": "Application access role for the employee (optional)."
         },
         "email": {
             "type": "string",
@@ -297,7 +301,7 @@
       },
       "required": [
         "name",
-        "role",
+        "poste",
         "email"
       ]
     },

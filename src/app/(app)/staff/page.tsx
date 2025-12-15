@@ -42,7 +42,7 @@ export default function StaffPage() {
 
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const initialNewStaffState = { name: '', role: '' as StaffMember['role'], email: '', phone: '', hourlyRate: 0, contractHours: 0, monthlySalary: 0 };
+    const initialNewStaffState = { name: '', poste: '', email: '', phone: '', contractHours: 0, monthlySalary: 0, role: undefined as StaffMember['role'] | undefined };
     const [newStaff, setNewStaff] = useState(initialNewStaffState);
     const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
     const [filterEmployeeId, setFilterEmployeeId] = useState<string | null>(null);
@@ -70,32 +70,35 @@ export default function StaffPage() {
         stateToUpdate(prev => ({ ...prev, [id]: id === 'hourlyRate' || id === 'monthlySalary' || id === 'contractHours' ? parseFloat(value) || 0 : value }));
     };
 
-    const handleSelectChange = (value: StaffMember['role']) => {
+    const handleSelectChange = (field: 'poste' | 'role', value: string) => {
         const stateToUpdate = editingStaff ? setEditingStaff : setNewStaff;
         // @ts-ignore
-        stateToUpdate(prev => ({ ...prev, role: value }));
+        stateToUpdate(prev => ({ ...prev, [field]: value === 'none' ? undefined : value }));
     };
 
     const handleSaveEmployee = () => {
         if (!firestore) return;
         const employeeData = editingStaff || newStaff;
 
-        if (!employeeData.name || !employeeData.role || !employeeData.email) {
-            alert("Veuillez remplir le nom, le rôle et l'email.");
+        if (!employeeData.name || !employeeData.poste || !employeeData.email) {
+            alert("Veuillez remplir le nom, le poste et l'email.");
             return;
         }
 
+        const dataToSave = {
+            name: employeeData.name,
+            poste: employeeData.poste,
+            email: employeeData.email,
+            phone: employeeData.phone,
+            contractHours: employeeData.contractHours,
+            monthlySalary: employeeData.monthlySalary,
+            role: employeeData.role || null, // Ensure role is null if undefined
+        };
+
         if (editingStaff) {
-             updateDocumentNonBlocking(doc(firestore, 'employees', editingStaff.id), {
-                name: editingStaff.name,
-                role: editingStaff.role,
-                email: editingStaff.email,
-                phone: editingStaff.phone,
-                contractHours: editingStaff.contractHours,
-                monthlySalary: editingStaff.monthlySalary,
-            });
+             updateDocumentNonBlocking(doc(firestore, 'employees', editingStaff.id), dataToSave);
         } else {
-            addDocumentNonBlocking(collection(firestore, 'employees'), newStaff);
+            addDocumentNonBlocking(collection(firestore, 'employees'), dataToSave);
         }
 
         setNewStaff(initialNewStaffState);
@@ -147,7 +150,7 @@ export default function StaffPage() {
               Ajouter un employé
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[425px]">
+          <DialogContent className="sm:max-w-[480px]">
             <DialogHeader>
               <DialogTitle className="font-headline">{editingStaff ? "Modifier" : "Ajouter"} un employé</DialogTitle>
               <DialogDescription>
@@ -162,14 +165,21 @@ export default function StaffPage() {
                 <Input id="name" placeholder="ex: Jean Dupont" value={editingStaff?.name || newStaff.name} onChange={handleInputChange} className="col-span-3" />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="role" className="text-right">
-                  Rôle
+                <Label htmlFor="poste" className="text-right">
+                  Poste
                 </Label>
-                 <Select value={editingStaff?.role || newStaff.role} onValueChange={handleSelectChange}>
+                <Input id="poste" placeholder="ex: Boulanger" value={editingStaff?.poste || newStaff.poste} onChange={handleInputChange} className="col-span-3" />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="role" className="text-right">
+                  Rôle d'accès
+                </Label>
+                 <Select value={editingStaff?.role || newStaff.role || 'none'} onValueChange={(value) => handleSelectChange('role', value)}>
                     <SelectTrigger className="col-span-3">
                         <SelectValue placeholder="Sélectionnez un rôle" />
                     </SelectTrigger>
                     <SelectContent>
+                        <SelectItem value="none">Aucun accès</SelectItem>
                         <SelectItem value="Pointeur">Pointeur</SelectItem>
                         <SelectItem value="Gérant">Gérant</SelectItem>
                         <SelectItem value="Manager">Manager</SelectItem>
@@ -190,7 +200,7 @@ export default function StaffPage() {
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="contractHours" className="text-right">
-                  Volume Horaire
+                  Heures/mois
                 </Label>
                 <Input id="contractHours" type="number" placeholder="ex: 160" value={editingStaff?.contractHours || newStaff.contractHours || ''} onChange={handleInputChange} className="col-span-3" />
               </div>
@@ -217,29 +227,33 @@ export default function StaffPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Nom</TableHead>
-                  <TableHead>Rôle</TableHead>
+                  <TableHead>Poste</TableHead>
+                  <TableHead>Rôle d'accès</TableHead>
                   <TableHead>Contact</TableHead>
-                  <TableHead className="text-right">Volume Horaire</TableHead>
+                  <TableHead className="text-right">Salaire Mensuel</TableHead>
                   <TableHead className="w-[80px] text-center">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoadingStaff && (
                     <TableRow>
-                        <TableCell colSpan={5} className="text-center">Chargement du personnel...</TableCell>
+                        <TableCell colSpan={6} className="text-center">Chargement du personnel...</TableCell>
                     </TableRow>
                 )}
                 {staffData && staffData.map((staff) => (
                   <TableRow key={staff.id}>
                     <TableCell className="font-medium">{staff.name}</TableCell>
                     <TableCell>
-                      <Badge variant="secondary">{staff.role}</Badge>
+                      {staff.poste}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={staff.role ? "secondary" : "outline"}>{staff.role || "Aucun"}</Badge>
                     </TableCell>
                     <TableCell>
                         <div className="text-sm">{staff.email}</div>
                         <div className="text-xs text-muted-foreground">{staff.phone}</div>
                     </TableCell>
-                    <TableCell className="text-right">{staff.contractHours ? `${staff.contractHours}h/mois` : 'N/A'}</TableCell>
+                    <TableCell className="text-right">{staff.monthlySalary ? `${staff.monthlySalary.toLocaleString('fr-FR')} Fcfa` : 'N/A'}</TableCell>
                     <TableCell className="text-center">
                          <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -255,7 +269,7 @@ export default function StaffPage() {
                 ))}
                 {!isLoadingStaff && (!staffData || staffData.length === 0) && (
                      <TableRow>
-                        <TableCell colSpan={5} className="text-center">Aucun employé trouvé. Commencez par en ajouter un.</TableCell>
+                        <TableCell colSpan={6} className="text-center">Aucun employé trouvé. Commencez par en ajouter un.</TableCell>
                     </TableRow>
                 )}
               </TableBody>

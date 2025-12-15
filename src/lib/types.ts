@@ -58,7 +58,8 @@ export type Expense = {
 export type StaffMember = {
   id: string;
   name:string;
-  role: 'Pointeur' | 'Gérant' | 'Manager';
+  poste: string; // Job title within the company
+  role?: 'Pointeur' | 'Gérant' | 'Manager'; // Access role for the application (optional)
   email: string;
   phone: string;
   contractHours?: number;

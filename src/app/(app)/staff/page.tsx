@@ -33,12 +33,13 @@ import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useToast } from "@/hooks/use-toast";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
-import { deleteUserAccount } from "@/firebase/functions";
+import { useDeleteUserAccount } from "@/firebase/functions";
 
 export default function StaffPage() {
     const { auth, firestore } = useFirebase();
     const { user } = useUser();
     const { toast } = useToast();
+    const deleteUserAccount = useDeleteUserAccount();
 
     const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
     const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);

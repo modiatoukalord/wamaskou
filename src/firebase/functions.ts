@@ -25,15 +25,9 @@ interface DeleteUserResult {
  */
 export function useDeleteUserAccount() {
     const { firebaseApp } = useFirebase();
+    // It's safe to call getFunctions here because this hook will only be
+    // executed within a component that has access to the initialized FirebaseApp.
     const functions = getFunctions(firebaseApp);
     return httpsCallable<DeleteUserParams, DeleteUserResult>(functions, 'deleteUserAccount');
 }
-
-
-// Re-export deleteUserAccount for places where hooks can't be used, if necessary,
-// though using the hook is preferred. Note: This direct export requires
-// the Firebase app to be initialized before it's called.
-const functions = getFunctions();
-export const deleteUserAccount = httpsCallable<DeleteUserParams, DeleteUserResult>(functions, 'deleteUserAccount');
-
     

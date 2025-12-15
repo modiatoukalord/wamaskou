@@ -13,7 +13,7 @@ import { useDoc } from '@/firebase';
 
 const allNavItems = [
   { href: '/pos', label: 'Points de Vente', icon: Store, description: "Analyser la performance de chaque boutique.", roles: ['Manager', 'Gérant'] },
-  { href: '/inventory', label: 'Inventaire', icon: Archive, description: "Gérer les ingrédients et les produits finis.", roles: ['Manager', 'Gérant'] },
+  { href: '/inventory', label: 'Inventaire', icon: Archive, description: "Gérer les ingrédients et les produits finis.", roles: ['Manager', 'Gérant', 'Pointeur'] },
   { href: '/production', label: 'Production', icon: ClipboardList, description: "Suivre la production journalière et les pertes.", roles: ['Manager', 'Gérant', 'Pointeur'] },
   { href: '/distribution', label: 'Distribution', icon: Truck, description: "Répartir la production entre les points de vente.", roles: ['Manager', 'Gérant', 'Pointeur'] },
   { href: '/procurement', label: 'Charges opérationnelles', icon: Receipt, description: "Gérer les charges variables (ingrédients, transport...)." , roles: ['Manager', 'Gérant']},

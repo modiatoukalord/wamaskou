@@ -465,46 +465,6 @@ export default function SettingsPage() {
                 </Table>
             </CardContent>
         </Card>
-
-        {/* Danger Zone */}
-        <Card className="border-destructive">
-            <CardHeader>
-                <CardTitle className="text-destructive flex items-center gap-2">
-                    <AlertTriangle />
-                    Zone de Danger
-                </CardTitle>
-                <CardDescription>
-                    Ces actions sont irréversibles. Soyez certain avant de continuer.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                        <Button variant="destructive">
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Réinitialiser toutes les données
-                        </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>Êtes-vous absolument sûr ?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                Cette action est irréversible. Toutes les données de l'application (ventes, inventaire, employés, etc.) seront définitivement supprimées.
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                            <AlertDialogCancel>Annuler</AlertDialogCancel>
-                            <AlertDialogAction onClick={handleResetData}>
-                                Oui, supprimer toutes les données
-                            </AlertDialogAction>
-                        </AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-                <p className="text-sm text-muted-foreground mt-2">
-                    Ceci est utile pour réinitialiser l'application pour une nouvelle période ou pour effacer les données de test.
-                </p>
-            </CardContent>
-        </Card>
     </div>
   );
 }

@@ -20,7 +20,7 @@ const allNavItems = [
   { href: '/staff', label: 'Personnel', icon: Users, description: "Gérer la liste des employés.", roles: ['Manager'] },
   { href: '/schedule', label: 'Planning', icon: CalendarDays, description: "Planifier les horaires des employés.", roles: ['Manager', 'Gérant']},
   { href: '/reports', label: 'Rapports', icon: LineChart, description: "Visualiser les données financières.", roles: ['Manager'] },
-  { href: '/cashflow', label: 'Flux de Trésorerie', icon: BarChart3, description: "Analyser les entrées et sorties d'argent.", roles: ['Manager', 'Gérant'] },
+  { href: '/cashflow', label: 'Flux de Trésorerie', icon: BarChart3, description: "Analyser les entrées et sorties d'argent.", roles: ['Manager'] },
   { href: '/payroll', label: 'Paie', icon: Landmark, description: "Gérer la paie et les salaires des employés.", roles: ['Manager'] },
   { href: '/recipes', label: 'Recettes', icon: BookOpen, description: "Gérer les recettes des produits finis.", roles: ['Manager', 'Gérant'] },
   { href: '/settings', label: 'Paramètres', icon: Settings, description: "Gérer les produits et les points de vente.", roles: ['Manager'] },

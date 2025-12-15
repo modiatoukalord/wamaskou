@@ -309,7 +309,6 @@ export default function StaffPage() {
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent>
                                     <DropdownMenuItem onClick={() => handleEditClick(staff)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleDeleteClick(staff.id, staff.name)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </TableCell>
@@ -384,4 +383,5 @@ export default function StaffPage() {
   );
 
     
+
 

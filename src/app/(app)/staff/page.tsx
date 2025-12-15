@@ -168,7 +168,15 @@ export default function StaffPage() {
                 <Label htmlFor="poste" className="text-right">
                   Poste
                 </Label>
-                <Input id="poste" placeholder="ex: Boulanger" value={editingStaff?.poste || newStaff.poste} onChange={handleInputChange} className="col-span-3" />
+                <Select value={editingStaff?.poste || newStaff.poste || ''} onValueChange={(value) => handleSelectChange('poste', value)}>
+                    <SelectTrigger className="col-span-3">
+                        <SelectValue placeholder="Sélectionnez un poste" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="Boulanger">Boulanger</SelectItem>
+                        <SelectItem value="Caissier(e)">Caissier(e)</SelectItem>
+                    </SelectContent>
+                </Select>
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="role" className="text-right">

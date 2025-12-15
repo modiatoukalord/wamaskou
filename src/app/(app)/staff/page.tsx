@@ -27,14 +27,15 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import React, { useState, useEffect, useMemo } from 'react';
 import { useFirebase, useCollection, useMemoFirebase, useUser } from '@/firebase';
-import { collection, addDoc, doc } from 'firebase/firestore';
+import { collection, addDoc, doc, setDoc } from 'firebase/firestore';
 import type { StaffMember, Shift } from '@/lib/types';
 import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import { createEmployee } from '@/ai/flows/create-employee-flow';
 import { useToast } from "@/hooks/use-toast";
+import { createUserWithEmailAndPassword } from "firebase/auth";
+import { FirebaseError } from "firebase/app";
 
 export default function StaffPage() {
-    const { firestore } = useFirebase();
+    const { auth, firestore } = useFirebase();
     const { user } = useUser();
     const { toast } = useToast();
 
@@ -89,7 +90,7 @@ export default function StaffPage() {
     };
 
     const handleSaveEmployee = async () => {
-        if (!firestore) return;
+        if (!firestore || !auth) return;
         
         if (editingStaff) { // Logic for updating an existing employee
             const { name, poste, email, phone, contractHours, monthlySalary, role } = editingStaff;
@@ -107,20 +108,22 @@ export default function StaffPage() {
                 return;
             }
             try {
-                const result = await createEmployee({
-                    email,
-                    password,
-                    name,
-                    poste,
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                const user = userCredential.user;
+
+                const employeeDocRef = doc(firestore, 'employees', user.uid);
+                await setDoc(employeeDocRef, {
+                    name: name,
+                    email: email,
+                    poste: poste,
                     role: role || null,
                 });
-                if (result.success) {
-                    toast({ title: "Succès", description: `L'employé ${name} a été créé.` });
-                } else {
-                    throw new Error(result.message);
-                }
-            } catch (error: any) {
-                toast({ variant: 'destructive', title: "Erreur de création", description: error.message || "Une erreur s'est produite." });
+                
+                toast({ title: "Succès", description: `L'employé ${name} a été créé.` });
+
+            } catch (e) {
+                 const error = e as FirebaseError;
+                 toast({ variant: 'destructive', title: "Erreur de création", description: error.message || "Une erreur s'est produite." });
             }
         }
 
@@ -349,7 +352,7 @@ export default function StaffPage() {
                     <TableCell>{shift.startTime} - {shift.endTime}</TableCell>
                   </TableRow>
                 ))}
-                 {!isLoadingSchedules && (!upcomingShfits || upcomingShifts.length === 0) && (
+                 {!isLoadingSchedules && (!upcomingShifts || upcomingShifts.length === 0) && (
                      <TableRow>
                         <TableCell colSpan={3} className="text-center">
                             {filterEmployeeId ? "Aucun planning à venir pour cet employé." : "Aucun planning trouvé."}
@@ -362,4 +365,5 @@ export default function StaffPage() {
         </Card>
     </div>
   );
-}
+
+    

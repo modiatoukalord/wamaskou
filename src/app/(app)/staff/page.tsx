@@ -26,13 +26,17 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import React, { useState, useEffect, useMemo } from 'react';
-import { useFirebase, useCollection, useMemoFirebase } from '@/firebase';
+import { useFirebase, useCollection, useMemoFirebase, useUser } from '@/firebase';
 import { collection, addDoc, doc } from 'firebase/firestore';
 import type { StaffMember, Shift } from '@/lib/types';
-import { addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { createEmployee } from '@/ai/flows/create-employee-flow';
+import { useToast } from "@/hooks/use-toast";
 
 export default function StaffPage() {
     const { firestore } = useFirebase();
+    const { user } = useUser();
+    const { toast } = useToast();
 
     const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
     const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
@@ -42,10 +46,18 @@ export default function StaffPage() {
 
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const initialNewStaffState = { name: '', poste: '', email: '', phone: '', contractHours: 0, monthlySalary: 0, role: undefined as StaffMember['role'] | undefined };
+    const initialNewStaffState = { name: '', poste: '', email: '', phone: '', contractHours: 0, monthlySalary: 0, role: undefined as StaffMember['role'] | undefined, password: '' };
     const [newStaff, setNewStaff] = useState(initialNewStaffState);
     const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
     const [filterEmployeeId, setFilterEmployeeId] = useState<string | null>(null);
+
+    const currentUserRole = useMemo(() => {
+        if (!user || !staffData) return null;
+        const currentUserData = staffData.find(staff => staff.id === user.uid);
+        return currentUserData?.role || null;
+    }, [user, staffData]);
+
+    const isManager = currentUserRole === 'Manager';
 
     const upcomingShifts = useMemo(() => {
         if (!scheduleData) return [];
@@ -76,29 +88,40 @@ export default function StaffPage() {
         stateToUpdate(prev => ({ ...prev, [field]: value === 'none' ? undefined : value }));
     };
 
-    const handleSaveEmployee = () => {
+    const handleSaveEmployee = async () => {
         if (!firestore) return;
-        const employeeData = editingStaff || newStaff;
-
-        if (!employeeData.name || !employeeData.poste || !employeeData.email) {
-            alert("Veuillez remplir le nom, le poste et l'email.");
-            return;
-        }
-
-        const dataToSave = {
-            name: employeeData.name,
-            poste: employeeData.poste,
-            email: employeeData.email,
-            phone: employeeData.phone,
-            contractHours: employeeData.contractHours,
-            monthlySalary: employeeData.monthlySalary,
-            role: employeeData.role || null, // Ensure role is null if undefined
-        };
-
-        if (editingStaff) {
-             updateDocumentNonBlocking(doc(firestore, 'employees', editingStaff.id), dataToSave);
-        } else {
-            addDocumentNonBlocking(collection(firestore, 'employees'), dataToSave);
+        
+        if (editingStaff) { // Logic for updating an existing employee
+            const { name, poste, email, phone, contractHours, monthlySalary, role } = editingStaff;
+            if (!name || !poste || !email) {
+                toast({ variant: 'destructive', title: "Erreur", description: "Veuillez remplir le nom, le poste et l'email." });
+                return;
+            }
+            const dataToSave = { name, poste, email, phone, contractHours, monthlySalary, role: role || null };
+            updateDocumentNonBlocking(doc(firestore, 'employees', editingStaff.id), dataToSave);
+            toast({ title: "Succès", description: "Employé mis à jour." });
+        } else { // Logic for creating a new employee
+            const { name, poste, email, role, password } = newStaff;
+            if (!name || !poste || !email || !password) {
+                toast({ variant: 'destructive', title: "Erreur", description: "Nom, poste, email et mot de passe sont requis." });
+                return;
+            }
+            try {
+                const result = await createEmployee({
+                    email,
+                    password,
+                    name,
+                    poste,
+                    role: role || null,
+                });
+                if (result.success) {
+                    toast({ title: "Succès", description: `L'employé ${name} a été créé.` });
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (error: any) {
+                toast({ variant: 'destructive', title: "Erreur de création", description: error.message || "Une erreur s'est produite." });
+            }
         }
 
         setNewStaff(initialNewStaffState);
@@ -137,95 +160,89 @@ export default function StaffPage() {
             </Button>
             <h1 className="text-3xl font-headline font-bold tracking-tight">Gestion du Personnel</h1>
         </div>
-        <Dialog open={isDialogOpen} onOpenChange={(open) => {
-            setIsDialogOpen(open);
-            if (!open) {
-                setEditingStaff(null);
-                setNewStaff(initialNewStaffState);
-            }
-        }}>
-          <DialogTrigger asChild>
-            <Button onClick={openNewDialog}>
-              <PlusCircle className="mr-2 h-4 w-4" />
-              Ajouter un employé
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[480px]">
-            <DialogHeader>
-              <DialogTitle className="font-headline">{editingStaff ? "Modifier" : "Ajouter"} un employé</DialogTitle>
-              <DialogDescription>
-                Remplissez les informations ci-dessous.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="name" className="text-right">
-                  Nom
-                </Label>
-                <Input id="name" placeholder="ex: Jean Dupont" value={editingStaff?.name || newStaff.name} onChange={handleInputChange} className="col-span-3" />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="poste" className="text-right">
-                  Poste
-                </Label>
-                <Select value={editingStaff?.poste || newStaff.poste || ''} onValueChange={(value) => handleSelectChange('poste', value)}>
-                    <SelectTrigger className="col-span-3">
-                        <SelectValue placeholder="Sélectionnez un poste" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="Boulanger">Boulanger</SelectItem>
-                        <SelectItem value="Caissier(e)">Caissier(e)</SelectItem>
-                        <SelectItem value="Surveillant">Surveillant</SelectItem>
-                        <SelectItem value="Responsable boutique">Responsable boutique</SelectItem>
-                    </SelectContent>
-                </Select>
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="role" className="text-right">
-                  Rôle d'accès
-                </Label>
-                 <Select value={editingStaff?.role || newStaff.role || 'none'} onValueChange={(value) => handleSelectChange('role', value)}>
-                    <SelectTrigger className="col-span-3">
-                        <SelectValue placeholder="Sélectionnez un rôle" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="none">Aucun accès</SelectItem>
-                        <SelectItem value="Pointeur">Pointeur</SelectItem>
-                        <SelectItem value="Gérant">Gérant</SelectItem>
-                        <SelectItem value="Manager">Manager</SelectItem>
-                    </SelectContent>
-                </Select>
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="email" className="text-right">
-                  Email
-                </Label>
-                <Input id="email" type="email" placeholder="ex: email@example.com" value={editingStaff?.email || newStaff.email} onChange={handleInputChange} className="col-span-3" />
-              </div>
-               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="phone" className="text-right">
-                  Téléphone
-                </Label>
-                <Input id="phone" type="tel" placeholder="ex: 123-456-7890" value={editingStaff?.phone || newStaff.phone} onChange={handleInputChange} className="col-span-3" />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="contractHours" className="text-right">
-                  Heures/mois
-                </Label>
-                <Input id="contractHours" type="number" placeholder="ex: 160" value={editingStaff?.contractHours || newStaff.contractHours || ''} onChange={handleInputChange} className="col-span-3" />
-              </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="monthlySalary" className="text-right">
-                  Salaire Mensuel
-                </Label>
-                <Input id="monthlySalary" type="number" placeholder="0.00" value={editingStaff?.monthlySalary || newStaff.monthlySalary || ''} onChange={handleInputChange} className="col-span-3" />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="button" onClick={handleSaveEmployee}>{editingStaff ? "Enregistrer les modifications" : "Créer l'employé"}</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        {isManager && (
+            <Dialog open={isDialogOpen} onOpenChange={(open) => {
+                setIsDialogOpen(open);
+                if (!open) {
+                    setEditingStaff(null);
+                    setNewStaff(initialNewStaffState);
+                }
+            }}>
+            <DialogTrigger asChild>
+                <Button onClick={openNewDialog}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Ajouter un employé
+                </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[480px]">
+                <DialogHeader>
+                <DialogTitle className="font-headline">{editingStaff ? "Modifier" : "Ajouter"} un employé</DialogTitle>
+                <DialogDescription>
+                    Remplissez les informations ci-dessous.
+                </DialogDescription>
+                </DialogHeader>
+                <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="name" className="text-right">Nom</Label>
+                        <Input id="name" placeholder="ex: Jean Dupont" value={editingStaff?.name || newStaff.name} onChange={handleInputChange} className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="email" className="text-right">Email</Label>
+                        <Input id="email" type="email" placeholder="ex: email@example.com" value={editingStaff?.email || newStaff.email} onChange={handleInputChange} className="col-span-3" disabled={!!editingStaff} />
+                    </div>
+                    {!editingStaff && (
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="password" className="text-right">Mot de passe</Label>
+                            <Input id="password" type="password" placeholder="Mot de passe temporaire" value={newStaff.password} onChange={handleInputChange} className="col-span-3" />
+                        </div>
+                    )}
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="poste" className="text-right">Poste</Label>
+                        <Select value={editingStaff?.poste || newStaff.poste || ''} onValueChange={(value) => handleSelectChange('poste', value)}>
+                            <SelectTrigger className="col-span-3">
+                                <SelectValue placeholder="Sélectionnez un poste" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Boulanger">Boulanger</SelectItem>
+                                <SelectItem value="Caissier(e)">Caissier(e)</SelectItem>
+                                <SelectItem value="Surveillant">Surveillant</SelectItem>
+                                <SelectItem value="Responsable boutique">Responsable boutique</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="role" className="text-right">Rôle d'accès</Label>
+                        <Select value={editingStaff?.role || newStaff.role || 'none'} onValueChange={(value) => handleSelectChange('role', value)}>
+                            <SelectTrigger className="col-span-3">
+                                <SelectValue placeholder="Sélectionnez un rôle" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="none">Aucun accès</SelectItem>
+                                <SelectItem value="Pointeur">Pointeur</SelectItem>
+                                <SelectItem value="Gérant">Gérant</SelectItem>
+                                <SelectItem value="Manager">Manager</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="phone" className="text-right">Téléphone</Label>
+                        <Input id="phone" type="tel" placeholder="ex: 123-456-7890" value={editingStaff?.phone || newStaff.phone} onChange={handleInputChange} className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="contractHours" className="text-right">Heures/mois</Label>
+                        <Input id="contractHours" type="number" placeholder="ex: 160" value={editingStaff?.contractHours || newStaff.contractHours || ''} onChange={handleInputChange} className="col-span-3" />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                        <Label htmlFor="monthlySalary" className="text-right">Salaire Mensuel</Label>
+                        <Input id="monthlySalary" type="number" placeholder="0.00" value={editingStaff?.monthlySalary || newStaff.monthlySalary || ''} onChange={handleInputChange} className="col-span-3" />
+                    </div>
+                </div>
+                <DialogFooter>
+                <Button type="button" onClick={handleSaveEmployee}>{editingStaff ? "Enregistrer les modifications" : "Créer l'employé"}</Button>
+                </DialogFooter>
+            </DialogContent>
+            </Dialog>
+        )}
       </div>
 
         <Card>
@@ -241,7 +258,7 @@ export default function StaffPage() {
                   <TableHead>Rôle d'accès</TableHead>
                   <TableHead>Contact</TableHead>
                   <TableHead className="text-right">Salaire Mensuel</TableHead>
-                  <TableHead className="w-[80px] text-center">Actions</TableHead>
+                  {isManager && <TableHead className="w-[80px] text-center">Actions</TableHead>}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -264,17 +281,19 @@ export default function StaffPage() {
                         <div className="text-xs text-muted-foreground">{staff.phone}</div>
                     </TableCell>
                     <TableCell className="text-right">{staff.monthlySalary ? `${staff.monthlySalary.toLocaleString('fr-FR')} Fcfa` : 'N/A'}</TableCell>
-                    <TableCell className="text-center">
-                         <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent>
-                                <DropdownMenuItem onClick={() => handleEditClick(staff)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleDeleteClick(staff.id)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </TableCell>
+                    {isManager && (
+                        <TableCell className="text-center">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent>
+                                    <DropdownMenuItem onClick={() => handleEditClick(staff)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => handleDeleteClick(staff.id)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </TableCell>
+                    )}
                   </TableRow>
                 ))}
                 {!isLoadingStaff && (!staffData || staffData.length === 0) && (
@@ -330,7 +349,7 @@ export default function StaffPage() {
                     <TableCell>{shift.startTime} - {shift.endTime}</TableCell>
                   </TableRow>
                 ))}
-                 {!isLoadingSchedules && (!upcomingShifts || upcomingShifts.length === 0) && (
+                 {!isLoadingSchedules && (!upcomingShfits || upcomingShifts.length === 0) && (
                      <TableRow>
                         <TableCell colSpan={3} className="text-center">
                             {filterEmployeeId ? "Aucun planning à venir pour cet employé." : "Aucun planning trouvé."}

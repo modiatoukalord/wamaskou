@@ -7,13 +7,12 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useAuth } from '@/firebase';
+import { useFirebase } from '@/firebase';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { FirebaseError } from 'firebase/app';
 import { collection, getDocs, doc, setDoc } from 'firebase/firestore';
-import { useFirebase } from '@/firebase';
 
 export default function LoginPage() {
   const { auth, firestore } = useFirebase();
@@ -27,20 +26,20 @@ export default function LoginPage() {
   const [registerPassword, setRegisterPassword] = useState('');
 
   const handleLogin = async () => {
+    if (!auth) return;
     try {
       await signInWithEmailAndPassword(auth, loginEmail, loginPassword);
       toast({ title: 'Connexion réussie', description: 'Bienvenue !' });
       router.push('/');
     } catch (e) {
       const error = e as FirebaseError;
-      toast({ variant: 'destructive', title: 'Erreur de connexion', description: error.message });
+      toast({ variant: 'destructive', title: 'Erreur de connexion', description: "Email ou mot de passe incorrect." });
     }
   };
 
   const handleRegister = async () => {
+    if (!auth || !firestore) return;
     try {
-      if (!firestore) throw new Error("Firestore is not available");
-
       // Check if any employees exist
       const employeesSnapshot = await getDocs(collection(firestore, 'employees'));
       const isFirstUser = employeesSnapshot.empty;
@@ -48,18 +47,18 @@ export default function LoginPage() {
       const userCredential = await createUserWithEmailAndPassword(auth, registerEmail, registerPassword);
       const user = userCredential.user;
 
-      const role = isFirstUser ? 'Manager' : 'Pointeur'; // First user is a Manager
+      const role = isFirstUser ? 'Manager' : undefined; // First user is a Manager, others have no role by default
 
       // Create employee document using the user's UID as the document ID
       const employeeDocRef = doc(firestore, 'employees', user.uid);
       await setDoc(employeeDocRef, {
         name: registerName,
         email: registerEmail,
+        poste: 'Indéfini',
         role: role,
-        // No need to store uid inside the doc if it's the ID, but can be useful for queries
       });
       
-      toast({ title: 'Inscription réussie', description: `Bienvenue ${registerName} ! Votre rôle est : ${role}` });
+      toast({ title: 'Inscription réussie', description: `Bienvenue ${registerName} ! ${isFirstUser ? "Vous êtes le premier utilisateur et avez le rôle de Manager." : "Votre compte a été créé."}` });
       router.push('/');
     } catch (e) {
       const error = e as FirebaseError;
@@ -99,7 +98,7 @@ export default function LoginPage() {
           <Card>
             <CardHeader>
               <CardTitle className="font-headline">Inscription</CardTitle>
-              <CardDescription>Créez un nouveau compte. Le premier utilisateur sera administrateur.</CardDescription>
+              <CardDescription>Créez un compte. Le premier utilisateur sera automatiquement administrateur.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
                <div className="space-y-2">

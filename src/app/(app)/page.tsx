@@ -15,14 +15,15 @@ import { cn } from '@/lib/utils';
 
 
 const allNavItems = [
-  { href: '/pos', label: 'Points de Vente', icon: Store, description: "Analyser la performance de chaque boutique.", roles: ['Manager', 'Gérant'] },
-  { href: '/inventory', label: 'Inventaire', icon: Archive, description: "Gérer les ingrédients et les produits finis.", roles: ['Manager', 'Gérant', 'Pointeur'] },
-  { href: '/production', label: 'Production', icon: ClipboardList, description: "Suivre la production journalière et les pertes.", roles: ['Manager', 'Gérant', 'Pointeur'] },
-  { href: '/distribution', label: 'Distribution', icon: Truck, description: "Répartir la production entre les points de vente.", roles: ['Manager', 'Gérant', 'Pointeur'] },
-  { href: '/procurement', label: 'Charges opérationnelles', icon: Receipt, description: "Gérer les charges variables (ingrédients, transport...)." , roles: ['Manager', 'Gérant']},
+  { href: '/pos', label: 'Points de Vente', icon: Store, description: "Analyser la performance de chaque boutique.", roles: ['Manager'] },
+  { href: '/inventory', label: 'Inventaire', icon: Archive, description: "Gérer les ingrédients et les produits finis.", roles: ['Manager', 'Pointeur'] },
+  { href: '/production', label: 'Production', icon: ClipboardList, description: "Suivre la production journalière et les pertes.", roles: ['Manager', 'Pointeur'] },
+  { href: '/distribution', label: 'Distribution', icon: Truck, description: "Répartir la production entre les points de vente.", roles: ['Manager', 'Pointeur'] },
+  { href: '/procurement', label: 'Charges opérationnelles', icon: Receipt, description: "Gérer les charges variables (ingrédients, transport...)." , roles: ['Manager']},
   { href: '/staff', label: 'Personnel', icon: Users, description: "Gérer la liste des employés.", roles: ['Manager'] },
-  { href: '/schedule', label: 'Planning', icon: CalendarDays, description: "Planifier les horaires des employés.", roles: ['Manager', 'Gérant']},
+  { href: '/schedule', label: 'Planning', icon: CalendarDays, description: "Planifier les horaires des employés.", roles: ['Manager']},
   { href: '/reports', label: 'Rapports', icon: LineChart, description: "Visualiser les données financières.", roles: ['Manager'] },
+  { href: '/cashflow', label: 'Flux de Trésorerie', icon: BarChart3, description: "Analyser les entrées et sorties d'argent.", roles: ['Manager'] },
   { href: '/payroll', label: 'Paie', icon: Landmark, description: "Gérer la paie et les salaires des employés.", roles: ['Manager'] },
   { href: '/settings', label: 'Paramètres', icon: Settings, description: "Gérer les produits et les points de vente.", roles: ['Manager'] },
 ];

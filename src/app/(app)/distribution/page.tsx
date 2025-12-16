@@ -123,6 +123,18 @@ export default function DistributionPage() {
                 productName: item.productName,
                 quantity: parseInt(item.quantity)
             }));
+        
+        for (const item of validItems) {
+            const stock = availableStock[item.productName] ?? 0;
+            if (item.quantity > stock) {
+                toast({
+                    variant: 'destructive',
+                    title: 'Stock insuffisant',
+                    description: `La quantité pour ${item.productName} (${item.quantity}) dépasse le stock disponible (${stock}).`,
+                });
+                return;
+            }
+        }
 
         if (validItems.length === 0) {
              toast({ variant: 'destructive', title: "Erreur", description: "Veuillez ajouter au moins un produit avec une quantité valide." });
@@ -251,6 +263,20 @@ export default function DistributionPage() {
         if (!productsData) return [];
         return Array.from(new Set(productsData.map(p => p.name))).sort();
     }, [productsData]);
+
+    const isSaveDisabled = useMemo(() => {
+        // Disable if no POS is selected or if there are no items
+        if (!selectedPointOfSaleId || items.length === 0) {
+            return true;
+        }
+
+        // Disable if any item's quantity exceeds available stock
+        return items.some(item => {
+            const quantity = parseInt(item.quantity);
+            const stock = availableStock[item.productName] ?? 0;
+            return isNaN(quantity) || quantity <= 0 || quantity > stock;
+        });
+    }, [items, availableStock, selectedPointOfSaleId]);
 
 
     return (
@@ -413,7 +439,7 @@ export default function DistributionPage() {
                                 </Button>
                             </div>
                             <DialogFooter>
-                                <Button type="submit" onClick={handleSaveDistribution}>Enregistrer</Button>
+                                <Button type="submit" onClick={handleSaveDistribution} disabled={isSaveDisabled}>Enregistrer</Button>
                             </DialogFooter>
                         </DialogContent>
                     </Dialog>
@@ -506,5 +532,3 @@ export default function DistributionPage() {
         </div>
     );
 }
-
-    

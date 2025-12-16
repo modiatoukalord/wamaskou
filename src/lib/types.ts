@@ -1,3 +1,4 @@
+
 export type Sale = {
   id: string;
   customerName?: string; // Optional for PoS sales
@@ -59,7 +60,7 @@ export type StaffMember = {
   id: string;
   name:string;
   poste: string; // Job title within the company
-  role?: 'Pointeur' | 'Gérant' | 'Manager'; // Access role for the application (optional)
+  role?: 'Pointeur' | 'Gérant' | 'Manager' | 'RAF' | 'Responsable PEC'; // Access role for the application (optional)
   email: string;
   phone: string;
   contractHours?: number;
@@ -135,3 +136,4 @@ export type Recipe = {
     
 
     
+

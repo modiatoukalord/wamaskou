@@ -119,6 +119,7 @@ export default function StaffPage() {
 
                 const role = isFirstUser ? 'Manager' : undefined; // First user is a Manager, others have no role by default
 
+                // Create employee document using the user's UID as the document ID
                 const employeeDocRef = doc(firestore, 'employees', user.uid);
                 await setDoc(employeeDocRef, {
                     name: name,
@@ -233,9 +234,9 @@ export default function StaffPage() {
                             <SelectContent>
                                 <SelectItem value="Tabliste">Tabliste</SelectItem>
                                 <SelectItem value="Fournier">Fournier</SelectItem>
-                                <SelectItem value="vendeur">vendeur</SelectItem>
-                                <SelectItem value="pointeur">pointeur</SelectItem>
-                                <SelectItem value="livreur">livreur</SelectItem>
+                                <SelectItem value="vendeur">Vendeur</SelectItem>
+                                <SelectItem value="pointeur">Pointeur</SelectItem>
+                                <SelectItem value="livreur">Livreur</SelectItem>
                                 <SelectItem value="Superviseur">Superviseur</SelectItem>
                                 <SelectItem value="RAF">RAF</SelectItem>
                                 <SelectItem value="Technicien GE">Technicien GE</SelectItem>
@@ -254,6 +255,8 @@ export default function StaffPage() {
                                 <SelectItem value="Pointeur">Pointeur</SelectItem>
                                 <SelectItem value="Gérant">Gérant</SelectItem>
                                 <SelectItem value="Manager">Manager</SelectItem>
+                                <SelectItem value="RAF">RAF</SelectItem>
+                                <SelectItem value="Responsable PEC">Responsable PEC</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -318,7 +321,9 @@ export default function StaffPage() {
                         <TableCell className="text-center">
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" disabled={isPending}><MoreHorizontal /></Button>
+                                    <Button variant="ghost" size="icon" disabled={isPending || staff.id === user?.uid}>
+                                        <MoreHorizontal />
+                                    </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent>
                                     <DropdownMenuItem onClick={() => handleEditClick(staff)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
@@ -398,5 +403,3 @@ export default function StaffPage() {
     </div>
   );
 }
-
-    

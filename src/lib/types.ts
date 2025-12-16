@@ -56,11 +56,13 @@ export type Expense = {
   amount: number;
 };
 
+export type Role = 'Pointeur' | 'Manager' | 'RAF' | 'Responsable PEC';
+
 export type StaffMember = {
   id: string;
   name:string;
   poste: string; // Job title within the company
-  role?: 'Pointeur' | 'Manager' | 'RAF' | 'Responsable PEC'; // Access role for the application (optional)
+  role?: Role; // Access role for the application (optional)
   email: string;
   phone: string;
   contractHours?: number;
@@ -132,7 +134,14 @@ export type Recipe = {
         unit: string;
     }[];
 };
+
+// Types for Permissions
+export type RolePermissions = {
+    id?: Role; // Le nom du rôle (ex: "Pointeur")
+    allowedRoutes: string[]; // Liste des routes autorisées (ex: ["/inventory", "/production"])
+};
     
     
 
     
+

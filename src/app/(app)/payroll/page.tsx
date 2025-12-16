@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Landmark, Send, DollarSign, X } from "lucide-react";
+import { ArrowLeft, Landmark, Send, DollarSign, X, MoreHorizontal, Edit, Trash2 } from "lucide-react";
 import Link from "next/link";
 import {
     Dialog,
@@ -14,19 +14,28 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { StaffMember, PayrollTransaction } from "@/lib/types";
 import { useState, useMemo, useEffect } from "react";
 import { format } from "date-fns";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, addDoc } from "firebase/firestore";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { collection, doc } from "firebase/firestore";
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
 
 
 export default function PayrollPage() {
   const { firestore } = useFirebase();
+  const { toast } = useToast();
 
   const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
   const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
@@ -34,10 +43,17 @@ export default function PayrollPage() {
   const payrollQuery = useMemoFirebase(() => firestore ? collection(firestore, 'payrollTransactions') : null, [firestore]);
   const { data: payrollTransactions, isLoading: isLoadingPayroll } = useCollection<PayrollTransaction>(payrollQuery);
 
-
   const totalMonthlyPayroll = staffData?.reduce((sum, staff) => sum + (staff.monthlySalary || 0), 0) || 0; 
+  
+  const [isPayDialogOpen, setIsPayDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null);
+  const [editingTransaction, setEditingTransaction] = useState<PayrollTransaction | null>(null);
+
   const [paymentAmount, setPaymentAmount] = useState<number | string>('');
+  const [paymentNote, setPaymentNote] = useState('');
+  const [paymentDate, setPaymentDate] = useState(new Date().toISOString().substring(0, 10));
+
   const [filterEmployeeId, setFilterEmployeeId] = useState<string | null>(null);
 
   const totalPaidThisMonth = useMemo(() => {
@@ -63,6 +79,9 @@ export default function PayrollPage() {
   const handlePayClick = (staff: StaffMember) => {
     setSelectedStaff(staff);
     setPaymentAmount(staff.monthlySalary || 0);
+    setPaymentNote('');
+    setPaymentDate(new Date().toISOString().substring(0, 10));
+    setIsPayDialogOpen(true);
   };
   
   const handleConfirmPayment = () => {
@@ -70,22 +89,55 @@ export default function PayrollPage() {
     
     const amount = Number(paymentAmount);
     if(isNaN(amount) || amount <= 0) {
-      alert("Veuillez entrer un montant de paiement valide.");
+      toast({ variant: 'destructive', title: "Erreur", description: "Veuillez entrer un montant de paiement valide." });
       return;
     }
 
     const transaction: Omit<PayrollTransaction, 'id'> = {
       staffId: selectedStaff.id,
       staffName: selectedStaff.name,
-      date: new Date().toISOString(),
+      date: paymentDate,
       amount: amount,
-      // note: // we can add a note field if needed
+      note: paymentNote,
     };
 
     addDocumentNonBlocking(collection(firestore, 'payrollTransactions'), transaction);
+    toast({ title: "Succès", description: `Paiement de ${amount.toLocaleString('fr-FR')} Fcfa enregistré pour ${selectedStaff.name}.` });
     
-    setSelectedStaff(null);
-    setPaymentAmount('');
+    setIsPayDialogOpen(false);
+  };
+  
+  const handleEditClick = (transaction: PayrollTransaction) => {
+    setEditingTransaction(transaction);
+    setIsEditDialogOpen(true);
+  };
+
+  const handleUpdateTransaction = () => {
+    if (!firestore || !editingTransaction) return;
+
+    const amount = Number(editingTransaction.amount);
+     if(isNaN(amount) || amount <= 0) {
+      toast({ variant: 'destructive', title: "Erreur", description: "Veuillez entrer un montant de paiement valide." });
+      return;
+    }
+
+    const transactionToUpdate = {
+        amount: amount,
+        note: editingTransaction.note || '',
+        date: editingTransaction.date,
+    };
+
+    updateDocumentNonBlocking(doc(firestore, 'payrollTransactions', editingTransaction.id), transactionToUpdate);
+    toast({ title: "Mise à jour réussie", description: "La transaction a été mise à jour." });
+    
+    setIsEditDialogOpen(false);
+    setEditingTransaction(null);
+  };
+  
+  const handleDeleteTransaction = (transactionId: string) => {
+    if (!firestore) return;
+    deleteDocumentNonBlocking(doc(firestore, 'payrollTransactions', transactionId));
+    toast({ title: "Suppression réussie", description: "La transaction a été supprimée." });
   };
 
   return (
@@ -135,7 +187,7 @@ export default function PayrollPage() {
           <CardDescription>Salaires et taux pour la période actuelle.</CardDescription>
         </CardHeader>
         <CardContent>
-           <Dialog>
+           <Dialog open={isPayDialogOpen} onOpenChange={setIsPayDialogOpen}>
                 <Table>
                     <TableHeader>
                     <TableRow>
@@ -167,33 +219,31 @@ export default function PayrollPage() {
                     ))}
                     </TableBody>
                 </Table>
-                 {selectedStaff && (
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle className="font-headline">Payer {selectedStaff.name}</DialogTitle>
-                            <DialogDescription>
-                                Confirmez le montant du paiement et ajoutez une note si nécessaire.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="amount" className="text-right">Montant</Label>
-                                <Input id="amount" type="number" value={paymentAmount} onChange={(e) => setPaymentAmount(e.target.value)} className="col-span-3" />
-                            </div>
-                             <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="date" className="text-right">Date</Label>
-                                <Input id="date" type="date" defaultValue={new Date().toISOString().substring(0, 10)} className="col-span-3" />
-                            </div>
-                             <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="note" className="text-right">Note</Label>
-                                <Input id="note" placeholder="ex: Prime de fin d'année" className="col-span-3" />
-                            </div>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle className="font-headline">Payer {selectedStaff?.name}</DialogTitle>
+                        <DialogDescription>
+                            Confirmez le montant du paiement et ajoutez une note si nécessaire.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="amount" className="text-right">Montant</Label>
+                            <Input id="amount" type="number" value={paymentAmount} onChange={(e) => setPaymentAmount(e.target.value)} className="col-span-3" />
                         </div>
-                        <DialogFooter>
-                            <Button type="submit" onClick={handleConfirmPayment}>Confirmer le paiement</Button>
-                        </DialogFooter>
-                    </DialogContent>
-                 )}
+                         <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="date" className="text-right">Date</Label>
+                            <Input id="date" type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} className="col-span-3" />
+                        </div>
+                         <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="note" className="text-right">Note</Label>
+                            <Input id="note" placeholder="ex: Prime de fin d'année" value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} className="col-span-3" />
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button type="submit" onClick={handleConfirmPayment}>Confirmer le paiement</Button>
+                    </DialogFooter>
+                </DialogContent>
            </Dialog>
         </CardContent>
       </Card>
@@ -234,22 +284,50 @@ export default function PayrollPage() {
                         <TableHead>Employé</TableHead>
                         <TableHead>Note</TableHead>
                         <TableHead className="text-right">Montant</TableHead>
+                        <TableHead className="w-[80px] text-center">Actions</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {isLoadingPayroll ? (
-                      <TableRow><TableCell colSpan={4} className="text-center">Chargement...</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={5} className="text-center">Chargement...</TableCell></TableRow>
                     ) : (filteredTransactions || []).map((tx) => (
                         <TableRow key={tx.id}>
                             <TableCell>{format(new Date(tx.date), 'dd/MM/yyyy')}</TableCell>
                             <TableCell className="font-medium">{tx.staffName}</TableCell>
                             <TableCell className="text-muted-foreground">{tx.note}</TableCell>
                             <TableCell className="text-right">{tx.amount.toLocaleString('fr-FR')} Fcfa</TableCell>
+                            <TableCell className="text-center">
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent>
+                                        <DropdownMenuItem onClick={() => handleEditClick(tx)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
+                                        <AlertDialog>
+                                            <AlertDialogTrigger asChild>
+                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</DropdownMenuItem>
+                                            </AlertDialogTrigger>
+                                            <AlertDialogContent>
+                                                <AlertDialogHeader>
+                                                    <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                                                    <AlertDialogDescription>
+                                                        Cette action est irréversible et supprimera définitivement cette transaction de paie.
+                                                    </AlertDialogDescription>
+                                                </AlertDialogHeader>
+                                                <AlertDialogFooter>
+                                                    <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                    <AlertDialogAction onClick={() => handleDeleteTransaction(tx.id)}>Supprimer</AlertDialogAction>
+                                                </AlertDialogFooter>
+                                            </AlertDialogContent>
+                                        </AlertDialog>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </TableCell>
                         </TableRow>
                     ))}
                      {!isLoadingPayroll && filteredTransactions.length === 0 && (
                          <TableRow>
-                            <TableCell colSpan={4} className="text-center h-24">
+                            <TableCell colSpan={5} className="text-center h-24">
                                 {filterEmployeeId ? "Aucune transaction pour cet employé." : "Aucune transaction trouvée."}
                             </TableCell>
                         </TableRow>
@@ -258,7 +336,36 @@ export default function PayrollPage() {
             </Table>
         </CardContent>
       </Card>
-
+      
+      {editingTransaction && (
+          <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+              <DialogContent>
+                  <DialogHeader>
+                      <DialogTitle>Modifier la transaction</DialogTitle>
+                      <DialogDescription>
+                          Mettez à jour les détails du paiement pour {editingTransaction.staffName}.
+                      </DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-4 py-4">
+                      <div className="grid grid-cols-4 items-center gap-4">
+                          <Label htmlFor="edit-date" className="text-right">Date</Label>
+                          <Input id="edit-date" type="date" value={editingTransaction.date.substring(0, 10)} onChange={(e) => setEditingTransaction(p => p ? {...p, date: e.target.value} : null)} className="col-span-3" />
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                          <Label htmlFor="edit-amount" className="text-right">Montant</Label>
+                          <Input id="edit-amount" type="number" value={editingTransaction.amount} onChange={(e) => setEditingTransaction(p => p ? {...p, amount: Number(e.target.value)} : null)} className="col-span-3" />
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                          <Label htmlFor="edit-note" className="text-right">Note</Label>
+                          <Input id="edit-note" value={editingTransaction.note || ''} onChange={(e) => setEditingTransaction(p => p ? {...p, note: e.target.value} : null)} className="col-span-3" />
+                      </div>
+                  </div>
+                  <DialogFooter>
+                      <Button onClick={handleUpdateTransaction}>Enregistrer les modifications</Button>
+                  </DialogFooter>
+              </DialogContent>
+          </Dialog>
+      )}
     </div>
   );
 }

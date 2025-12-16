@@ -113,17 +113,18 @@ export default function StaffPage() {
                 // Check if any employees exist. If not, this is the first user (Manager).
                 const employeesSnapshot = await getDocs(collection(firestore, 'employees'));
                 const isFirstUser = employeesSnapshot.empty;
-                const userRole = isFirstUser ? 'Manager' : role;
       
                 const userCredential = await createUserWithEmailAndPassword(auth, email, password);
                 const user = userCredential.user;
+
+                const role = isFirstUser ? 'Manager' : undefined; // First user is a Manager, others have no role by default
 
                 const employeeDocRef = doc(firestore, 'employees', user.uid);
                 await setDoc(employeeDocRef, {
                     name: name,
                     email: email,
                     poste: poste,
-                    role: userRole || null,
+                    role: role,
                 });
                 
                 toast({ title: "Succès", description: `L'employé ${name} a été créé.` });
@@ -230,10 +231,15 @@ export default function StaffPage() {
                                 <SelectValue placeholder="Sélectionnez un poste" />
                             </SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="Boulanger">Boulanger</SelectItem>
-                                <SelectItem value="Caissier(e)">Caissier(e)</SelectItem>
-                                <SelectItem value="Surveillant">Surveillant</SelectItem>
-                                <SelectItem value="Responsable boutique">Responsable boutique</SelectItem>
+                                <SelectItem value="Tabliste">Tabliste</SelectItem>
+                                <SelectItem value="Fournier">Fournier</SelectItem>
+                                <SelectItem value="vendeur">vendeur</SelectItem>
+                                <SelectItem value="pointeur">pointeur</SelectItem>
+                                <SelectItem value="livreur">livreur</SelectItem>
+                                <SelectItem value="Superviseur">Superviseur</SelectItem>
+                                <SelectItem value="RAF">RAF</SelectItem>
+                                <SelectItem value="Technicien GE">Technicien GE</SelectItem>
+                                <SelectItem value="Technicien Four">Technicien Four</SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -392,3 +398,5 @@ export default function StaffPage() {
     </div>
   );
 }
+
+    

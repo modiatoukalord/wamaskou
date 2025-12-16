@@ -115,14 +115,14 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
         {navItems.map((item) => (
           <Link href={item.href} key={item.href}>
             <Card className="bg-card hover:bg-card/90 border-border hover:border-primary transition-all duration-300 transform hover:-translate-y-1 shadow-lg h-full">
-              <CardHeader className="flex flex-col items-center text-center">
-                <item.icon className="h-10 w-10 text-primary mb-4" />
-                <CardTitle className="font-headline text-xl text-card-foreground">{item.label}</CardTitle>
-                <CardDescription className="mt-2 text-center text-muted-foreground">{item.description}</CardDescription>
+              <CardHeader className="flex flex-col items-center text-center p-4">
+                <item.icon className="h-8 w-8 text-primary mb-2" />
+                <CardTitle className="font-headline text-base text-card-foreground">{item.label}</CardTitle>
+                <CardDescription className="mt-1 text-center text-xs text-muted-foreground">{item.description}</CardDescription>
               </CardHeader>
             </Card>
           </Link>

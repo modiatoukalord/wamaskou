@@ -6,44 +6,30 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, ArrowUpCircle, ArrowDownCircle, DollarSign, PlusCircle } from "lucide-react";
+import { ArrowLeft, ArrowUpCircle, ArrowDownCircle, DollarSign, X, Calendar as CalendarIcon } from "lucide-react";
 import Link from "next/link";
-import { format } from "date-fns";
+import { format, startOfWeek, endOfWeek } from "date-fns";
 import { fr } from "date-fns/locale";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, where } from "firebase/firestore";
-import type { Sale, Expense, PayrollTransaction } from "@/lib/types";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
-
-type Period = 'day' | 'week' | 'month' | 'year';
+import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
+import { collection, query } from "firebase/firestore";
+import type { Sale, Expense, PayrollTransaction } from "@/lib/types";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { cn } from "@/lib/utils";
 
 type Transaction = {
     date: string;
     type: 'inflow' | 'outflow';
-    category: 'Vente' | 'Approvisionnement' | 'Paie' | 'Autre';
+    category: 'Vente' | 'Dépense' | 'Paie';
     description: string;
     amount: number;
 }
 
-const initialTransactionState = {
-    type: 'outflow' as 'inflow' | 'outflow',
-    category: 'Commande' as 'Commande' | 'Vente interne' | 'Autres',
-    date: new Date().toISOString().substring(0, 10),
-    description: '',
-    amount: '',
-};
-
-
 export default function CashflowPage() {
     const { firestore } = useFirebase();
 
-    // Firestore data hooks
-    const salesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'orders'), where('status', '==', 'Paid')) : null, [firestore]);
+    const salesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'orders')) : null, [firestore]);
     const { data: salesData, isLoading: salesLoading } = useCollection<Sale>(salesQuery);
 
     const expensesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'expenses') : null, [firestore]);
@@ -52,27 +38,31 @@ export default function CashflowPage() {
     const payrollQuery = useMemoFirebase(() => firestore ? collection(firestore, 'payrollTransactions') : null, [firestore]);
     const { data: payrollData, isLoading: payrollLoading } = useCollection<PayrollTransaction>(payrollQuery);
 
-    const [period, setPeriod] = useState<Period>('month');
+    const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
+    const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+    const [filterDate, setFilterDate] = useState<Date | undefined>();
 
     const allTransactions = useMemo((): Transaction[] => {
         const transactions: Transaction[] = [];
 
         salesData?.forEach(sale => {
-            transactions.push({
-                date: sale.date,
-                type: 'inflow',
-                category: 'Vente',
-                description: sale.customerName ? `Vente - ${sale.customerName}` : sale.pointOfSaleName ? `Vente PdV - ${sale.pointOfSaleName}` : 'Vente',
-                amount: sale.total,
-            });
+            if (sale.status === 'Paid') {
+                transactions.push({
+                    date: sale.date,
+                    type: 'inflow',
+                    category: 'Vente',
+                    description: sale.customerName ? `Vente - ${sale.customerName}` : sale.pointOfSaleName ? `Vente PdV - ${sale.pointOfSaleName}` : 'Vente',
+                    amount: sale.total,
+                });
+            }
         });
 
         expensesData?.forEach(expense => {
             transactions.push({
                 date: expense.date,
                 type: 'outflow',
-                category: expense.category === 'Matières premières' ? 'Approvisionnement' : 'Autre',
-                description: expense.description,
+                category: 'Dépense',
+                description: `${expense.category} - ${expense.description}`,
                 amount: expense.amount,
             });
         });
@@ -90,42 +80,48 @@ export default function CashflowPage() {
         return transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [salesData, expensesData, payrollData]);
     
+    const years = useMemo(() => {
+        if (!allTransactions) return [new Date().getFullYear()];
+        return Array.from(new Set(allTransactions.map(tx => new Date(tx.date).getFullYear()))).sort((a, b) => b - a);
+    }, [allTransactions]);
+
+    const months = [
+        { value: 0, label: "Janvier" }, { value: 1, label: "Février" }, { value: 2, label: "Mars" },
+        { value: 3, label: "Avril" }, { value: 4, label: "Mai" }, { value: 5, label: "Juin" },
+        { value: 6, label: "Juillet" }, { value: 7, label: "Août" }, { value: 8, label: "Septembre" },
+        { value: 9, label: "Octobre" }, { value: 10, label: "Novembre" }, { value: 11, label: "Décembre" },
+    ];
+    
+    const filteredTransactions = useMemo(() => {
+        return allTransactions.filter(tx => {
+            const txDate = new Date(tx.date);
+            if (filterDate) {
+                return txDate.toDateString() === filterDate.toDateString();
+            }
+            return txDate.getMonth() === selectedMonth && txDate.getFullYear() === selectedYear;
+        });
+    }, [allTransactions, selectedMonth, selectedYear, filterDate]);
+
     const { inflows, outflows, netFlow } = useMemo(() => {
         let inflows = 0;
         let outflows = 0;
-        const now = new Date();
-
-        allTransactions.forEach(tx => {
-            const txDate = new Date(tx.date);
-            let include = false;
-            switch (period) {
-                case 'day': include = txDate.toDateString() === now.toDateString(); break;
-                case 'week': 
-                    const startOfWeek = new Date(now.setDate(now.getDate() - now.getDay()));
-                    const endOfWeek = new Date(now.setDate(now.getDate() - now.getDay() + 6));
-                    include = txDate >= startOfWeek && txDate <= endOfWeek;
-                    break;
-                case 'month': include = txDate.getMonth() === now.getMonth() && txDate.getFullYear() === now.getFullYear(); break;
-                case 'year': include = txDate.getFullYear() === now.getFullYear(); break;
-            }
-
-            if (include) {
-                if (tx.type === 'inflow') {
-                    inflows += tx.amount;
-                } else {
-                    outflows += tx.amount;
-                }
+        
+        filteredTransactions.forEach(tx => {
+            if (tx.type === 'inflow') {
+                inflows += tx.amount;
+            } else {
+                outflows += tx.amount;
             }
         });
         
         return { inflows, outflows, netFlow: inflows - outflows };
-    }, [allTransactions, period]);
+    }, [filteredTransactions]);
 
     const isLoading = salesLoading || expensesLoading || payrollLoading;
 
     return (
         <div className="space-y-6">
-             <div className="flex items-center justify-between">
+             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                     <Button asChild variant="outline" size="icon">
                         <Link href="/">
@@ -135,15 +131,55 @@ export default function CashflowPage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Flux de Trésorerie</h1>
                 </div>
-                <div className="flex items-center gap-4">
-                    <Tabs defaultValue="month" onValueChange={(value) => setPeriod(value as Period)}>
-                        <TabsList>
-                            <TabsTrigger value="day">Jour</TabsTrigger>
-                            <TabsTrigger value="week">Semaine</TabsTrigger>
-                            <TabsTrigger value="month">Mois</TabsTrigger>
-                            <TabsTrigger value="year">Année</TabsTrigger>
-                        </TabsList>
-                    </Tabs>
+                <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                    <Select value={String(selectedMonth)} onValueChange={(value) => setSelectedMonth(Number(value))} disabled={!!filterDate}>
+                        <SelectTrigger className="w-full sm:w-[150px]">
+                            <SelectValue placeholder="Mois" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {months.map(month => (
+                                <SelectItem key={month.value} value={String(month.value)}>{month.label}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                     <Select value={String(selectedYear)} onValueChange={(value) => setSelectedYear(Number(value))} disabled={!!filterDate}>
+                        <SelectTrigger className="w-full sm:w-[100px]">
+                            <SelectValue placeholder="Année" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {years.map(year => (
+                                <SelectItem key={year} value={String(year)}>{year}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                        <Button
+                            variant={"outline"}
+                            className={cn(
+                            "w-full justify-start text-left font-normal md:w-[240px]",
+                            !filterDate && "text-muted-foreground"
+                            )}
+                        >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {filterDate ? format(filterDate, "PPP", { locale: fr }) : <span>Choisir une date</span>}
+                        </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                        <Calendar
+                            mode="single"
+                            selected={filterDate}
+                            onSelect={setFilterDate}
+                            initialFocus
+                            locale={fr}
+                        />
+                        </PopoverContent>
+                    </Popover>
+                     {filterDate && (
+                        <Button variant="ghost" size="icon" onClick={() => setFilterDate(undefined)}>
+                            <X className="h-4 w-4" />
+                        </Button>
+                    )}
                 </div>
             </div>
 
@@ -179,7 +215,13 @@ export default function CashflowPage() {
 
              <Card>
                 <CardHeader>
-                    <CardTitle className="font-headline">Historique des Transactions</CardTitle>
+                    <CardTitle className="font-headline">
+                        Historique des Transactions pour {
+                            filterDate 
+                            ? `le ${format(filterDate, "dd MMMM yyyy", { locale: fr })}`
+                            : `${months.find(m => m.value === selectedMonth)?.label} ${selectedYear}`
+                        }
+                    </CardTitle>
                 </CardHeader>
                 <CardContent>
                     <Table>
@@ -195,7 +237,7 @@ export default function CashflowPage() {
                         <TableBody>
                              {isLoading ? (
                                 <TableRow><TableCell colSpan={5} className="text-center">Chargement...</TableCell></TableRow>
-                            ) : allTransactions.map((tx, index) => (
+                            ) : filteredTransactions.map((tx, index) => (
                                 <TableRow key={index}>
                                     <TableCell>{format(new Date(tx.date), 'dd/MM/yyyy', {locale: fr})}</TableCell>
                                     <TableCell>
@@ -212,8 +254,8 @@ export default function CashflowPage() {
                                     </TableCell>
                                 </TableRow>
                             ))}
-                            {!isLoading && allTransactions.length === 0 && (
-                                <TableRow><TableCell colSpan={5} className="text-center">Aucune transaction pour la période.</TableCell></TableRow>
+                            {!isLoading && filteredTransactions.length === 0 && (
+                                <TableRow><TableCell colSpan={5} className="text-center h-24">Aucune transaction pour la période sélectionnée.</TableCell></TableRow>
                             )}
                         </TableBody>
                     </Table>

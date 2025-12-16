@@ -60,7 +60,7 @@ export type StaffMember = {
   id: string;
   name:string;
   poste: string; // Job title within the company
-  role?: 'Pointeur' | 'Gérant' | 'Manager' | 'RAF' | 'Responsable PEC'; // Access role for the application (optional)
+  role?: 'Pointeur' | 'Manager' | 'RAF' | 'Responsable PEC'; // Access role for the application (optional)
   email: string;
   phone: string;
   contractHours?: number;
@@ -136,4 +136,3 @@ export type Recipe = {
     
 
     
-

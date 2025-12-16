@@ -253,7 +253,6 @@ export default function StaffPage() {
                             <SelectContent>
                                 <SelectItem value="none">Aucun accès</SelectItem>
                                 <SelectItem value="Pointeur">Pointeur</SelectItem>
-                                <SelectItem value="Gérant">Gérant</SelectItem>
                                 <SelectItem value="Manager">Manager</SelectItem>
                                 <SelectItem value="RAF">RAF</SelectItem>
                                 <SelectItem value="Responsable PEC">Responsable PEC</SelectItem>

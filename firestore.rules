@@ -17,14 +17,9 @@ service cloud.firestore {
       return getUserRole() == 'Manager';
     }
 
-    function isGerant() {
-      let role = getUserRole();
-      return role == 'Gérant' || role == 'Manager';
-    }
-
     function isPointeur() {
       let role = getUserRole();
-      return role == 'Pointeur' || role == 'Gérant' || role == 'Manager';
+      return role == 'Pointeur' || role == 'Manager';
     }
 
     // Rules for collections
@@ -53,7 +48,7 @@ service cloud.firestore {
     
     match /products/{productId} {
       allow read, list: if isAnyAuthenticatedUser();
-      allow write: if isGerant();
+      allow write: if isManager();
     }
     
     match /inventoryItems/{inventoryItemId} {
@@ -64,40 +59,40 @@ service cloud.firestore {
     match /inventoryLogs/{logId} {
       allow read, list: if isPointeur();
       allow create: if isPointeur();
-      allow update, delete: if isGerant();
+      allow update, delete: if isManager();
     }
 
     match /inventoryMovements/{movementId} {
       allow read, list: if isPointeur();
       allow create: if isPointeur();
-      allow update, delete: if isGerant();
+      allow update, delete: if isManager();
     }
     
     match /expenses/{expenseId} {
-      allow read, list: if isGerant();
-      allow write: if isGerant();
+      allow read, list: if isManager();
+      allow write: if isManager();
     }
 
     match /expenses/{expenseId}/procurementItems/{procurementItemId} {
-      allow read, list: if isGerant();
-      allow write: if isGerant();
+      allow read, list: if isManager();
+      allow write: if isManager();
     }
 
     match /schedules/{scheduleId} {
       allow read, list: if isAnyAuthenticatedUser();
-      allow write: if isGerant();
+      allow write: if isManager();
     }
 
     match /productionLogs/{logId} {
       allow read, list: if isPointeur();
       allow create: if isPointeur();
-      allow update, delete: if isGerant();
+      allow update, delete: if isManager();
     }
     
     match /distributionLogs/{logId} {
       allow read, list: if isAnyAuthenticatedUser();
       allow create: if isAnyAuthenticatedUser();
-      allow update, delete: if isGerant();
+      allow update, delete: if isManager();
     }
 
     match /payrollTransactions/{transactionId} {
@@ -106,8 +101,8 @@ service cloud.firestore {
     }
     
     match /recipes/{recipeId} {
-      allow read, list: if isGerant();
-      allow write: if isGerant();
+      allow read, list: if isManager();
+      allow write: if isManager();
     }
   }
 }

@@ -3,12 +3,15 @@
 
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Archive, Users, LineChart, Store, Settings, BarChart3, Receipt, Truck, ClipboardList, CalendarDays, Landmark, Package, ShoppingCart, Warehouse, BookOpen } from "lucide-react";
+import { Archive, Users, LineChart, Store, Settings, BarChart3, Receipt, Truck, ClipboardList, CalendarDays, Landmark, Package, ShoppingCart, Warehouse, BookOpen, ChevronDown } from "lucide-react";
 import React, { useMemo } from 'react';
 import { useFirebase, useCollection, useMemoFirebase, useUser } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 import type { ProductionLog, DistributionLog, Sale, StaffMember } from "@/lib/types";
 import { useDoc } from '@/firebase';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 
 const allNavItems = [
@@ -20,7 +23,6 @@ const allNavItems = [
   { href: '/staff', label: 'Personnel', icon: Users, description: "Gérer la liste des employés.", roles: ['Manager'] },
   { href: '/schedule', label: 'Planning', icon: CalendarDays, description: "Planifier les horaires des employés.", roles: ['Manager', 'Gérant']},
   { href: '/reports', label: 'Rapports', icon: LineChart, description: "Visualiser les données financières.", roles: ['Manager'] },
-  { href: '/cashflow', label: 'Flux de Trésorerie', icon: BarChart3, description: "Analyser les entrées et sorties d'argent.", roles: ['Manager'] },
   { href: '/payroll', label: 'Paie', icon: Landmark, description: "Gérer la paie et les salaires des employés.", roles: ['Manager'] },
   { href: '/settings', label: 'Paramètres', icon: Settings, description: "Gérer les produits et les points de vente.", roles: ['Manager'] },
 ];
@@ -82,7 +84,51 @@ export default function DashboardPage() {
         <p className="text-muted-foreground mt-2">Bienvenue ! Sélectionnez une section pour commencer.</p>
       </div>
 
-       <div className="grid gap-4 md:grid-cols-3">
+       <Collapsible className="space-y-2 md:hidden">
+        <CollapsibleTrigger asChild>
+            <Button variant="outline" className="w-full">
+                Afficher les statistiques
+                <ChevronDown className="ml-2 h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+            </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+             <div className="grid gap-4 pt-2">
+                <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Production Totale (Vendable)</CardTitle>
+                    <Package className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                    {isLoading ? <div className="h-8 w-1/2 bg-muted rounded animate-pulse"></div> : <div className="text-2xl font-bold">{stockSummary.totalProduced} Unités</div>}
+                    <p className="text-xs text-muted-foreground">Total des articles produits prêts à la vente.</p>
+                </CardContent>
+                </Card>
+                <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Ventes Totales</CardTitle>
+                    <ShoppingCart className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                    {isLoading ? <div className="h-8 w-1/2 bg-muted rounded animate-pulse"></div> : <div className="text-2xl font-bold">{stockSummary.totalSold} Unités</div>}
+                    <p className="text-xs text-muted-foreground">Total des articles vendus (PdV + Commandes).</p>
+                </CardContent>
+                </Card>
+                <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Stock Central (Pour Commandes)</CardTitle>
+                    <Warehouse className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                    {isLoading ? <div className="h-8 w-1/2 bg-muted rounded animate-pulse"></div> : <div className="text-2xl font-bold">{stockSummary.centralStock} Unités</div>}
+                    <p className="text-xs text-muted-foreground">Stock disponible pour les commandes directes.</p>
+                </CardContent>
+                </Card>
+            </div>
+        </CollapsibleContent>
+       </Collapsible>
+
+
+       <div className="hidden md:grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Production Totale (Vendable)</CardTitle>

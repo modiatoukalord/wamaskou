@@ -8,7 +8,7 @@
         "uid": { "type": "string", "description": "The user's unique ID." },
         "email": { "type": "string", "format": "email", "description": "The user's email address." },
         "displayName": { "type": "string", "description": "The user's display name." },
-        "role": { "type": "string", "enum": ["Manager", "Gérant", "Pointeur"], "description": "The user's role in the application." }
+        "role": { "type": "string", "enum": ["Manager", "Pointeur"], "description": "The user's role in the application." }
       },
       "required": ["uid", "email"]
     },
@@ -235,7 +235,7 @@
         "category": {
           "type": "string",
           "description": "Category of the expense (e.g., rent, utilities, supplies).",
-          "enum": ["Transport", "Maintenance", "Matières premières", "Autres"]
+          "enum": ["Logistique", "Maintenance", "Matières premières", "Autres"]
         },
         "amount": {
           "type": "number",
@@ -288,7 +288,7 @@
         },
         "role": {
           "type": "string",
-          "enum": ["Pointeur", "Gérant", "Manager"],
+          "enum": ["Pointeur", "Manager", "RAF", "Responsable PEC"],
           "description": "Application access role for the employee (optional)."
         },
         "email": {
@@ -559,3 +559,5 @@
     ]
   }
 }
+
+    

@@ -3,9 +3,9 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, PlusCircle, ChevronDown, X, Building, Calendar as CalendarIcon } from "lucide-react";
+import { ArrowLeft, PlusCircle, ChevronDown, X, Building, Calendar as CalendarIcon, MoreHorizontal, Edit, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { format } from "date-fns";
+import { format, isToday, parseISO } from "date-fns";
 import { fr } from "date-fns/locale";
 import React, { useState, useMemo, useEffect } from "react";
 import {
@@ -17,21 +17,29 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query } from "firebase/firestore";
+import { collection, query, doc } from "firebase/firestore";
 import type { Product, PointOfSale, ProductionLog, DistributionLog, Sale } from "@/lib/types";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 
 export default function DistributionPage() {
     const { firestore } = useFirebase();
+    const { toast } = useToast();
 
     const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
     const { data: productsData, isLoading: isLoadingProducts } = useCollection<Product>(productsQuery);
@@ -49,6 +57,7 @@ export default function DistributionPage() {
     const { data: salesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [editingLog, setEditingLog] = useState<DistributionLog | null>(null);
     const [items, setItems] = useState([{ productName: '', quantity: '' }]);
     const [selectedPointOfSaleId, setSelectedPointOfSaleId] = useState('');
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
@@ -104,7 +113,7 @@ export default function DistributionPage() {
 
     const handleSaveDistribution = () => {
         if (!firestore || !selectedPointOfSaleId) {
-            alert("Veuillez sélectionner un point de vente.");
+            toast({ variant: 'destructive', title: "Erreur", description: "Veuillez sélectionner un point de vente." });
             return;
         }
 
@@ -116,25 +125,52 @@ export default function DistributionPage() {
             }));
 
         if (validItems.length === 0) {
-            alert("Veuillez ajouter au moins un produit avec une quantité valide.");
+             toast({ variant: 'destructive', title: "Erreur", description: "Veuillez ajouter au moins un produit avec une quantité valide." });
             return;
         }
 
         const pointOfSale = pointsOfSaleData?.find(pos => pos.id === selectedPointOfSaleId);
 
-        const distributionLog: Omit<DistributionLog, 'id'> = {
+        const distributionLogData = {
             date: dialogDate,
             pointOfSaleId: selectedPointOfSaleId,
             pointOfSaleName: pointOfSale?.name || 'Inconnu',
             items: validItems
         };
 
-        addDocumentNonBlocking(collection(firestore, 'distributionLogs'), distributionLog);
+        if (editingLog) {
+            updateDocumentNonBlocking(doc(firestore, 'distributionLogs', editingLog.id), distributionLogData);
+            toast({ title: "Succès", description: "Le bon de distribution a été mis à jour." });
+        } else {
+            addDocumentNonBlocking(collection(firestore, 'distributionLogs'), distributionLogData);
+            toast({ title: "Succès", description: "Le bon de distribution a été enregistré." });
+        }
 
         setIsDialogOpen(false);
-        setItems([{ productName: '', quantity: '' }]);
-        setSelectedPointOfSaleId('');
     };
+    
+     const openDialog = (logToEdit: DistributionLog | null = null) => {
+        setEditingLog(logToEdit);
+        if (logToEdit) {
+            setSelectedPointOfSaleId(logToEdit.pointOfSaleId);
+            setDialogDate(logToEdit.date);
+            setItems(logToEdit.items.map(item => ({ productName: item.productName, quantity: String(item.quantity) })));
+        } else {
+            setSelectedPointOfSaleId('');
+            setDialogDate(new Date().toISOString().substring(0, 10));
+            setItems([{ productName: '', quantity: '' }]);
+        }
+        setIsDialogOpen(true);
+    };
+
+    const handleDeleteLog = (logId: string) => {
+        if (!firestore) return;
+        if (confirm("Êtes-vous sûr de vouloir supprimer ce bon de distribution ?")) {
+            deleteDocumentNonBlocking(doc(firestore, 'distributionLogs', logId));
+            toast({ title: "Supprimé", description: "Le bon de distribution a été supprimé." });
+        }
+    };
+
 
     const groupedByDate = useMemo(() => {
         if (!filteredData) return {};
@@ -186,6 +222,10 @@ export default function DistributionPage() {
     
         // 2. Subtract all distributed items of this product to any POS
         distributionData.forEach(d => {
+            // If we are editing a log, temporarily add back its items to the stock
+            const isEditingThisLog = editingLog && editingLog.id === d.id;
+            if (isEditingThisLog) return;
+
             d.items.forEach(item => {
                 if (stock[item.productName] !== undefined) {
                     stock[item.productName] -= item.quantity;
@@ -205,7 +245,7 @@ export default function DistributionPage() {
         });
     
         return stock;
-    }, [productionData, distributionData, salesData, productsData]);
+    }, [productionData, distributionData, salesData, productsData, editingLog]);
 
     const allProducts = useMemo(() => {
         if (!productsData) return [];
@@ -277,24 +317,16 @@ export default function DistributionPage() {
                     </div>
                     </div>
             <div className="flex justify-end">
-                    <Dialog open={isDialogOpen} onOpenChange={(open) => {
-                        setIsDialogOpen(open);
-                        if (!open) {
-                            setItems([{ productName: '', quantity: '' }]);
-                            setSelectedPointOfSaleId('');
-                        } else {
-                            setDialogDate(new Date().toISOString().substring(0, 10));
-                        }
-                    }}>
+                    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
-                            <Button className="w-full sm:w-auto">
+                            <Button className="w-full sm:w-auto" onClick={() => openDialog()}>
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Nouvelle Distribution
                             </Button>
                         </DialogTrigger>
                         <DialogContent className="sm:max-w-2xl">
                             <DialogHeader>
-                                <DialogTitle className="font-headline">Créer un nouveau bon de distribution</DialogTitle>
+                                <DialogTitle className="font-headline">{editingLog ? "Modifier le" : "Créer un nouveau"} bon de distribution</DialogTitle>
                                 <DialogDescription>
                                     Remplissez les détails pour enregistrer une nouvelle distribution de produits. Le stock disponible est basé sur la production vendable du jour.
                                 </DialogDescription>
@@ -334,11 +366,14 @@ export default function DistributionPage() {
                                                     <SelectValue placeholder="Sélectionnez un produit" />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {isLoadingProducts ? <SelectItem value="loading" disabled>Chargement...</SelectItem> : allProducts.map(product => (
-                                                        <SelectItem key={product} value={product}>
-                                                            {product} (Dispo: {availableStock[product] || 0})
-                                                        </SelectItem>
-                                                    ))}
+                                                    {isLoadingProducts ? <SelectItem value="loading" disabled>Chargement...</SelectItem> : allProducts.map(product => {
+                                                        const currentItemStock = (availableStock[product] || 0) + (editingLog?.items.find(i => i.productName === product)?.quantity || 0);
+                                                        return (
+                                                            <SelectItem key={product} value={product}>
+                                                                {product} (Dispo: {availableStock[product] || 0})
+                                                            </SelectItem>
+                                                        )
+                                                    })}
                                                 </SelectContent>
                                             </Select>
                                         </div>
@@ -378,7 +413,7 @@ export default function DistributionPage() {
                                 </Button>
                             </div>
                             <DialogFooter>
-                                <Button type="submit" onClick={handleSaveDistribution}>Enregistrer la distribution</Button>
+                                <Button type="submit" onClick={handleSaveDistribution}>Enregistrer</Button>
                             </DialogFooter>
                         </DialogContent>
                     </Dialog>
@@ -410,18 +445,30 @@ export default function DistributionPage() {
                             <CardDescription>Bons de distribution pour cette journée.</CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-2">
-                             {logs.map((log) => (
-                                <Collapsible key={log.id} className="border-t first:border-t-0">
-                                    <CollapsibleTrigger asChild>
-                                        <div className="flex w-full justify-between items-center cursor-pointer hover:bg-muted/50 rounded-md p-2">
-                                            <p className="font-semibold text-primary">{log.pointOfSaleName}</p>
-                                            <Button variant="ghost" size="sm" className="group">
-                                                Voir les détails
+                             {logs.map((log) => {
+                                const isModifiable = isToday(parseISO(log.date));
+                                return (
+                                <Collapsible key={log.id} className="border-t first:border-t-0 group">
+                                    <div className="flex w-full justify-between items-center p-2">
+                                        <CollapsibleTrigger asChild>
+                                            <div className="flex-1 flex items-center cursor-pointer hover:bg-muted/50 rounded-md p-2">
+                                                <p className="font-semibold text-primary">{log.pointOfSaleName}</p>
                                                 <ChevronDown className="h-4 w-4 ml-2 transition-transform duration-200 group-data-[state=open]:rotate-180" />
-                                            </Button>
-                                        </div>
-                                    </CollapsibleTrigger>
-                                    <CollapsibleContent className="px-2">
+                                            </div>
+                                        </CollapsibleTrigger>
+                                         {isModifiable && (
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent>
+                                                    <DropdownMenuItem onClick={() => openDialog(log)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => handleDeleteLog(log.id)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        )}
+                                    </div>
+                                    <CollapsibleContent className="px-4">
                                         <Table>
                                             <TableHeader>
                                                 <TableRow>
@@ -440,7 +487,8 @@ export default function DistributionPage() {
                                         </Table>
                                     </CollapsibleContent>
                                 </Collapsible>
-                             ))}
+                                )}
+                             )}
                         </CardContent>
                     </Card>
                 ))) : (
@@ -458,3 +506,5 @@ export default function DistributionPage() {
         </div>
     );
 }
+
+    

@@ -51,7 +51,7 @@ export type InventoryMovement = {
 export type Expense = {
   id: string;
   date: string;
-  category: 'Transport' | 'Maintenance' | 'Matières premières' | 'Autres';
+  category: 'Logistique' | 'Maintenance' | 'Matières premières' | 'Autres';
   description: string;
   amount: number;
 };
@@ -145,3 +145,4 @@ export type RolePermissions = {
 
     
 
+    

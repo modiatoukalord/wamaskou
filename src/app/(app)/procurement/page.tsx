@@ -31,7 +31,7 @@ type ProcurementItem = {
     price: string;
 };
 
-const expenseCategories = ['Matières premières', 'Transport', 'Maintenance', 'Autres'];
+const expenseCategories = ['Matières premières', 'Logistique', 'Maintenance', 'Autres'];
 
 export default function ProcurementPage() {
     const { firestore } = useFirebase();
@@ -227,7 +227,7 @@ export default function ProcurementPage() {
                                     <div className="my-4 border-t"></div>
                                     <h3 className="font-medium text-lg mb-2">Détails des Ingrédients</h3>
                                     {procurementItems.map((item, index) => (
-                                        <div key={index} className="grid grid-cols-12 items-center gap-2 border p-3 rounded-lg relative">
+                                        <div key={index} className="grid grid-cols-12 items-end gap-2 border p-3 rounded-lg relative">
                                             <div className="col-span-5">
                                                 <Label htmlFor={`ingredient-${index}`} className="text-xs">Ingrédient</Label>
                                                 <Select value={item.ingredientId} onValueChange={value => handleItemChange(index, 'ingredientId', value)}>
@@ -359,3 +359,5 @@ export default function ProcurementPage() {
         </div>
     );
 }
+
+    

@@ -34,6 +34,7 @@ import { useToast } from "@/hooks/use-toast";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { deleteUserAction } from "@/app/actions/delete-user";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function StaffPage() {
     const { auth, firestore } = useFirebase();
@@ -106,8 +107,8 @@ export default function StaffPage() {
                 poste, 
                 email, 
                 phone: phone || null, 
-                contractHours: !isNaN(contractHours as number) ? contractHours : null, 
-                monthlySalary: !isNaN(monthlySalary as number) ? monthlySalary : null, 
+                contractHours: contractHours && !isNaN(contractHours as number) ? contractHours : null, 
+                monthlySalary: monthlySalary && !isNaN(monthlySalary as number) ? monthlySalary : null, 
                 role: role || null 
             };
 
@@ -216,75 +217,77 @@ export default function StaffPage() {
                 Ajouter un employé
                 </Button>
             </SheetTrigger>
-            <SheetContent className="sm:max-w-[480px]">
+            <SheetContent className="sm:max-w-[480px] flex flex-col">
                 <SheetHeader>
                 <SheetTitle className="font-headline">{editingStaff ? "Modifier" : "Ajouter"} un employé</SheetTitle>
                 <SheetDescription>
                     {editingStaff ? "Modifiez les informations ci-dessous." : "Le premier utilisateur inscrit sera Manager. Pour les autres, un rôle doit être assigné."}
                 </SheetDescription>
                 </SheetHeader>
-                <div className="grid gap-4 py-4">
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="name" className="text-right">Nom</Label>
-                        <Input id="name" placeholder="ex: Jean Dupont" value={editingStaff?.name || newStaff.name} onChange={handleInputChange} className="col-span-3" />
-                    </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="email" className="text-right">Email</Label>
-                        <Input id="email" type="email" placeholder="ex: email@example.com" value={editingStaff?.email || newStaff.email} onChange={handleInputChange} className="col-span-3" disabled={!!editingStaff} />
-                    </div>
-                    {!editingStaff && (
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label htmlFor="password" className="text-right">Mot de passe</Label>
-                            <Input id="password" type="password" placeholder="Mot de passe temporaire" value={newStaff.password} onChange={handleInputChange} className="col-span-3" />
-                        </div>
-                    )}
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="poste" className="text-right">Poste</Label>
-                        <Select value={editingStaff?.poste || newStaff.poste || ''} onValueChange={(value) => handleSelectChange('poste', value)}>
-                            <SelectTrigger className="col-span-3">
-                                <SelectValue placeholder="Sélectionnez un poste" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="Tabliste">Tabliste</SelectItem>
-                                <SelectItem value="Fournier">Fournier</SelectItem>
-                                <SelectItem value="vendeur">Vendeur</SelectItem>
-                                <SelectItem value="pointeur">Pointeur</SelectItem>
-                                <SelectItem value="livreur">Livreur</SelectItem>
-                                <SelectItem value="Superviseur">Superviseur</SelectItem>
-                                <SelectItem value="RAF">RAF</SelectItem>
-                                <SelectItem value="Technicien GE">Technicien GE</SelectItem>
-                                <SelectItem value="Technicien Four">Technicien Four</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="role" className="text-right">Rôle d'accès</Label>
-                        <Select value={editingStaff?.role || newStaff.role || 'none'} onValueChange={(value) => handleSelectChange('role', value)}>
-                            <SelectTrigger className="col-span-3">
-                                <SelectValue placeholder="Sélectionnez un rôle" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="none">Aucun accès</SelectItem>
-                                <SelectItem value="Pointeur">Pointeur</SelectItem>
-                                <SelectItem value="Manager">Manager</SelectItem>
-                                <SelectItem value="RAF">RAF</SelectItem>
-                                <SelectItem value="Responsable PEC">Responsable PEC</SelectItem>
-                            </SelectContent>
-                        </Select>
-                    </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="phone" className="text-right">Téléphone</Label>
-                        <Input id="phone" type="tel" placeholder="ex: 123-456-7890" value={editingStaff?.phone || newStaff.phone} onChange={handleInputChange} className="col-span-3" />
-                    </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="contractHours" className="text-right">Heures/mois</Label>
-                        <Input id="contractHours" type="number" placeholder="ex: 160" value={editingStaff?.contractHours || newStaff.contractHours || ''} onChange={handleInputChange} className="col-span-3" />
-                    </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="monthlySalary" className="text-right">Salaire Mensuel</Label>
-                        <Input id="monthlySalary" type="number" placeholder="0.00" value={editingStaff?.monthlySalary || newStaff.monthlySalary || ''} onChange={handleInputChange} className="col-span-3" />
-                    </div>
-                </div>
+                <ScrollArea className="flex-grow">
+                  <div className="grid gap-4 py-4 pr-6">
+                      <div className="grid grid-cols-4 items-center gap-4">
+                          <Label htmlFor="name" className="text-right">Nom</Label>
+                          <Input id="name" placeholder="ex: Jean Dupont" value={editingStaff?.name || newStaff.name} onChange={handleInputChange} className="col-span-3" />
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                          <Label htmlFor="email" className="text-right">Email</Label>
+                          <Input id="email" type="email" placeholder="ex: email@example.com" value={editingStaff?.email || newStaff.email} onChange={handleInputChange} className="col-span-3" disabled={!!editingStaff} />
+                      </div>
+                      {!editingStaff && (
+                          <div className="grid grid-cols-4 items-center gap-4">
+                              <Label htmlFor="password" className="text-right">Mot de passe</Label>
+                              <Input id="password" type="password" placeholder="Mot de passe temporaire" value={newStaff.password} onChange={handleInputChange} className="col-span-3" />
+                          </div>
+                      )}
+                      <div className="grid grid-cols-4 items-center gap-4">
+                          <Label htmlFor="poste" className="text-right">Poste</Label>
+                          <Select value={editingStaff?.poste || newStaff.poste || ''} onValueChange={(value) => handleSelectChange('poste', value)}>
+                              <SelectTrigger className="col-span-3">
+                                  <SelectValue placeholder="Sélectionnez un poste" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                  <SelectItem value="Tabliste">Tabliste</SelectItem>
+                                  <SelectItem value="Fournier">Fournier</SelectItem>
+                                  <SelectItem value="vendeur">Vendeur</SelectItem>
+                                  <SelectItem value="pointeur">Pointeur</SelectItem>
+                                  <SelectItem value="livreur">Livreur</SelectItem>
+                                  <SelectItem value="Superviseur">Superviseur</SelectItem>
+                                  <SelectItem value="RAF">RAF</SelectItem>
+                                  <SelectItem value="Technicien GE">Technicien GE</SelectItem>
+                                  <SelectItem value="Technicien Four">Technicien Four</SelectItem>
+                              </SelectContent>
+                          </Select>
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                          <Label htmlFor="role" className="text-right">Rôle d'accès</Label>
+                          <Select value={editingStaff?.role || newStaff.role || 'none'} onValueChange={(value) => handleSelectChange('role', value)}>
+                              <SelectTrigger className="col-span-3">
+                                  <SelectValue placeholder="Sélectionnez un rôle" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                  <SelectItem value="none">Aucun accès</SelectItem>
+                                  <SelectItem value="Pointeur">Pointeur</SelectItem>
+                                  <SelectItem value="Manager">Manager</SelectItem>
+                                  <SelectItem value="RAF">RAF</SelectItem>
+                                  <SelectItem value="Responsable PEC">Responsable PEC</SelectItem>
+                              </SelectContent>
+                          </Select>
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                          <Label htmlFor="phone" className="text-right">Téléphone</Label>
+                          <Input id="phone" type="tel" placeholder="ex: 123-456-7890" value={editingStaff?.phone || newStaff.phone} onChange={handleInputChange} className="col-span-3" />
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                          <Label htmlFor="contractHours" className="text-right">Heures/mois</Label>
+                          <Input id="contractHours" type="number" placeholder="ex: 160" value={editingStaff?.contractHours || newStaff.contractHours || ''} onChange={handleInputChange} className="col-span-3" />
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                          <Label htmlFor="monthlySalary" className="text-right">Salaire Mensuel</Label>
+                          <Input id="monthlySalary" type="number" placeholder="0.00" value={editingStaff?.monthlySalary || newStaff.monthlySalary || ''} onChange={handleInputChange} className="col-span-3" />
+                      </div>
+                  </div>
+                </ScrollArea>
                 <SheetFooter>
                 <Button type="button" onClick={handleSaveEmployee}>{editingStaff ? "Enregistrer les modifications" : "Créer l'employé"}</Button>
                 </SheetFooter>
@@ -415,3 +418,5 @@ export default function StaffPage() {
     </div>
   );
 }
+
+    

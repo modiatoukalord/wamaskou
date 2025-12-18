@@ -47,11 +47,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useUserPermissions } from "@/lib/permissions";
 
 
 export default function ProductionPage() {
     const { firestore } = useFirebase();
     const { toast } = useToast();
+    const { userRole } = useUserPermissions();
+    const isReadOnly = userRole === 'RAF';
 
     const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
     const { data: productsData, isLoading: isLoadingProducts } = useCollection<Product>(productsQuery);
@@ -279,89 +282,91 @@ export default function ProductionPage() {
                             <X className="h-4 w-4" />
                         </Button>
                     )}
-                    <Dialog open={isDialogOpen} onOpenChange={(open) => {
-                        setIsDialogOpen(open);
-                        if (!open) {
-                            setEditingLog(null);
-                            setNewLog(initialFormState);
-                        }
-                    }}>
-                        <DialogTrigger asChild>
-                            <Button className="w-full sm:w-auto" onClick={() => openDialog()}>
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Ajouter un rapport
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="sm:max-w-[425px]">
-                            <DialogHeader>
-                                <DialogTitle className="font-headline">{editingLog ? 'Modifier le' : 'Ajouter un'} rapport de production</DialogTitle>
-                                <DialogDescription>
-                                    Remplissez les détails ci-dessous. La quantité pour la vente sera calculée automatiquement.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <div className="grid gap-4 py-4">
-                                 <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="date" className="text-right">Date</Label>
-                                    <Popover>
-                                        <PopoverTrigger asChild>
-                                        <Button
-                                            variant={"outline"}
-                                            className={cn(
-                                            "col-span-3 justify-start text-left font-normal",
-                                            !currentLogDetails.date && "text-muted-foreground"
-                                            )}
-                                        >
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {currentLogDetails.date ? format(new Date(currentLogDetails.date), "PPP", { locale: fr }) : <span>Choisir une date</span>}
-                                        </Button>
-                                        </PopoverTrigger>
-                                        <PopoverContent className="w-auto p-0">
-                                        <Calendar
-                                            mode="single"
-                                            selected={new Date(currentLogDetails.date)}
-                                            onSelect={handleDateChange}
-                                            disabled={(date) => date > new Date()}
-                                            initialFocus
-                                            locale={fr}
-                                        />
-                                        </PopoverContent>
-                                    </Popover>
+                    {!isReadOnly && (
+                        <Dialog open={isDialogOpen} onOpenChange={(open) => {
+                            setIsDialogOpen(open);
+                            if (!open) {
+                                setEditingLog(null);
+                                setNewLog(initialFormState);
+                            }
+                        }}>
+                            <DialogTrigger asChild>
+                                <Button className="w-full sm:w-auto" onClick={() => openDialog()}>
+                                    <PlusCircle className="mr-2 h-4 w-4" />
+                                    Ajouter un rapport
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="sm:max-w-[425px]">
+                                <DialogHeader>
+                                    <DialogTitle className="font-headline">{editingLog ? 'Modifier le' : 'Ajouter un'} rapport de production</DialogTitle>
+                                    <DialogDescription>
+                                        Remplissez les détails ci-dessous. La quantité pour la vente sera calculée automatiquement.
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <div className="grid gap-4 py-4">
+                                     <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="date" className="text-right">Date</Label>
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                            <Button
+                                                variant={"outline"}
+                                                className={cn(
+                                                "col-span-3 justify-start text-left font-normal",
+                                                !currentLogDetails.date && "text-muted-foreground"
+                                                )}
+                                            >
+                                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                                {currentLogDetails.date ? format(new Date(currentLogDetails.date), "PPP", { locale: fr }) : <span>Choisir une date</span>}
+                                            </Button>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-auto p-0">
+                                            <Calendar
+                                                mode="single"
+                                                selected={new Date(currentLogDetails.date)}
+                                                onSelect={handleDateChange}
+                                                disabled={(date) => date > new Date()}
+                                                initialFocus
+                                                locale={fr}
+                                            />
+                                            </PopoverContent>
+                                        </Popover>
+                                    </div>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="productName" className="text-right">Produit</Label>
+                                        <Select value={currentLogDetails.productName} onValueChange={handleSelectChange}>
+                                            <SelectTrigger className="col-span-3">
+                                                <SelectValue placeholder="Sélectionnez un produit" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {isLoadingProducts ? (
+                                                    <SelectItem value="loading" disabled>Chargement...</SelectItem>
+                                                ) : (
+                                                    productsData?.map(product => (
+                                                        <SelectItem key={product.id} value={product.name}>{product.name}</SelectItem>
+                                                    ))
+                                                )}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="quantityProduced" className="text-right">Total Produit</Label>
+                                        <Input id="quantityProduced" type="number" placeholder="0" value={currentLogDetails.quantityProduced} onChange={handleInputChange} className="col-span-3" />
+                                    </div>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="quantityFailed" className="text-right">Ratés</Label>
+                                        <Input id="quantityFailed" type="number" placeholder="0" value={currentLogDetails.quantityFailed} onChange={handleInputChange} className="col-span-3" />
+                                    </div>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="quantityForStaff" className="text-right">Pour le Personnel</Label>
+                                        <Input id="quantityForStaff" type="number" placeholder="0" value={currentLogDetails.quantityForStaff} onChange={handleInputChange} className="col-span-3" />
+                                    </div>
                                 </div>
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="productName" className="text-right">Produit</Label>
-                                    <Select value={currentLogDetails.productName} onValueChange={handleSelectChange}>
-                                        <SelectTrigger className="col-span-3">
-                                            <SelectValue placeholder="Sélectionnez un produit" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {isLoadingProducts ? (
-                                                <SelectItem value="loading" disabled>Chargement...</SelectItem>
-                                            ) : (
-                                                productsData?.map(product => (
-                                                    <SelectItem key={product.id} value={product.name}>{product.name}</SelectItem>
-                                                ))
-                                            )}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="quantityProduced" className="text-right">Total Produit</Label>
-                                    <Input id="quantityProduced" type="number" placeholder="0" value={currentLogDetails.quantityProduced} onChange={handleInputChange} className="col-span-3" />
-                                </div>
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="quantityFailed" className="text-right">Ratés</Label>
-                                    <Input id="quantityFailed" type="number" placeholder="0" value={currentLogDetails.quantityFailed} onChange={handleInputChange} className="col-span-3" />
-                                </div>
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="quantityForStaff" className="text-right">Pour le Personnel</Label>
-                                    <Input id="quantityForStaff" type="number" placeholder="0" value={currentLogDetails.quantityForStaff} onChange={handleInputChange} className="col-span-3" />
-                                </div>
-                            </div>
-                            <DialogFooter>
-                                <Button type="submit" onClick={handleSaveReport}>Enregistrer</Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
+                                <DialogFooter>
+                                    <Button type="submit" onClick={handleSaveReport}>Enregistrer</Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+                    )}
                 </div>
             </div>
 
@@ -439,7 +444,7 @@ export default function ProductionPage() {
                                                     <TableHead className="text-right text-destructive">Ratés</TableHead>
                                                     <TableHead className="text-right text-amber-600">Pour le Personnel</TableHead>
                                                     <TableHead className="text-right font-bold text-primary">Pour la Vente</TableHead>
-                                                    <TableHead className="w-12"></TableHead>
+                                                    {!isReadOnly && <TableHead className="w-12"></TableHead>}
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
@@ -450,37 +455,39 @@ export default function ProductionPage() {
                                                         <TableCell className="text-right text-destructive">{log.quantityFailed}</TableCell>
                                                         <TableCell className="text-right text-amber-600">{log.quantityForStaff}</TableCell>
                                                         <TableCell className="text-right font-bold text-primary">{log.quantityForSale}</TableCell>
-                                                        <TableCell>
-                                                            <DropdownMenu>
-                                                                <DropdownMenuTrigger asChild>
-                                                                    <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
-                                                                </DropdownMenuTrigger>
-                                                                <DropdownMenuContent>
-                                                                    <DropdownMenuItem onClick={() => openDialog(log)}>
-                                                                        <Edit className="mr-2 h-4 w-4" /> Modifier
-                                                                    </DropdownMenuItem>
-                                                                    <AlertDialog>
-                                                                        <AlertDialogTrigger asChild>
-                                                                            <DropdownMenuItem onSelect={e => e.preventDefault()} className="text-destructive">
-                                                                                <Trash2 className="mr-2 h-4 w-4" /> Supprimer
-                                                                            </DropdownMenuItem>
-                                                                        </AlertDialogTrigger>
-                                                                        <AlertDialogContent>
-                                                                            <AlertDialogHeader>
-                                                                                <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
-                                                                                <AlertDialogDescription>
-                                                                                    Cette action est irréversible et supprimera définitivement ce rapport.
-                                                                                </AlertDialogDescription>
-                                                                            </AlertDialogHeader>
-                                                                            <AlertDialogFooter>
-                                                                                <AlertDialogCancel>Annuler</AlertDialogCancel>
-                                                                                <AlertDialogAction onClick={() => handleDeleteLog(log.id)}>Supprimer</AlertDialogAction>
-                                                                            </AlertDialogFooter>
-                                                                        </AlertDialogContent>
-                                                                    </AlertDialog>
-                                                                </DropdownMenuContent>
-                                                            </DropdownMenu>
-                                                        </TableCell>
+                                                        {!isReadOnly && (
+                                                            <TableCell>
+                                                                <DropdownMenu>
+                                                                    <DropdownMenuTrigger asChild>
+                                                                        <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                                                    </DropdownMenuTrigger>
+                                                                    <DropdownMenuContent>
+                                                                        <DropdownMenuItem onClick={() => openDialog(log)}>
+                                                                            <Edit className="mr-2 h-4 w-4" /> Modifier
+                                                                        </DropdownMenuItem>
+                                                                        <AlertDialog>
+                                                                            <AlertDialogTrigger asChild>
+                                                                                <DropdownMenuItem onSelect={e => e.preventDefault()} className="text-destructive">
+                                                                                    <Trash2 className="mr-2 h-4 w-4" /> Supprimer
+                                                                                </DropdownMenuItem>
+                                                                            </AlertDialogTrigger>
+                                                                            <AlertDialogContent>
+                                                                                <AlertDialogHeader>
+                                                                                    <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                                                                                    <AlertDialogDescription>
+                                                                                        Cette action est irréversible et supprimera définitivement ce rapport.
+                                                                                    </AlertDialogDescription>
+                                                                                </AlertDialogHeader>
+                                                                                <AlertDialogFooter>
+                                                                                    <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                                                    <AlertDialogAction onClick={() => handleDeleteLog(log.id)}>Supprimer</AlertDialogAction>
+                                                                                </AlertDialogFooter>
+                                                                            </AlertDialogContent>
+                                                                        </AlertDialog>
+                                                                    </DropdownMenuContent>
+                                                                </DropdownMenu>
+                                                            </TableCell>
+                                                        )}
                                                     </TableRow>
                                                 ))}
                                             </TableBody>

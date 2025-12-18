@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -35,11 +36,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useUserPermissions } from "@/lib/permissions";
 
 
 export default function DistributionPage() {
     const { firestore } = useFirebase();
     const { toast } = useToast();
+    const { userRole } = useUserPermissions();
+    const isReadOnly = userRole === 'RAF';
 
     const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
     const { data: productsData, isLoading: isLoadingProducts } = useCollection<Product>(productsQuery);
@@ -343,6 +347,7 @@ export default function DistributionPage() {
                     </div>
                     </div>
             <div className="flex justify-end">
+                {!isReadOnly && (
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
                             <Button className="w-full sm:w-auto" onClick={() => openDialog()}>
@@ -443,6 +448,7 @@ export default function DistributionPage() {
                             </DialogFooter>
                         </DialogContent>
                     </Dialog>
+                )}
                 </div>
             
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -472,7 +478,7 @@ export default function DistributionPage() {
                         </CardHeader>
                         <CardContent className="space-y-2">
                              {logs.map((log) => {
-                                const isModifiable = isToday(parseISO(log.date));
+                                const isModifiable = isToday(parseISO(log.date)) && !isReadOnly;
                                 return (
                                 <Collapsible key={log.id} className="border-t first:border-t-0 group">
                                     <div className="flex w-full justify-between items-center p-2">

@@ -8,14 +8,14 @@ import { Badge } from "@/components/ui/badge";
 import { PlusCircle, ArrowLeft, MoreHorizontal, Edit, Trash2 } from "lucide-react";
 import Link from "next/link";
 import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@/components/ui/dialog"
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetFooter,
+    SheetHeader,
+    SheetTitle,
+    SheetTrigger,
+} from "@/components/ui/sheet"
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -48,7 +48,7 @@ export default function StaffPage() {
     const { data: scheduleData, isLoading: isLoadingSchedules } = useCollection<Shift>(schedulesQuery);
 
 
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [isSheetOpen, setIsSheetOpen] = useState(false);
     const initialNewStaffState = { name: '', poste: '', email: '', phone: '', contractHours: 0, monthlySalary: 0, role: undefined as StaffMember['role'] | undefined, password: '' };
     const [newStaff, setNewStaff] = useState(initialNewStaffState);
     const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
@@ -151,12 +151,12 @@ export default function StaffPage() {
 
         setNewStaff(initialNewStaffState);
         setEditingStaff(null);
-        setIsDialogOpen(false);
+        setIsSheetOpen(false);
     };
 
     const handleEditClick = (staff: StaffMember) => {
         setEditingStaff(staff);
-        setIsDialogOpen(true);
+        setIsSheetOpen(true);
     };
 
     const handleDeleteClick = async (staffId: string, staffName: string) => {
@@ -186,7 +186,7 @@ export default function StaffPage() {
     const openNewDialog = () => {
         setEditingStaff(null);
         setNewStaff(initialNewStaffState);
-        setIsDialogOpen(true);
+        setIsSheetOpen(true);
     };
 
 
@@ -203,26 +203,26 @@ export default function StaffPage() {
             <h1 className="text-3xl font-headline font-bold tracking-tight">Gestion du Personnel</h1>
         </div>
         {isManager && (
-            <Dialog open={isDialogOpen} onOpenChange={(open) => {
-                setIsDialogOpen(open);
+            <Sheet open={isSheetOpen} onOpenChange={(open) => {
+                setIsSheetOpen(open);
                 if (!open) {
                     setEditingStaff(null);
                     setNewStaff(initialNewStaffState);
                 }
             }}>
-            <DialogTrigger asChild>
+            <SheetTrigger asChild>
                 <Button onClick={openNewDialog}>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Ajouter un employé
                 </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-[480px]">
-                <DialogHeader>
-                <DialogTitle className="font-headline">{editingStaff ? "Modifier" : "Ajouter"} un employé</DialogTitle>
-                <DialogDescription>
+            </SheetTrigger>
+            <SheetContent className="sm:max-w-[480px]">
+                <SheetHeader>
+                <SheetTitle className="font-headline">{editingStaff ? "Modifier" : "Ajouter"} un employé</SheetTitle>
+                <SheetDescription>
                     {editingStaff ? "Modifiez les informations ci-dessous." : "Le premier utilisateur inscrit sera Manager. Pour les autres, un rôle doit être assigné."}
-                </DialogDescription>
-                </DialogHeader>
+                </SheetDescription>
+                </SheetHeader>
                 <div className="grid gap-4 py-4">
                     <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="name" className="text-right">Nom</Label>
@@ -285,11 +285,11 @@ export default function StaffPage() {
                         <Input id="monthlySalary" type="number" placeholder="0.00" value={editingStaff?.monthlySalary || newStaff.monthlySalary || ''} onChange={handleInputChange} className="col-span-3" />
                     </div>
                 </div>
-                <DialogFooter>
+                <SheetFooter>
                 <Button type="button" onClick={handleSaveEmployee}>{editingStaff ? "Enregistrer les modifications" : "Créer l'employé"}</Button>
-                </DialogFooter>
-            </DialogContent>
-            </Dialog>
+                </SheetFooter>
+            </SheetContent>
+            </Sheet>
         )}
       </div>
 

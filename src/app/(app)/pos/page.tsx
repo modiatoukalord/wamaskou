@@ -161,7 +161,7 @@ export default function POSPerformancePage() {
                 }
                 return true;
             })
-            .sort((a,b) => new Date(b.date).getTime() - new Date(b.date).getTime());
+            .sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [selectedMonth, selectedYear, activePosFilter, salesData]);
 
 
@@ -719,89 +719,91 @@ export default function POSPerformancePage() {
                                 <TableRow><TableCell colSpan={5} className="text-center">Chargement de l'historique...</TableCell></TableRow>
                             ) : filteredSales.length > 0 ? (
                                 filteredSales.map((sale) => (
-                                    <React.Fragment key={sale.id}>
-                                        <TableRow className={cn(sale.status === 'Cancelled' && 'text-muted-foreground bg-muted/30')}>
-                                            <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
-                                            <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
-                                            <TableCell className={cn("text-right font-bold", sale.status === 'Cancelled' && 'line-through')}>{sale.total.toLocaleString('fr-FR')} Fcfa</TableCell>
-                                            <TableCell className="text-center">
-                                                <Badge variant={sale.status === 'Paid' ? 'default' : sale.status === 'Cancelled' ? 'destructive' : 'secondary'}>
-                                                    {sale.status === 'Paid' ? 'Payée' : sale.status}
-                                                </Badge>
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                <div className="flex items-center justify-end gap-0">
-                                                    <CollapsibleTrigger asChild>
-                                                        <Button variant="ghost" size="icon">
-                                                            <ChevronDown className="h-4 w-4" />
-                                                            <span className="sr-only">Voir détails</span>
-                                                        </Button>
-                                                    </CollapsibleTrigger>
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger asChild>
-                                                            <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
-                                                        </DropdownMenuTrigger>
-                                                        <DropdownMenuContent>
-                                                            <DropdownMenuItem onClick={() => openDialog(sale)} disabled={sale.status === 'Cancelled'}>
-                                                                <Edit className="mr-2 h-4 w-4" /> Modifier
-                                                            </DropdownMenuItem>
-                                                            <DropdownMenuItem onClick={() => handleCancelSale(sale.id)} disabled={sale.status === 'Cancelled'}>
-                                                                <Ban className="mr-2 h-4 w-4" /> Annuler
-                                                            </DropdownMenuItem>
-                                                            <AlertDialog>
-                                                                <AlertDialogTrigger asChild>
-                                                                    <DropdownMenuItem onSelect={e => e.preventDefault()} className="text-destructive">
-                                                                        <Trash2 className="mr-2 h-4 w-4" /> Supprimer
-                                                                    </DropdownMenuItem>
-                                                                </AlertDialogTrigger>
-                                                                 <AlertDialogContent>
-                                                                    <AlertDialogHeader>
-                                                                        <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
-                                                                        <AlertDialogDescription>
-                                                                            Cette action est irréversible et supprimera définitivement cette vente.
-                                                                        </AlertDialogDescription>
-                                                                    </AlertDialogHeader>
-                                                                    <AlertDialogFooter>
-                                                                        <AlertDialogCancel>Retour</AlertDialogCancel>
-                                                                        <AlertDialogAction onClick={() => handleDeleteSale(sale.id)}>Supprimer</AlertDialogAction>
-                                                                    </AlertDialogFooter>
-                                                                </AlertDialogContent>
-                                                            </AlertDialog>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                        <CollapsibleContent asChild>
-                                            <tr className="bg-muted/50">
-                                                <TableCell colSpan={5} className="p-0">
-                                                    <div className="p-4">
-                                                        <h4 className="font-semibold text-sm mb-2 pl-12">Détail de la vente</h4>
-                                                        <Table>
-                                                            <TableHeader>
-                                                                <TableRow>
-                                                                    <TableHead className="pl-12">Article</TableHead>
-                                                                    <TableHead className="text-right">PU</TableHead>
-                                                                    <TableHead className="text-right">Quantité</TableHead>
-                                                                    <TableHead className="text-right pr-12">Total Article</TableHead>
-                                                                </TableRow>
-                                                            </TableHeader>
-                                                            <TableBody>
-                                                            {sale.items.map((item, index) => (
-                                                                <TableRow key={`${sale.id}-${index}`} className="border-none">
-                                                                    <TableCell className="pl-12">{item.name}</TableCell>
-                                                                    <TableCell className="text-right">{item.unitPrice.toLocaleString('fr-FR')} Fcfa</TableCell>
-                                                                    <TableCell className="text-right">{item.quantity}</TableCell>
-                                                                    <TableCell className="text-right pr-12">{(item.quantity * item.unitPrice).toLocaleString('fr-FR')} Fcfa</TableCell>
-                                                                </TableRow>
-                                                            ))}
-                                                            </TableBody>
-                                                        </Table>
+                                    <Collapsible asChild key={sale.id}>
+                                        <>
+                                            <TableRow className={cn(sale.status === 'Cancelled' && 'text-muted-foreground bg-muted/30')}>
+                                                <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
+                                                <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
+                                                <TableCell className={cn("text-right font-bold", sale.status === 'Cancelled' && 'line-through')}>{sale.total.toLocaleString('fr-FR')} Fcfa</TableCell>
+                                                <TableCell className="text-center">
+                                                    <Badge variant={sale.status === 'Paid' ? 'default' : sale.status === 'Cancelled' ? 'destructive' : 'secondary'}>
+                                                        {sale.status === 'Paid' ? 'Payée' : sale.status}
+                                                    </Badge>
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    <div className="flex items-center justify-end gap-0">
+                                                        <CollapsibleTrigger asChild>
+                                                            <Button variant="ghost" size="icon">
+                                                                <ChevronDown className="h-4 w-4" />
+                                                                <span className="sr-only">Voir détails</span>
+                                                            </Button>
+                                                        </CollapsibleTrigger>
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild>
+                                                                <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuContent>
+                                                                <DropdownMenuItem onClick={() => openDialog(sale)} disabled={sale.status === 'Cancelled'}>
+                                                                    <Edit className="mr-2 h-4 w-4" /> Modifier
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem onClick={() => handleCancelSale(sale.id)} disabled={sale.status === 'Cancelled'}>
+                                                                    <Ban className="mr-2 h-4 w-4" /> Annuler
+                                                                </DropdownMenuItem>
+                                                                <AlertDialog>
+                                                                    <AlertDialogTrigger asChild>
+                                                                        <DropdownMenuItem onSelect={e => e.preventDefault()} className="text-destructive">
+                                                                            <Trash2 className="mr-2 h-4 w-4" /> Supprimer
+                                                                        </DropdownMenuItem>
+                                                                    </AlertDialogTrigger>
+                                                                     <AlertDialogContent>
+                                                                        <AlertDialogHeader>
+                                                                            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                                                                            <AlertDialogDescription>
+                                                                                Cette action est irréversible et supprimera définitivement cette vente.
+                                                                            </AlertDialogDescription>
+                                                                        </AlertDialogHeader>
+                                                                        <AlertDialogFooter>
+                                                                            <AlertDialogCancel>Retour</AlertDialogCancel>
+                                                                            <AlertDialogAction onClick={() => handleDeleteSale(sale.id)}>Supprimer</AlertDialogAction>
+                                                                        </AlertDialogFooter>
+                                                                    </AlertDialogContent>
+                                                                </AlertDialog>
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
                                                     </div>
                                                 </TableCell>
-                                            </tr>
-                                        </CollapsibleContent>
-                                    </React.Fragment>
+                                            </TableRow>
+                                            <CollapsibleContent asChild>
+                                                <TableRow>
+                                                    <TableCell colSpan={5} className="p-0">
+                                                        <div className="p-4">
+                                                            <h4 className="font-semibold text-sm mb-2 pl-12">Détail de la vente</h4>
+                                                            <Table>
+                                                                <TableHeader>
+                                                                    <TableRow>
+                                                                        <TableHead className="pl-12">Article</TableHead>
+                                                                        <TableHead className="text-right">PU</TableHead>
+                                                                        <TableHead className="text-right">Quantité</TableHead>
+                                                                        <TableHead className="text-right pr-12">Total Article</TableHead>
+                                                                    </TableRow>
+                                                                </TableHeader>
+                                                                <TableBody>
+                                                                {sale.items.map((item, index) => (
+                                                                    <TableRow key={`${sale.id}-${index}`} className="border-none">
+                                                                        <TableCell className="pl-12">{item.name}</TableCell>
+                                                                        <TableCell className="text-right">{item.unitPrice.toLocaleString('fr-FR')} Fcfa</TableCell>
+                                                                        <TableCell className="text-right">{item.quantity}</TableCell>
+                                                                        <TableCell className="text-right pr-12">{(item.quantity * item.unitPrice).toLocaleString('fr-FR')} Fcfa</TableCell>
+                                                                    </TableRow>
+                                                                ))}
+                                                                </TableBody>
+                                                            </Table>
+                                                        </div>
+                                                    </TableCell>
+                                                </TableRow>
+                                            </CollapsibleContent>
+                                        </>
+                                    </Collapsible>
                                 ))
                             ) : (
                                 <TableRow>

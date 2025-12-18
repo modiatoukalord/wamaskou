@@ -27,9 +27,8 @@ const defaultPermissions: Record<Role, Set<string>> = {
     // Le Manager a accès à tout par défaut
     Manager: new Set(allNavItems.map(item => item.href)), 
     
-    // Le Pointeur a un accès limité
+    // Le Pointeur n'a accès qu'à la production et la distribution
     Pointeur: new Set([
-        '/inventory',
         '/production',
         '/distribution',
     ]),

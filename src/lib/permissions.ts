@@ -36,7 +36,7 @@ const defaultPermissions: Record<Role, Set<string>> = {
     
     // Le Responsable PEC a accès à tout sauf la finance et les paramètres
     'Responsable PEC': new Set(allNavItems
-        .filter(item => !['/reports', '/settings', '/cashflow', '/staff', '/payroll'].includes(item.href))
+        .filter(item => !['/settings', '/staff'].includes(item.href))
         .map(item => item.href)),
 
     // Le RAF n'a accès qu'aux charges

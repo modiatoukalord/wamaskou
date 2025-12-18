@@ -24,6 +24,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 
 
 type SaleItem = {
@@ -719,7 +720,7 @@ export default function POSPerformancePage() {
                             ) : filteredSales.length > 0 ? (
                                 filteredSales.map((sale) => (
                                     <Collapsible asChild key={sale.id}>
-                                        <React.Fragment>
+                                        <>
                                             <TableRow className={cn(sale.status === 'Cancelled' && 'text-muted-foreground bg-muted/30')}>
                                                 <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
                                                 <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
@@ -801,7 +802,7 @@ export default function POSPerformancePage() {
                                                     </TableCell>
                                                 </tr>
                                             </CollapsibleContent>
-                                        </React.Fragment>
+                                        </>
                                     </Collapsible>
                                 ))
                             ) : (
@@ -818,3 +819,4 @@ export default function POSPerformancePage() {
         </div>
     );
 }
+

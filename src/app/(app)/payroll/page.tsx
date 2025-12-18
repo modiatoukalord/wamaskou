@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -31,11 +32,14 @@ import { collection, doc } from "firebase/firestore";
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { useUserPermissions } from "@/lib/permissions";
 
 
 export default function PayrollPage() {
   const { firestore } = useFirebase();
   const { toast } = useToast();
+  const { userRole } = useUserPermissions();
+  const isReadOnly = userRole === 'RAF';
 
   const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
   const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
@@ -152,10 +156,12 @@ export default function PayrollPage() {
             </Button>
             <h1 className="text-3xl font-headline font-bold tracking-tight">Gestion de la Paie</h1>
         </div>
-        <Button disabled>
-            <Landmark className="mr-2 h-4 w-4" />
-            Lancer la paie groupée
-        </Button>
+        {!isReadOnly && (
+          <Button disabled>
+              <Landmark className="mr-2 h-4 w-4" />
+              Lancer la paie groupée
+          </Button>
+        )}
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -195,7 +201,7 @@ export default function PayrollPage() {
                         <TableHead>Rôle</TableHead>
                         <TableHead className="text-right">Volume Horaire</TableHead>
                         <TableHead className="text-right">Salaire Mensuel</TableHead>
-                        <TableHead className="text-center">Actions</TableHead>
+                        {!isReadOnly && <TableHead className="text-center">Actions</TableHead>}
                     </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -207,14 +213,16 @@ export default function PayrollPage() {
                         <TableCell>{staff.role}</TableCell>
                         <TableCell className="text-right">{staff.contractHours ? `${staff.contractHours}h/mois` : 'N/A'}</TableCell>
                         <TableCell className="text-right font-medium">{staff.monthlySalary ? `${staff.monthlySalary.toLocaleString('fr-FR')} Fcfa` : 'N/A'}</TableCell>
-                        <TableCell className="text-center">
-                             <DialogTrigger asChild>
-                                <Button variant="outline" size="sm" onClick={() => handlePayClick(staff)}>
-                                    <Send className="mr-2 h-3 w-3" />
-                                    Payer
-                                </Button>
-                            </DialogTrigger>
-                        </TableCell>
+                        {!isReadOnly && (
+                          <TableCell className="text-center">
+                              <DialogTrigger asChild>
+                                  <Button variant="outline" size="sm" onClick={() => handlePayClick(staff)}>
+                                      <Send className="mr-2 h-3 w-3" />
+                                      Payer
+                                  </Button>
+                              </DialogTrigger>
+                          </TableCell>
+                        )}
                         </TableRow>
                     ))}
                     </TableBody>
@@ -284,7 +292,7 @@ export default function PayrollPage() {
                         <TableHead>Employé</TableHead>
                         <TableHead>Note</TableHead>
                         <TableHead className="text-right">Montant</TableHead>
-                        <TableHead className="w-[80px] text-center">Actions</TableHead>
+                        {!isReadOnly && <TableHead className="w-[80px] text-center">Actions</TableHead>}
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -296,33 +304,35 @@ export default function PayrollPage() {
                             <TableCell className="font-medium">{tx.staffName}</TableCell>
                             <TableCell className="text-muted-foreground">{tx.note}</TableCell>
                             <TableCell className="text-right">{tx.amount.toLocaleString('fr-FR')} Fcfa</TableCell>
-                            <TableCell className="text-center">
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent>
-                                        <DropdownMenuItem onClick={() => handleEditClick(tx)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</DropdownMenuItem>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent>
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
-                                                    <AlertDialogDescription>
-                                                        Cette action est irréversible et supprimera définitivement cette transaction de paie.
-                                                    </AlertDialogDescription>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>Annuler</AlertDialogCancel>
-                                                    <AlertDialogAction onClick={() => handleDeleteTransaction(tx.id)}>Supprimer</AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                            </TableCell>
+                            {!isReadOnly && (
+                              <TableCell className="text-center">
+                                  <DropdownMenu>
+                                      <DropdownMenuTrigger asChild>
+                                          <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                      </DropdownMenuTrigger>
+                                      <DropdownMenuContent>
+                                          <DropdownMenuItem onClick={() => handleEditClick(tx)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
+                                          <AlertDialog>
+                                              <AlertDialogTrigger asChild>
+                                                  <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</DropdownMenuItem>
+                                              </AlertDialogTrigger>
+                                              <AlertDialogContent>
+                                                  <AlertDialogHeader>
+                                                      <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                                                      <AlertDialogDescription>
+                                                          Cette action est irréversible et supprimera définitivement cette transaction de paie.
+                                                      </AlertDialogDescription>
+                                                  </AlertDialogHeader>
+                                                  <AlertDialogFooter>
+                                                      <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                      <AlertDialogAction onClick={() => handleDeleteTransaction(tx.id)}>Supprimer</AlertDialogAction>
+                                                  </AlertDialogFooter>
+                                              </AlertDialogContent>
+                                          </AlertDialog>
+                                      </DropdownMenuContent>
+                                  </DropdownMenu>
+                              </TableCell>
+                            )}
                         </TableRow>
                     ))}
                      {!isLoadingPayroll && filteredTransactions.length === 0 && (
@@ -337,7 +347,7 @@ export default function PayrollPage() {
         </CardContent>
       </Card>
       
-      {editingTransaction && (
+      {editingTransaction && !isReadOnly && (
           <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
               <DialogContent>
                   <DialogHeader>

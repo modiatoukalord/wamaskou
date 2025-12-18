@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -30,9 +31,12 @@ import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, doc, query, where } from "firebase/firestore";
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import type { Recipe, InventoryItem } from "@/lib/types";
+import { useUserPermissions } from '@/lib/permissions';
 
 export default function RecipesPage() {
     const { firestore } = useFirebase();
+    const { userRole } = useUserPermissions();
+    const isReadOnly = userRole === 'RAF';
 
     const recipesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'recipes') : null, [firestore]);
     const { data: recipesData, isLoading: isLoadingRecipes } = useCollection<Recipe>(recipesQuery);
@@ -135,89 +139,91 @@ export default function RecipesPage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Recettes</h1>
                 </div>
-                <Dialog open={isDialogOpen} onOpenChange={(open) => {
-                    setIsDialogOpen(open);
-                    if (!open) {
-                        setEditingRecipe(null);
-                        setNewRecipe(initialFormState);
-                        setIngredients([{ ingredientId: '', quantity: '' }]);
-                    }
-                }}>
-                    <DialogTrigger asChild>
-                        <Button>
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            Nouvelle Recette
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-3xl">
-                        <DialogHeader>
-                            <DialogTitle className="font-headline">{editingRecipe ? 'Modifier la' : 'Créer une nouvelle'} recette</DialogTitle>
-                            <DialogDescription>
-                                Définissez le nom, les instructions et les ingrédients nécessaires pour ce produit.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-6 py-4 max-h-[70vh] overflow-y-auto pr-4">
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="name" className="text-right">Nom</Label>
-                                <Input id="name" value={newRecipe.name} onChange={(e) => setNewRecipe({...newRecipe, name: e.target.value})} className="col-span-3" placeholder="Ex: Croissant au beurre" />
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="description" className="text-right">Description</Label>
-                                <Input id="description" value={newRecipe.description} onChange={(e) => setNewRecipe({...newRecipe, description: e.target.value})} className="col-span-3" placeholder="Une brève description du produit fini" />
-                            </div>
-                            
-                            <div className="my-4 border-t"></div>
-
-                            <h3 className="font-medium text-lg col-span-4">Ingrédients</h3>
-                            
-                            {ingredients.map((item, index) => (
-                                <div key={index} className="grid grid-cols-12 items-end gap-2 border p-3 rounded-lg relative">
-                                    <div className="col-span-6">
-                                        <Label htmlFor={`ingredient-${index}`} className="text-xs">Ingrédient</Label>
-                                        <Select value={item.ingredientId} onValueChange={value => handleIngredientChange(index, 'ingredientId', value)}>
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="Choisir un ingrédient..." />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {isLoadingIngredients ? <SelectItem value="loading" disabled>Chargement...</SelectItem> :
-                                                 (ingredientsData || []).map(ing => <SelectItem key={ing.id} value={ing.id}>{ing.name}</SelectItem>)}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="col-span-3">
-                                        <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
-                                        <Input id={`quantity-${index}`} type="number" placeholder="0" value={item.quantity} onChange={e => handleIngredientChange(index, 'quantity', e.target.value)} />
-                                    </div>
-                                    <div className="col-span-2">
-                                        <Label className="text-xs">Unité</Label>
-                                        <p className="text-sm pt-2 text-muted-foreground">{ingredientsMap.get(item.ingredientId)?.unit || '...'}</p>
-                                    </div>
-                                    <div className="col-span-1">
-                                        {ingredients.length > 1 && (
-                                            <Button variant="ghost" size="icon" onClick={() => handleRemoveIngredient(index)} className="text-destructive h-9 w-9">
-                                                <X className="h-4 w-4" />
-                                            </Button>
-                                        )}
-                                    </div>
-                                </div>
-                            ))}
-                            <Button variant="outline" onClick={handleAddIngredient}>
+                {!isReadOnly && (
+                    <Dialog open={isDialogOpen} onOpenChange={(open) => {
+                        setIsDialogOpen(open);
+                        if (!open) {
+                            setEditingRecipe(null);
+                            setNewRecipe(initialFormState);
+                            setIngredients([{ ingredientId: '', quantity: '' }]);
+                        }
+                    }}>
+                        <DialogTrigger asChild>
+                            <Button>
                                 <PlusCircle className="mr-2 h-4 w-4" />
-                                Ajouter un ingrédient
+                                Nouvelle Recette
                             </Button>
-                            
-                            <div className="my-4 border-t"></div>
-                            
-                            <div className="grid w-full gap-2">
-                                <Label htmlFor="instructions">Instructions</Label>
-                                <Textarea id="instructions" value={newRecipe.instructions} onChange={(e) => setNewRecipe({...newRecipe, instructions: e.target.value})} placeholder="Décrivez les étapes de la recette..." rows={6}/>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-3xl">
+                            <DialogHeader>
+                                <DialogTitle className="font-headline">{editingRecipe ? 'Modifier la' : 'Créer une nouvelle'} recette</DialogTitle>
+                                <DialogDescription>
+                                    Définissez le nom, les instructions et les ingrédients nécessaires pour ce produit.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <div className="grid gap-6 py-4 max-h-[70vh] overflow-y-auto pr-4">
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="name" className="text-right">Nom</Label>
+                                    <Input id="name" value={newRecipe.name} onChange={(e) => setNewRecipe({...newRecipe, name: e.target.value})} className="col-span-3" placeholder="Ex: Croissant au beurre" />
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="description" className="text-right">Description</Label>
+                                    <Input id="description" value={newRecipe.description} onChange={(e) => setNewRecipe({...newRecipe, description: e.target.value})} className="col-span-3" placeholder="Une brève description du produit fini" />
+                                </div>
+                                
+                                <div className="my-4 border-t"></div>
+
+                                <h3 className="font-medium text-lg col-span-4">Ingrédients</h3>
+                                
+                                {ingredients.map((item, index) => (
+                                    <div key={index} className="grid grid-cols-12 items-end gap-2 border p-3 rounded-lg relative">
+                                        <div className="col-span-6">
+                                            <Label htmlFor={`ingredient-${index}`} className="text-xs">Ingrédient</Label>
+                                            <Select value={item.ingredientId} onValueChange={value => handleIngredientChange(index, 'ingredientId', value)}>
+                                                <SelectTrigger>
+                                                    <SelectValue placeholder="Choisir un ingrédient..." />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {isLoadingIngredients ? <SelectItem value="loading" disabled>Chargement...</SelectItem> :
+                                                    (ingredientsData || []).map(ing => <SelectItem key={ing.id} value={ing.id}>{ing.name}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="col-span-3">
+                                            <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
+                                            <Input id={`quantity-${index}`} type="number" placeholder="0" value={item.quantity} onChange={e => handleIngredientChange(index, 'quantity', e.target.value)} />
+                                        </div>
+                                        <div className="col-span-2">
+                                            <Label className="text-xs">Unité</Label>
+                                            <p className="text-sm pt-2 text-muted-foreground">{ingredientsMap.get(item.ingredientId)?.unit || '...'}</p>
+                                        </div>
+                                        <div className="col-span-1">
+                                            {ingredients.length > 1 && (
+                                                <Button variant="ghost" size="icon" onClick={() => handleRemoveIngredient(index)} className="text-destructive h-9 w-9">
+                                                    <X className="h-4 w-4" />
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </div>
+                                ))}
+                                <Button variant="outline" onClick={handleAddIngredient}>
+                                    <PlusCircle className="mr-2 h-4 w-4" />
+                                    Ajouter un ingrédient
+                                </Button>
+                                
+                                <div className="my-4 border-t"></div>
+                                
+                                <div className="grid w-full gap-2">
+                                    <Label htmlFor="instructions">Instructions</Label>
+                                    <Textarea id="instructions" value={newRecipe.instructions} onChange={(e) => setNewRecipe({...newRecipe, instructions: e.target.value})} placeholder="Décrivez les étapes de la recette..." rows={6}/>
+                                </div>
                             </div>
-                        </div>
-                        <DialogFooter>
-                            <Button onClick={handleSaveRecipe}>Enregistrer la recette</Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
+                            <DialogFooter>
+                                <Button onClick={handleSaveRecipe}>Enregistrer la recette</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+                )}
             </div>
 
             <Card>
@@ -252,15 +258,17 @@ export default function RecipesPage() {
                                                 <ChevronDown className="h-4 w-4 ml-2 transition-transform duration-200 group-data-[state=open]:rotate-180" />
                                             </Button>
                                         </CollapsibleTrigger>
-                                         <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent>
-                                                <DropdownMenuItem onClick={() => handleEditRecipe(recipe)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
-                                                <DropdownMenuItem onClick={() => handleDeleteRecipe(recipe.id)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
+                                        {!isReadOnly && (
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent>
+                                                    <DropdownMenuItem onClick={() => handleEditRecipe(recipe)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
+                                                    <DropdownMenuItem onClick={() => handleDeleteRecipe(recipe.id)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</DropdownMenuItem>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        )}
                                     </div>
                                 </div>
                                 <CollapsibleContent className="px-4 pb-4">
@@ -284,7 +292,7 @@ export default function RecipesPage() {
                     ) : (
                          <div className="text-center py-10">
                             <p className="text-muted-foreground">Aucune recette trouvée.</p>
-                            <p className="text-sm text-muted-foreground">Commencez par créer votre première recette !</p>
+                            {!isReadOnly && <p className="text-sm text-muted-foreground">Commencez par créer votre première recette !</p>}
                         </div>
                     )}
                 </CardContent>

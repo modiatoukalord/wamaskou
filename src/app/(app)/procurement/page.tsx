@@ -43,6 +43,7 @@ import type { Expense, InventoryItem, InventoryMovement } from '@/lib/types';
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import { useUserPermissions } from '@/lib/permissions';
 
 type ProcurementItem = {
     ingredientId: string;
@@ -55,6 +56,8 @@ const expenseCategories = ['Matières premières', 'Logistique', 'Maintenance', 
 export default function ProcurementPage() {
     const { firestore } = useFirebase();
     const { toast } = useToast();
+    const { userRole } = useUserPermissions();
+    const isReadOnly = userRole === 'RAF' ? false : (userRole !== 'Manager');
 
     const expensesQuery = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -249,102 +252,104 @@ export default function ProcurementPage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Charges Opérationnelles</h1>
                 </div>
-                <Dialog open={isDialogOpen} onOpenChange={(open) => {
-                     setIsDialogOpen(open);
-                    if (!open) setEditingExpense(null);
-                }}>
-                    <DialogTrigger asChild>
-                        <Button onClick={() => openDialog()}>
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            Ajouter une charge
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-2xl">
-                        <DialogHeader>
-                            <DialogTitle className="font-headline">{editingExpense ? 'Modifier la' : 'Nouvelle'} Charge Opérationnelle</DialogTitle>
-                            <DialogDescription>
-                                Enregistrez une nouvelle charge variable. Si vous sélectionnez "Matières premières", vous pourrez mettre à jour l'inventaire directement.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
+                {!isReadOnly && (
+                    <Dialog open={isDialogOpen} onOpenChange={(open) => {
+                        setIsDialogOpen(open);
+                        if (!open) setEditingExpense(null);
+                    }}>
+                        <DialogTrigger asChild>
+                            <Button onClick={() => openDialog()}>
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Ajouter une charge
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-2xl">
+                            <DialogHeader>
+                                <DialogTitle className="font-headline">{editingExpense ? 'Modifier la' : 'Nouvelle'} Charge Opérationnelle</DialogTitle>
+                                <DialogDescription>
+                                    Enregistrez une nouvelle charge variable. Si vous sélectionnez "Matières premières", vous pourrez mettre à jour l'inventaire directement.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="date" className="text-right">Date</Label>
+                                    <Input id="date" type="date" value={(editingExpense || newExpense).date.substring(0, 10)} onChange={handleInputChange} className="col-span-3" />
+                                </div>
                             <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="date" className="text-right">Date</Label>
-                                <Input id="date" type="date" value={(editingExpense || newExpense).date.substring(0, 10)} onChange={handleInputChange} className="col-span-3" />
-                            </div>
-                           <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="category" className="text-right">Catégorie</Label>
-                                <Select value={(editingExpense || newExpense).category} onValueChange={handleCategoryChange}>
-                                    <SelectTrigger className="col-span-3">
-                                        <SelectValue placeholder="Sélectionnez une catégorie" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {expenseCategories.map(cat => (
-                                            <SelectItem key={cat} value={cat}>{cat}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
+                                    <Label htmlFor="category" className="text-right">Catégorie</Label>
+                                    <Select value={(editingExpense || newExpense).category} onValueChange={handleCategoryChange}>
+                                        <SelectTrigger className="col-span-3">
+                                            <SelectValue placeholder="Sélectionnez une catégorie" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {expenseCategories.map(cat => (
+                                                <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
 
-                            {(editingExpense || newExpense).category === 'Matières premières' ? (
-                                <>
-                                    <div className="my-4 border-t"></div>
-                                    <h3 className="font-medium text-lg mb-2">Détails des Ingrédients</h3>
-                                    {procurementItems.map((item, index) => (
-                                        <div key={index} className="grid grid-cols-12 items-end gap-2 border p-3 rounded-lg relative">
-                                            <div className="col-span-5">
-                                                <Label htmlFor={`ingredient-${index}`} className="text-xs">Ingrédient</Label>
-                                                <Select value={item.ingredientId} onValueChange={value => handleItemChange(index, 'ingredientId', value)} disabled={!!editingExpense}>
-                                                    <SelectTrigger>
-                                                        <SelectValue placeholder="Choisir..." />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {isLoadingIngredients ? <SelectItem value="loading" disabled>Chargement...</SelectItem> :
-                                                         (ingredientsData || []).map(ing => <SelectItem key={ing.id} value={ing.id}>{ing.name}</SelectItem>)}
-                                                    </SelectContent>
-                                                </Select>
+                                {(editingExpense || newExpense).category === 'Matières premières' ? (
+                                    <>
+                                        <div className="my-4 border-t"></div>
+                                        <h3 className="font-medium text-lg mb-2">Détails des Ingrédients</h3>
+                                        {procurementItems.map((item, index) => (
+                                            <div key={index} className="grid grid-cols-12 items-end gap-2 border p-3 rounded-lg relative">
+                                                <div className="col-span-5">
+                                                    <Label htmlFor={`ingredient-${index}`} className="text-xs">Ingrédient</Label>
+                                                    <Select value={item.ingredientId} onValueChange={value => handleItemChange(index, 'ingredientId', value)} disabled={!!editingExpense}>
+                                                        <SelectTrigger>
+                                                            <SelectValue placeholder="Choisir..." />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {isLoadingIngredients ? <SelectItem value="loading" disabled>Chargement...</SelectItem> :
+                                                            (ingredientsData || []).map(ing => <SelectItem key={ing.id} value={ing.id}>{ing.name}</SelectItem>)}
+                                                        </SelectContent>
+                                                    </Select>
+                                                </div>
+                                                <div className="col-span-3">
+                                                    <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
+                                                    <Input id={`quantity-${index}`} type="number" placeholder="0" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} disabled={!!editingExpense} />
+                                                </div>
+                                                <div className="col-span-3">
+                                                    <Label htmlFor={`price-${index}`} className="text-xs">Prix Total</Label>
+                                                    <Input id={`price-${index}`} type="number" placeholder="0.00" value={item.price} onChange={e => handleItemChange(index, 'price', e.target.value)} disabled={!!editingExpense}/>
+                                                </div>
+                                                <div className="col-span-1 flex items-end">
+                                                    {procurementItems.length > 1 && (
+                                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8" disabled={!!editingExpense}>
+                                                            <X className="h-4 w-4" />
+                                                        </Button>
+                                                    )}
+                                                </div>
                                             </div>
-                                            <div className="col-span-3">
-                                                <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
-                                                <Input id={`quantity-${index}`} type="number" placeholder="0" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} disabled={!!editingExpense} />
-                                            </div>
-                                            <div className="col-span-3">
-                                                <Label htmlFor={`price-${index}`} className="text-xs">Prix Total</Label>
-                                                <Input id={`price-${index}`} type="number" placeholder="0.00" value={item.price} onChange={e => handleItemChange(index, 'price', e.target.value)} disabled={!!editingExpense}/>
-                                            </div>
-                                             <div className="col-span-1 flex items-end">
-                                                {procurementItems.length > 1 && (
-                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8" disabled={!!editingExpense}>
-                                                        <X className="h-4 w-4" />
-                                                    </Button>
-                                                )}
-                                            </div>
+                                        ))}
+                                        {!editingExpense && (
+                                            <Button variant="outline" onClick={handleAddItem}>
+                                                <PlusCircle className="mr-2 h-4 w-4" />
+                                                Ajouter un ingrédient
+                                            </Button>
+                                        )}
+                                    </>
+                                ) : (
+                                    <>
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="description" className="text-right">Description</Label>
+                                            <Input id="description" placeholder="ex: Facture d'électricité" value={(editingExpense || newExpense).description} onChange={handleInputChange} className="col-span-3" />
                                         </div>
-                                    ))}
-                                    {!editingExpense && (
-                                        <Button variant="outline" onClick={handleAddItem}>
-                                            <PlusCircle className="mr-2 h-4 w-4" />
-                                            Ajouter un ingrédient
-                                        </Button>
-                                    )}
-                                </>
-                            ) : (
-                                <>
-                                    <div className="grid grid-cols-4 items-center gap-4">
-                                        <Label htmlFor="description" className="text-right">Description</Label>
-                                        <Input id="description" placeholder="ex: Facture d'électricité" value={(editingExpense || newExpense).description} onChange={handleInputChange} className="col-span-3" />
-                                    </div>
-                                    <div className="grid grid-cols-4 items-center gap-4">
-                                        <Label htmlFor="amount" className="text-right">Montant</Label>
-                                        <Input id="amount" type="number" placeholder="0.00" value={(editingExpense || newExpense).amount} onChange={handleInputChange} className="col-span-3" />
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                        <DialogFooter>
-                            <Button type="submit" onClick={handleAddExpense}>{editingExpense ? 'Mettre à jour' : 'Enregistrer'}</Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="amount" className="text-right">Montant</Label>
+                                            <Input id="amount" type="number" placeholder="0.00" value={(editingExpense || newExpense).amount} onChange={handleInputChange} className="col-span-3" />
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                            <DialogFooter>
+                                <Button type="submit" onClick={handleAddExpense}>{editingExpense ? 'Mettre à jour' : 'Enregistrer'}</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+                )}
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
@@ -394,7 +399,7 @@ export default function ProcurementPage() {
                                 <TableHead>Description</TableHead>
                                 <TableHead>Catégorie</TableHead>
                                 <TableHead className="text-right">Montant</TableHead>
-                                <TableHead className="w-[80px] text-center">Actions</TableHead>
+                                {!isReadOnly && <TableHead className="w-[80px] text-center">Actions</TableHead>}
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -411,40 +416,42 @@ export default function ProcurementPage() {
                                         <Badge variant="outline">{expense.category}</Badge>
                                     </TableCell>
                                     <TableCell className="text-right">{expense.amount.toLocaleString('fr-FR')} Fcfa</TableCell>
-                                    <TableCell className="text-center">
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent>
-                                                <DropdownMenuItem onClick={() => openDialog(expense)} disabled={expense.category === 'Matières premières'}>
-                                                    <Edit className="mr-2 h-4 w-4" /> Modifier
-                                                </DropdownMenuItem>
-                                                <AlertDialog>
-                                                    <AlertDialogTrigger asChild>
-                                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
-                                                            <Trash2 className="mr-2 h-4 w-4" /> Supprimer
-                                                        </DropdownMenuItem>
-                                                    </AlertDialogTrigger>
-                                                    <AlertDialogContent>
-                                                        <AlertDialogHeader>
-                                                            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
-                                                            <AlertDialogDescription>
-                                                                {expense.category === 'Matières premières' 
-                                                                    ? "La suppression des achats de matières premières n'est pas recommandée et peut désynchroniser votre inventaire. Préférez une correction manuelle du stock."
-                                                                    : "Cette action est irréversible et supprimera définitivement cette charge."
-                                                                }
-                                                            </AlertDialogDescription>
-                                                        </AlertDialogHeader>
-                                                        <AlertDialogFooter>
-                                                            <AlertDialogCancel>Annuler</AlertDialogCancel>
-                                                            <AlertDialogAction onClick={() => handleDeleteExpense(expense.id, expense.category)}>Supprimer</AlertDialogAction>
-                                                        </AlertDialogFooter>
-                                                    </AlertDialogContent>
-                                                </AlertDialog>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </TableCell>
+                                    {!isReadOnly && (
+                                        <TableCell className="text-center">
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent>
+                                                    <DropdownMenuItem onClick={() => openDialog(expense)} disabled={expense.category === 'Matières premières'}>
+                                                        <Edit className="mr-2 h-4 w-4" /> Modifier
+                                                    </DropdownMenuItem>
+                                                    <AlertDialog>
+                                                        <AlertDialogTrigger asChild>
+                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
+                                                                <Trash2 className="mr-2 h-4 w-4" /> Supprimer
+                                                            </DropdownMenuItem>
+                                                        </AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                                <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                                                                <AlertDialogDescription>
+                                                                    {expense.category === 'Matières premières' 
+                                                                        ? "La suppression des achats de matières premières n'est pas recommandée et peut désynchroniser votre inventaire. Préférez une correction manuelle du stock."
+                                                                        : "Cette action est irréversible et supprimera définitivement cette charge."
+                                                                    }
+                                                                </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                                <AlertDialogAction onClick={() => handleDeleteExpense(expense.id, expense.category)}>Supprimer</AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        </TableCell>
+                                    )}
                                 </TableRow>
                             ))}
                             {!isLoading && (!filteredExpenses || filteredExpenses.length === 0) && (

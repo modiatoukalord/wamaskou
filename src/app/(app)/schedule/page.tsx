@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useMemo } from 'react';
@@ -18,10 +19,13 @@ import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlo
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
+import { useUserPermissions } from '@/lib/permissions';
 
 
 export default function SchedulePage() {
     const { firestore } = useFirebase();
+    const { userRole } = useUserPermissions();
+    const isReadOnly = userRole === 'RAF';
 
     const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
     const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
@@ -130,6 +134,7 @@ export default function SchedulePage() {
     };
 
     const handleEditClick = (shift: Shift) => {
+        if (isReadOnly) return;
         setEditingShift(shift);
         setIsEditDialogOpen(true);
     };
@@ -183,69 +188,71 @@ export default function SchedulePage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Planning</h1>
                 </div>
-                 <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-                    <DialogTrigger asChild>
-                        <Button>
-                            <PlusCircle className="mr-2 h-4 w-4" />
-                            Ajouter un horaire
-                        </Button>
-                    </DialogTrigger>
-                    <DialogContent className="sm:max-w-[425px]">
-                        <DialogHeader>
-                            <DialogTitle className="font-headline">Nouvel Horaire</DialogTitle>
-                            <DialogDescription>Planifiez un nouveau service pour un employé.</DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="employee" className="text-right">Employé</Label>
-                                <Select value={newShift.employeeId} onValueChange={(val) => setNewShift(p => ({...p, employeeId: val}))}>
-                                    <SelectTrigger className="col-span-3">
-                                        <SelectValue placeholder="Sélectionnez..." />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {isLoadingStaff ? <SelectItem value="loading" disabled>Chargement...</SelectItem> :
-                                        staffData?.map(staff => <SelectItem key={staff.id} value={staff.id}>{staff.name}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
+                {!isReadOnly && (
+                    <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+                        <DialogTrigger asChild>
+                            <Button>
+                                <PlusCircle className="mr-2 h-4 w-4" />
+                                Ajouter un horaire
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-[425px]">
+                            <DialogHeader>
+                                <DialogTitle className="font-headline">Nouvel Horaire</DialogTitle>
+                                <DialogDescription>Planifiez un nouveau service pour un employé.</DialogDescription>
+                            </DialogHeader>
+                            <div className="grid gap-4 py-4">
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="employee" className="text-right">Employé</Label>
+                                    <Select value={newShift.employeeId} onValueChange={(val) => setNewShift(p => ({...p, employeeId: val}))}>
+                                        <SelectTrigger className="col-span-3">
+                                            <SelectValue placeholder="Sélectionnez..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {isLoadingStaff ? <SelectItem value="loading" disabled>Chargement...</SelectItem> :
+                                            staffData?.map(staff => <SelectItem key={staff.id} value={staff.id}>{staff.name}</SelectItem>)}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="date" className="text-right">Date</Label>
+                                    <Popover>
+                                        <PopoverTrigger asChild>
+                                            <Button
+                                                variant={"outline"}
+                                                className={cn("col-span-3 justify-start text-left font-normal", !newShift.date && "text-muted-foreground")}
+                                            >
+                                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                                {newShift.date ? format(newShift.date, "PPP", { locale: fr }) : <span>Choisir une date</span>}
+                                            </Button>
+                                        </PopoverTrigger>
+                                        <PopoverContent className="w-auto p-0">
+                                            <Calendar
+                                                mode="single"
+                                                selected={newShift.date}
+                                                onSelect={(date) => setNewShift(p => ({ ...p, date: date || new Date() }))}
+                                                disabled={(date) => date < startOfToday()}
+                                                initialFocus
+                                                locale={fr}
+                                            />
+                                        </PopoverContent>
+                                    </Popover>
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="startTime" className="text-right">Début</Label>
+                                    <Input id="startTime" type="time" value={newShift.startTime} onChange={e => setNewShift(p => ({...p, startTime: e.target.value}))} className="col-span-3"/>
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="endTime" className="text-right">Fin</Label>
+                                    <Input id="endTime" type="time" value={newShift.endTime} onChange={e => setNewShift(p => ({...p, endTime: e.target.value}))} className="col-span-3"/>
+                                </div>
                             </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="date" className="text-right">Date</Label>
-                                <Popover>
-                                    <PopoverTrigger asChild>
-                                        <Button
-                                            variant={"outline"}
-                                            className={cn("col-span-3 justify-start text-left font-normal", !newShift.date && "text-muted-foreground")}
-                                        >
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {newShift.date ? format(newShift.date, "PPP", { locale: fr }) : <span>Choisir une date</span>}
-                                        </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0">
-                                        <Calendar
-                                            mode="single"
-                                            selected={newShift.date}
-                                            onSelect={(date) => setNewShift(p => ({ ...p, date: date || new Date() }))}
-                                            disabled={(date) => date < startOfToday()}
-                                            initialFocus
-                                            locale={fr}
-                                        />
-                                    </PopoverContent>
-                                </Popover>
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="startTime" className="text-right">Début</Label>
-                                <Input id="startTime" type="time" value={newShift.startTime} onChange={e => setNewShift(p => ({...p, startTime: e.target.value}))} className="col-span-3"/>
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="endTime" className="text-right">Fin</Label>
-                                <Input id="endTime" type="time" value={newShift.endTime} onChange={e => setNewShift(p => ({...p, endTime: e.target.value}))} className="col-span-3"/>
-                            </div>
-                        </div>
-                        <DialogFooter>
-                            <Button onClick={handleSaveShift}>Enregistrer</Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
+                            <DialogFooter>
+                                <Button onClick={handleSaveShift}>Enregistrer</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </Dialog>
+                )}
             </div>
             
             <Card>
@@ -289,7 +296,7 @@ export default function SchedulePage() {
                                         </time>
                                         <div className="flex-grow overflow-y-auto mt-1 space-y-1">
                                             {dayShifts.map(shift => (
-                                                <div key={shift.id} onClick={() => handleEditClick(shift)} className="bg-primary/10 border-l-2 border-primary text-primary-foreground p-1 rounded text-xs cursor-pointer hover:bg-primary/20 transition-colors">
+                                                <div key={shift.id} onClick={() => handleEditClick(shift)} className={cn("bg-primary/10 border-l-2 border-primary text-primary-foreground p-1 rounded text-xs", !isReadOnly && "cursor-pointer hover:bg-primary/20 transition-colors")}>
                                                     <p className="font-semibold text-primary">{shift.staffName}</p>
                                                     <p className="text-primary/80">{shift.startTime} - {shift.endTime}</p>
                                                 </div>
@@ -303,7 +310,7 @@ export default function SchedulePage() {
                 </CardContent>
             </Card>
 
-            {editingShift && (
+            {editingShift && !isReadOnly && (
                 <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
                     <DialogContent className="sm:max-w-[425px]">
                         <DialogHeader>

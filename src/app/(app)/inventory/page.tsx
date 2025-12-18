@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collection, doc, writeBatch, addDoc, query, where, orderBy } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useUserPermissions } from "@/lib/permissions";
 
 
 function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryMovements }: { items: InventoryItem[], isInventoryMode: boolean, onQuantityChange: (itemId: string, newQuantity: number) => void, inventoryMovements: InventoryMovement[] | null }) {
@@ -134,6 +136,8 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryMov
 
 export default function InventoryPage() {
     const { firestore } = useFirebase();
+    const { userRole } = useUserPermissions();
+    const isReadOnly = userRole === 'RAF';
 
     const inventoryQuery = useMemoFirebase(() => firestore ? collection(firestore, 'inventoryItems') : null, [firestore]);
     const { data: inventoryData, isLoading: isInventoryLoading } = useCollection<InventoryItem>(inventoryQuery);
@@ -263,10 +267,12 @@ export default function InventoryPage() {
                         <AlertTriangle className="mr-2 h-4 w-4" />
                         Alertes Stock
                     </Button>
-                    <Button variant={isInventoryMode ? "default" : "outline"} onClick={handleToggleInventoryMode} disabled={isInventoryLoading}>
-                        {isInventoryMode ? <Check className="mr-2 h-4 w-4" /> : <Edit className="mr-2 h-4 w-4" />}
-                        {isInventoryMode ? "Terminer l'inventaire" : "Faire l'inventaire"}
-                    </Button>
+                    {!isReadOnly && (
+                        <Button variant={isInventoryMode ? "default" : "outline"} onClick={handleToggleInventoryMode} disabled={isInventoryLoading}>
+                            {isInventoryMode ? <Check className="mr-2 h-4 w-4" /> : <Edit className="mr-2 h-4 w-4" />}
+                            {isInventoryMode ? "Terminer l'inventaire" : "Faire l'inventaire"}
+                        </Button>
+                    )}
                 </div>
             </div>
 
@@ -275,7 +281,12 @@ export default function InventoryPage() {
                     <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                         <div>
                             <CardTitle className="font-headline">Stock Actuel des Ingrédients</CardTitle>
-                            <CardDescription>Cliquez sur "Faire l'inventaire" pour modifier les quantités. L'historique est filtré par la période sélectionnée.</CardDescription>
+                            <CardDescription>
+                                {isReadOnly 
+                                    ? "Consultez l'état actuel des stocks. L'historique est filtré par la période."
+                                    : "Cliquez sur \"Faire l'inventaire\" pour modifier les quantités. L'historique est filtré par la période sélectionnée."
+                                }
+                            </CardDescription>
                         </div>
                         <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                            <Select value={String(selectedMonth)} onValueChange={(value) => setSelectedMonth(Number(value))}>
@@ -307,7 +318,7 @@ export default function InventoryPage() {
                     ) : (
                         <InventoryTable 
                             items={ingredientsToDisplay} 
-                            isInventoryMode={isInventoryMode}
+                            isInventoryMode={isInventoryMode && !isReadOnly}
                             onQuantityChange={handleQuantityChange}
                             inventoryMovements={inventoryMovementsData}
                         />
@@ -319,7 +330,7 @@ export default function InventoryPage() {
                             ) : (
                                 <>
                                     <p>Aucun ingrédient trouvé.</p>
-                                    <Button variant="link" asChild><Link href="/settings">Commencez par ajouter des ingrédients dans les paramètres.</Link></Button>
+                                    {!isReadOnly && <Button variant="link" asChild><Link href="/settings">Commencez par ajouter des ingrédients dans les paramètres.</Link></Button>}
                                 </>
                             )}
                         </div>

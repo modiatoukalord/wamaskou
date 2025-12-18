@@ -34,15 +34,14 @@ const defaultPermissions: Record<Role, Set<string>> = {
         '/distribution',
     ]),
     
-    // Le Responsable PEC a accès à tout sauf les paramètres
     'Responsable PEC': new Set(allNavItems
-        .filter(item => !['/settings'].includes(item.href))
+        .filter(item => !['/settings', '/staff'].includes(item.href))
         .map(item => item.href)),
 
-    // Le RAF n'a accès qu'aux charges
-    RAF: new Set([
-        '/procurement',
-    ]),
+    // Le RAF a accès à la plupart des pages en lecture seule, sauf personnel et paramètres.
+    RAF: new Set(allNavItems
+        .filter(item => !['/settings', '/staff'].includes(item.href))
+        .map(item => item.href)),
 };
 
 

@@ -20,6 +20,7 @@ const allNavItems = [
   { href: '/cashflow', label: 'Flux de Trésorerie' },
   { href: '/payroll', label: 'Paie' },
   { href: '/settings', label: 'Paramètres' },
+  { href: '/recipes', label: 'Recettes' },
 ];
 
 
@@ -33,9 +34,9 @@ const defaultPermissions: Record<Role, Set<string>> = {
         '/distribution',
     ]),
     
-    // Le Responsable PEC a accès à tout sauf la finance et les paramètres
+    // Le Responsable PEC a accès à tout sauf les paramètres
     'Responsable PEC': new Set(allNavItems
-        .filter(item => !['/settings', '/staff'].includes(item.href))
+        .filter(item => !['/settings'].includes(item.href))
         .map(item => item.href)),
 
     // Le RAF n'a accès qu'aux charges

@@ -1,10 +1,11 @@
+
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, ArrowLeft, MoreHorizontal, Trash2, Edit, AlertTriangle } from "lucide-react";
+import { PlusCircle, ArrowLeft, MoreHorizontal, Trash2, Edit, AlertTriangle, Save } from "lucide-react";
 import Link from "next/link";
 import {
     Dialog,
@@ -34,16 +35,67 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, doc, query, where } from "firebase/firestore";
-import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
-import type { Product, PointOfSale, InventoryItem } from "@/lib/types";
+import { useFirebase, useCollection, useMemoFirebase, useUser, useDoc } from "@/firebase";
+import { collection, doc, query, where, writeBatch } from "firebase/firestore";
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking, setDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import type { Product, PointOfSale, InventoryItem, Role, RolePermissions } from "@/lib/types";
 import { resetAllData } from '@/lib/reset-data';
 import { useToast } from '@/hooks/use-toast';
+import { useUserPermissions } from '@/lib/permissions';
+import { Checkbox } from '@/components/ui/checkbox';
+import { cn } from '@/lib/utils';
+
+const allNavItems = [
+  { href: '/pos', label: 'Points de Vente' },
+  { href: '/inventory', label: 'Inventaire' },
+  { href: '/production', label: 'Production' },
+  { href: '/distribution', label: 'Distribution' },
+  { href: '/procurement', label: 'Charges opérationnelles' },
+  { href: '/staff', label: 'Personnel' },
+  { href: '/schedule', label: 'Planning'},
+  { href: '/reports', label: 'Rapports' },
+  { href: '/cashflow', label: 'Flux de Trésorerie' },
+  { href: '/payroll', label: 'Paie' },
+  { href: '/settings', label: 'Paramètres' },
+];
+
+
+function PermissionsEditor({ role, permissions, onPermissionsChange }: { role: Role, permissions: Set<string>, onPermissionsChange: (newPermissions: Set<string>) => void }) {
+    const handleCheckboxChange = (route: string, checked: boolean) => {
+        const newPermissions = new Set(permissions);
+        if (checked) {
+            newPermissions.add(route);
+        } else {
+            newPermissions.delete(route);
+        }
+        onPermissionsChange(newPermissions);
+    };
+
+    return (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+            {allNavItems.map(item => (
+                <div key={item.href} className="flex items-center space-x-2">
+                    <Checkbox
+                        id={`${role}-${item.href}`}
+                        checked={permissions.has(item.href)}
+                        onCheckedChange={(checked) => handleCheckboxChange(item.href, !!checked)}
+                    />
+                    <label
+                        htmlFor={`${role}-${item.href}`}
+                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                        {item.label}
+                    </label>
+                </div>
+            ))}
+        </div>
+    );
+}
 
 
 export default function SettingsPage() {
     const { firestore } = useFirebase();
+    const { user, isUserLoading } = useUser();
     const { toast } = useToast();
     
     // Products
@@ -66,6 +118,42 @@ export default function SettingsPage() {
     const [isIngredientDialogOpen, setIsIngredientDialogOpen] = useState(false);
     const [editingIngredient, setEditingIngredient] = useState<InventoryItem | null>(null);
     const [newIngredient, setNewIngredient] = useState({ name: '', unit: '', criticalThreshold: '' });
+
+    // Permissions
+    const userDocRef = useMemoFirebase(() => (firestore && user) ? doc(firestore, 'employees', user.uid) : null, [firestore, user]);
+    const { data: currentUserData, isLoading: isCurrentUserLoading } = useDoc<StaffMember>(userDocRef);
+    const isManager = currentUserData?.role === 'Manager';
+
+    const rolesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'roles') : null, [firestore]);
+    const { data: rolesData, isLoading: isLoadingRoles } = useCollection<RolePermissions>(rolesQuery);
+    const [editablePermissions, setEditablePermissions] = useState<Map<Role, Set<string>>>(new Map());
+
+    useEffect(() => {
+        if (rolesData) {
+            const newMap = new Map<Role, Set<string>>();
+            rolesData.forEach(role => {
+                newMap.set(role.id as Role, new Set(role.allowedRoutes));
+            });
+            setEditablePermissions(newMap);
+        }
+    }, [rolesData]);
+
+    const handlePermissionsChange = (role: Role, newPermissions: Set<string>) => {
+        setEditablePermissions(prev => new Map(prev).set(role, newPermissions));
+    };
+
+    const handleSavePermissions = () => {
+        if (!firestore) return;
+        const batch = writeBatch(firestore);
+        editablePermissions.forEach((routes, role) => {
+            const roleDocRef = doc(firestore, 'roles', role);
+            batch.set(roleDocRef, { allowedRoutes: Array.from(routes) });
+        });
+        batch.commit()
+            .then(() => toast({ title: 'Succès', description: 'Les permissions ont été mises à jour.' }))
+            .catch(err => toast({ variant: 'destructive', title: 'Erreur', description: `Impossible de sauvegarder les permissions: ${err.message}` }));
+    };
+
 
 
     // Handlers for Products
@@ -234,6 +322,36 @@ export default function SettingsPage() {
           <h1 className="text-3xl font-headline font-bold tracking-tight">Paramètres</h1>
       </div>
 
+       {isManager && (
+            <Card>
+                <CardHeader className="flex-row items-center justify-between">
+                    <div>
+                        <CardTitle className="font-headline">Gestion des Rôles et Permissions</CardTitle>
+                        <CardDescription>Définissez les pages accessibles pour chaque rôle.</CardDescription>
+                    </div>
+                     <Button onClick={handleSavePermissions}>
+                        <Save className="mr-2" />
+                        Enregistrer les Permissions
+                    </Button>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                    {isLoadingRoles ? <p>Chargement des rôles...</p> : (
+                        Array.from(editablePermissions.keys()).filter(role => role !== 'Manager').map(role => (
+                            <div key={role}>
+                                <h3 className="font-semibold text-lg mb-3">{role}</h3>
+                                <PermissionsEditor 
+                                    role={role}
+                                    permissions={editablePermissions.get(role) || new Set()}
+                                    onPermissionsChange={(newPermissions) => handlePermissionsChange(role, newPermissions)}
+                                />
+                            </div>
+                        ))
+                    )}
+                </CardContent>
+            </Card>
+        )}
+
+
         {/* Products Management */}
         <Card>
             <CardHeader className="flex flex-row items-center justify-between">
@@ -298,7 +416,7 @@ export default function SettingsPage() {
                             <TableCell className="text-right">
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                        <Button variant="ghost" size="icon" disabled={!isManager}><MoreHorizontal /></Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent>
                                         <DropdownMenuItem onClick={() => handleEditProduct(product)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
@@ -377,7 +495,7 @@ export default function SettingsPage() {
                             <TableCell className="text-right">
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                        <Button variant="ghost" size="icon" disabled={!isManager}><MoreHorizontal /></Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent>
                                         <DropdownMenuItem onClick={() => handleEditIngredient(ingredient)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
@@ -451,7 +569,7 @@ export default function SettingsPage() {
                             <TableCell className="text-right">
                                 <DropdownMenu>
                                     <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                        <Button variant="ghost" size="icon" disabled={!isManager}><MoreHorizontal /></Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent>
                                         <DropdownMenuItem onClick={() => handleEditPos(pos)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
@@ -465,6 +583,39 @@ export default function SettingsPage() {
                 </Table>
             </CardContent>
         </Card>
+
+        {isManager && (
+             <Card className="border-destructive">
+                <CardHeader>
+                    <CardTitle className="text-destructive flex items-center gap-2">
+                        <AlertTriangle/>
+                        Zone de Danger
+                    </CardTitle>
+                    <CardDescription>
+                        Ces actions sont irréversibles et supprimeront des données de manière permanente.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                     <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                             <Button variant="destructive">Réinitialiser Toutes les Données</Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                            <AlertDialogTitle>Êtes-vous absolument sûr ?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Cette action est irréversible. Toutes les données transactionnelles (ventes, dépenses, productions, etc.) seront définitivement supprimées. Seuls les employés, produits, points de vente et ingrédients seront conservés.
+                            </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                            <AlertDialogAction onClick={handleResetData}>Oui, tout supprimer</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                </CardContent>
+            </Card>
+        )}
     </div>
   );
 }

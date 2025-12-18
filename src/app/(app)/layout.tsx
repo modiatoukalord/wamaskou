@@ -4,25 +4,54 @@
 import { FirebaseClientProvider } from "@/firebase/client-provider";
 import { AppHeader } from "@/components/layout/app-header";
 import { useUser } from "@/firebase";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { useUserPermissions } from "@/lib/permissions";
 
 function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
+  const { allowedRoutes, isLoading: isLoadingPermissions } = useUserPermissions();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
-      router.replace('/login');
-    }
-  }, [user, isUserLoading, router]);
+    const isAuthReady = !isUserLoading;
+    const isPermissionsReady = !isLoadingPermissions;
 
-  if (isUserLoading || !user) {
+    // Redirect to login if not authenticated
+    if (isAuthReady && !user) {
+      router.replace('/login');
+      return;
+    }
+
+    // Once authentication and permissions are loaded, check access
+    if (isAuthReady && user && isPermissionsReady) {
+      // Allow access to the root dashboard page
+      if (pathname === '/') {
+        return;
+      }
+      
+      // Check if the current route is in the set of allowed routes
+      if (allowedRoutes.size > 0 && !allowedRoutes.has(pathname)) {
+        console.warn(`Access denied to ${pathname}. Redirecting to homepage.`);
+        router.replace('/');
+      }
+    }
+  }, [user, isUserLoading, allowedRoutes, isLoadingPermissions, router, pathname]);
+
+  // Show a loader while auth state or permissions are being determined
+  if (isUserLoading || isLoadingPermissions) {
     return (
         <div className="flex min-h-screen items-center justify-center">
-            {/* You can add a loader here */}
+            {/* You can add a more sophisticated loader here */}
+            <p>Chargement...</p>
         </div>
     );
+  }
+  
+  // If not authenticated yet, return null to prevent flicker
+  if (!user) {
+    return null;
   }
 
   return (

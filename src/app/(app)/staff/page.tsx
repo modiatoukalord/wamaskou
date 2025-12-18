@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { PlusCircle, ArrowLeft, MoreHorizontal, Edit, Trash2 } from "lucide-react";
+import { PlusCircle, ArrowLeft, MoreHorizontal, Edit, Trash2, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import {
     Sheet,
@@ -54,6 +54,7 @@ export default function StaffPage() {
     const [newStaff, setNewStaff] = useState(initialNewStaffState);
     const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
     const [filterEmployeeId, setFilterEmployeeId] = useState<string | null>(null);
+    const [showPassword, setShowPassword] = useState(false);
 
     const currentUserRole = useMemo(() => {
         if (!user || !staffData) return null;
@@ -107,8 +108,8 @@ export default function StaffPage() {
                 poste, 
                 email, 
                 phone: phone || null, 
-                contractHours: contractHours && !isNaN(contractHours as number) ? contractHours : null, 
-                monthlySalary: monthlySalary && !isNaN(monthlySalary as number) ? monthlySalary : null, 
+                contractHours: contractHours && !isNaN(contractHours as number) ? Number(contractHours) : null, 
+                monthlySalary: monthlySalary && !isNaN(monthlySalary as number) ? Number(monthlySalary) : null, 
                 role: role || null 
             };
 
@@ -237,7 +238,24 @@ export default function StaffPage() {
                       {!editingStaff && (
                           <div className="grid grid-cols-4 items-center gap-4">
                               <Label htmlFor="password" className="text-right">Mot de passe</Label>
-                              <Input id="password" type="password" placeholder="Mot de passe temporaire" value={newStaff.password} onChange={handleInputChange} className="col-span-3" />
+                              <div className="col-span-3 relative">
+                                <Input 
+                                    id="password" 
+                                    type={showPassword ? 'text' : 'password'} 
+                                    placeholder="Mot de passe temporaire" 
+                                    value={newStaff.password} 
+                                    onChange={handleInputChange} 
+                                />
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="absolute inset-y-0 right-0 h-full px-3"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                >
+                                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                </Button>
+                              </div>
                           </div>
                       )}
                       <div className="grid grid-cols-4 items-center gap-4">
@@ -418,5 +436,3 @@ export default function StaffPage() {
     </div>
   );
 }
-
-    

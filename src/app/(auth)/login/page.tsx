@@ -13,6 +13,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { FirebaseError } from 'firebase/app';
 import { collection, getDocs, doc, setDoc } from 'firebase/firestore';
+import { Eye, EyeOff } from 'lucide-react';
 
 export default function LoginPage() {
   const { auth, firestore } = useFirebase();
@@ -21,9 +22,12 @@ export default function LoginPage() {
 
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+
   const [registerName, setRegisterName] = useState('');
   const [registerEmail, setRegisterEmail] = useState('');
   const [registerPassword, setRegisterPassword] = useState('');
+  const [showRegisterPassword, setShowRegisterPassword] = useState(false);
 
   const handleLogin = async () => {
     if (!auth) return;
@@ -86,7 +90,23 @@ export default function LoginPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="login-password">Mot de passe</Label>
-                <Input id="login-password" type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} />
+                <div className="relative">
+                  <Input 
+                    id="login-password" 
+                    type={showLoginPassword ? 'text' : 'password'} 
+                    value={loginPassword} 
+                    onChange={(e) => setLoginPassword(e.target.value)} 
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute inset-y-0 right-0 h-full px-3"
+                    onClick={() => setShowLoginPassword(!showLoginPassword)}
+                  >
+                    {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                </div>
               </div>
             </CardContent>
             <CardFooter>
@@ -111,7 +131,23 @@ export default function LoginPage() {
               </div>
               <div className="space-y-2">
                 <Label htmlFor="register-password">Mot de passe</Label>
-                <Input id="register-password" type="password" value={registerPassword} onChange={(e) => setRegisterPassword(e.target.value)} />
+                <div className="relative">
+                  <Input 
+                    id="register-password" 
+                    type={showRegisterPassword ? 'text' : 'password'} 
+                    value={registerPassword} 
+                    onChange={(e) => setRegisterPassword(e.target.value)} 
+                  />
+                   <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute inset-y-0 right-0 h-full px-3"
+                    onClick={() => setShowRegisterPassword(!showRegisterPassword)}
+                  >
+                    {showRegisterPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>
+                </div>
               </div>
             </CardContent>
             <CardFooter>

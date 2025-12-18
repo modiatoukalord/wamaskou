@@ -15,7 +15,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { KeyRound } from "lucide-react";
+import { KeyRound, Eye, EyeOff } from "lucide-react";
 import { useForm, SubmitHandler } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -37,6 +37,8 @@ export function ChangePasswordDialog() {
   const { auth, user } = useFirebase();
   const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { register, handleSubmit, formState: { errors, isSubmitting }, reset } = useForm<PasswordFormData>({
     resolver: zodResolver(passwordSchema)
   });
@@ -77,24 +79,44 @@ export function ChangePasswordDialog() {
               <Label htmlFor="password" className="text-right">
                 Nouveau mot de passe
               </Label>
-              <Input
-                id="password"
-                type="password"
-                className="col-span-3"
-                {...register("password")}
-              />
+              <div className="col-span-3 relative">
+                <Input
+                    id="password"
+                    type={showPassword ? 'text' : 'password'}
+                    {...register("password")}
+                />
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute inset-y-0 right-0 h-full px-3"
+                    onClick={() => setShowPassword(!showPassword)}
+                >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </Button>
+              </div>
             </div>
              {errors.password && <p className="col-span-4 text-sm text-destructive text-right">{errors.password.message}</p>}
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="confirmPassword" className="text-right">
                 Confirmer
               </Label>
-              <Input
-                id="confirmPassword"
-                type="password"
-                className="col-span-3"
-                {...register("confirmPassword")}
-              />
+              <div className="col-span-3 relative">
+                <Input
+                    id="confirmPassword"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    {...register("confirmPassword")}
+                />
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute inset-y-0 right-0 h-full px-3"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                >
+                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </Button>
+              </div>
             </div>
              {errors.confirmPassword && <p className="col-span-4 text-sm text-destructive text-right">{errors.confirmPassword.message}</p>}
           </div>

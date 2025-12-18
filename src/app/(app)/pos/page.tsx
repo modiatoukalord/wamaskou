@@ -674,7 +674,7 @@ export default function POSPerformancePage() {
                             ) : filteredSales.length > 0 ? (
                                 filteredSales.map((sale) => (
                                     <Collapsible asChild key={sale.id}>
-                                        <React.Fragment>
+                                        <>
                                             <TableRow>
                                                 <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
                                                 <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
@@ -717,7 +717,7 @@ export default function POSPerformancePage() {
                                                     </TableCell>
                                                 </tr>
                                             </CollapsibleContent>
-                                        </React.Fragment>
+                                        </>
                                     </Collapsible>
                                 ))
                             ) : (

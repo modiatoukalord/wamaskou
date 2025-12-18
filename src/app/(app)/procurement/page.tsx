@@ -1,3 +1,4 @@
+
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -5,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { DollarSign, PlusCircle, ArrowLeft, Truck, X } from "lucide-react";
+import { DollarSign, PlusCircle, ArrowLeft, Truck, X, MoreHorizontal, Edit, Trash2 } from "lucide-react";
 import {
     Dialog,
     DialogContent,
@@ -15,6 +16,23 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog"
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link";
@@ -22,8 +40,9 @@ import { format } from "date-fns";
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collection, query, where, writeBatch, doc } from 'firebase/firestore';
 import type { Expense, InventoryItem, InventoryMovement } from '@/lib/types';
-import { addDocumentNonBlocking } from '@/firebase/non-blocking-updates';
+import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
 
 type ProcurementItem = {
     ingredientId: string;
@@ -35,6 +54,7 @@ const expenseCategories = ['Matières premières', 'Logistique', 'Maintenance', 
 
 export default function ProcurementPage() {
     const { firestore } = useFirebase();
+    const { toast } = useToast();
 
     const expensesQuery = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -51,6 +71,7 @@ export default function ProcurementPage() {
 
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
     
     // State for general expenses
     const [newExpense, setNewExpense] = useState({
@@ -79,11 +100,16 @@ export default function ProcurementPage() {
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { id, value } = e.target;
-        setNewExpense(prev => ({ ...prev, [id]: value }));
+        const stateSetter = editingExpense ? setEditingExpense : setNewExpense;
+        // @ts-ignore
+        stateSetter(prev => ({ ...prev, [id]: value }));
     };
     
     const handleCategoryChange = (value: string) => {
         setNewExpense(prev => ({ ...prev, category: value, date: new Date().toISOString().substring(0, 10) }));
+         if (editingExpense) {
+            setEditingExpense(prev => prev ? ({...prev, category: value as any}) : null);
+        }
     };
 
     const handleItemChange = (index: number, field: keyof ProcurementItem, value: string) => {
@@ -102,8 +128,17 @@ export default function ProcurementPage() {
 
     const handleAddExpense = async () => {
         if (!firestore) return;
+        
+        const currentExpense = editingExpense || newExpense;
 
-        if (newExpense.category === 'Matières premières') {
+        if (currentExpense.category === 'Matières premières') {
+            // Raw material logic is complex and editing it would require reverting previous stock changes, which is not implemented.
+            // For now, we only support creating new raw material expenses.
+            if(editingExpense) {
+                toast({ variant: 'destructive', title: "Modification non supportée", description: "La modification des achats de matières premières n'est pas encore implémentée." });
+                return;
+            }
+
             const batch = writeBatch(firestore);
 
             for (const item of procurementItems) {
@@ -115,7 +150,6 @@ export default function ProcurementPage() {
                     continue; // Skip invalid items
                 }
 
-                // 1. Create an expense document
                 const expenseDocRef = doc(collection(firestore, 'expenses'));
                 const expenseData: Omit<Expense, 'id'> = {
                     date: newExpense.date,
@@ -125,12 +159,10 @@ export default function ProcurementPage() {
                 };
                 batch.set(expenseDocRef, expenseData);
 
-                // 2. Update inventory quantity
                 const inventoryDocRef = doc(firestore, 'inventoryItems', ingredient.id);
                 const newQuantity = (ingredient.quantity || 0) + quantityChange;
                 batch.update(inventoryDocRef, { quantity: newQuantity });
 
-                // 3. Create an inventory movement log
                 const movementDocRef = doc(collection(firestore, 'inventoryMovements'));
                 const movementData: Omit<InventoryMovement, 'id'> = {
                     date: newExpense.date,
@@ -146,30 +178,63 @@ export default function ProcurementPage() {
 
             try {
                 await batch.commit();
+                toast({ title: 'Succès', description: 'Les achats de matières premières ont été enregistrés.' });
             } catch (error) {
                 console.error("Failed to commit batch for procurement:", error);
-                // Handle error (e.g., show a toast to the user)
+                toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible d\'enregistrer les achats.' });
             }
         } else {
             // Handle other expense categories
             const expenseToSave = {
-                date: newExpense.date,
-                description: newExpense.description,
-                category: newExpense.category as any,
-                amount: parseFloat(newExpense.amount),
+                date: currentExpense.date,
+                description: currentExpense.description,
+                category: currentExpense.category as any,
+                amount: parseFloat(currentExpense.amount as string),
             };
 
             if (!expenseToSave.description || !expenseToSave.category || isNaN(expenseToSave.amount)) {
-                alert("Veuillez remplir tous les champs correctement.");
+                toast({ variant: 'destructive', title: 'Erreur', description: 'Veuillez remplir tous les champs correctement.' });
                 return;
             }
-            addDocumentNonBlocking(collection(firestore, 'expenses'), expenseToSave);
+
+            if (editingExpense) {
+                updateDocumentNonBlocking(doc(firestore, 'expenses', editingExpense.id), expenseToSave);
+                toast({ title: 'Succès', description: 'La charge a été mise à jour.' });
+            } else {
+                addDocumentNonBlocking(collection(firestore, 'expenses'), expenseToSave);
+                toast({ title: 'Succès', description: 'La charge a été ajoutée.' });
+            }
         }
 
         // Reset form and close dialog
         setNewExpense({ date: new Date().toISOString().substring(0, 10), description: '', category: '', amount: '' });
         setProcurementItems([{ ingredientId: '', quantity: '', price: '' }]);
+        setEditingExpense(null);
         setIsDialogOpen(false);
+    };
+
+    const openDialog = (expense: Expense | null = null) => {
+        if (expense) {
+            setEditingExpense({ ...expense, amount: String(expense.amount) });
+            setNewExpense({ date: expense.date, description: expense.description, category: expense.category, amount: String(expense.amount) });
+        } else {
+            setEditingExpense(null);
+            setNewExpense({ date: new Date().toISOString().substring(0, 10), description: '', category: '', amount: '' });
+            setProcurementItems([{ ingredientId: '', quantity: '', price: '' }]);
+        }
+        setIsDialogOpen(true);
+    };
+
+    const handleDeleteExpense = (expenseId: string, category: string) => {
+        if (!firestore) return;
+        
+        if (category === 'Matières premières') {
+            toast({ variant: 'destructive', title: "Suppression non supportée", description: "La suppression des achats de matières premières doit être faite via une correction manuelle de l'inventaire pour assurer la cohérence." });
+            return;
+        }
+
+        deleteDocumentNonBlocking(doc(firestore, 'expenses', expenseId));
+        toast({ title: 'Supprimé', description: 'La charge a été supprimée.' });
     };
 
     return (
@@ -185,20 +250,18 @@ export default function ProcurementPage() {
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Charges Opérationnelles</h1>
                 </div>
                 <Dialog open={isDialogOpen} onOpenChange={(open) => {
-                    if (open) {
-                        setNewExpense(prev => ({ ...prev, date: new Date().toISOString().substring(0, 10) }));
-                    }
-                    setIsDialogOpen(open)
+                     setIsDialogOpen(open);
+                    if (!open) setEditingExpense(null);
                 }}>
                     <DialogTrigger asChild>
-                        <Button>
+                        <Button onClick={() => openDialog()}>
                             <PlusCircle className="mr-2 h-4 w-4" />
                             Ajouter une charge
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-2xl">
                         <DialogHeader>
-                            <DialogTitle className="font-headline">Nouvelle Charge Opérationnelle</DialogTitle>
+                            <DialogTitle className="font-headline">{editingExpense ? 'Modifier la' : 'Nouvelle'} Charge Opérationnelle</DialogTitle>
                             <DialogDescription>
                                 Enregistrez une nouvelle charge variable. Si vous sélectionnez "Matières premières", vous pourrez mettre à jour l'inventaire directement.
                             </DialogDescription>
@@ -206,11 +269,11 @@ export default function ProcurementPage() {
                         <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="date" className="text-right">Date</Label>
-                                <Input id="date" type="date" value={newExpense.date} disabled className="col-span-3" />
+                                <Input id="date" type="date" value={(editingExpense || newExpense).date.substring(0, 10)} onChange={handleInputChange} className="col-span-3" />
                             </div>
                            <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="category" className="text-right">Catégorie</Label>
-                                <Select value={newExpense.category} onValueChange={handleCategoryChange}>
+                                <Select value={(editingExpense || newExpense).category} onValueChange={handleCategoryChange}>
                                     <SelectTrigger className="col-span-3">
                                         <SelectValue placeholder="Sélectionnez une catégorie" />
                                     </SelectTrigger>
@@ -222,7 +285,7 @@ export default function ProcurementPage() {
                                 </Select>
                             </div>
 
-                            {newExpense.category === 'Matières premières' ? (
+                            {(editingExpense || newExpense).category === 'Matières premières' ? (
                                 <>
                                     <div className="my-4 border-t"></div>
                                     <h3 className="font-medium text-lg mb-2">Détails des Ingrédients</h3>
@@ -230,7 +293,7 @@ export default function ProcurementPage() {
                                         <div key={index} className="grid grid-cols-12 items-end gap-2 border p-3 rounded-lg relative">
                                             <div className="col-span-5">
                                                 <Label htmlFor={`ingredient-${index}`} className="text-xs">Ingrédient</Label>
-                                                <Select value={item.ingredientId} onValueChange={value => handleItemChange(index, 'ingredientId', value)}>
+                                                <Select value={item.ingredientId} onValueChange={value => handleItemChange(index, 'ingredientId', value)} disabled={!!editingExpense}>
                                                     <SelectTrigger>
                                                         <SelectValue placeholder="Choisir..." />
                                                     </SelectTrigger>
@@ -242,41 +305,43 @@ export default function ProcurementPage() {
                                             </div>
                                             <div className="col-span-3">
                                                 <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
-                                                <Input id={`quantity-${index}`} type="number" placeholder="0" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} />
+                                                <Input id={`quantity-${index}`} type="number" placeholder="0" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} disabled={!!editingExpense} />
                                             </div>
                                             <div className="col-span-3">
                                                 <Label htmlFor={`price-${index}`} className="text-xs">Prix Total</Label>
-                                                <Input id={`price-${index}`} type="number" placeholder="0.00" value={item.price} onChange={e => handleItemChange(index, 'price', e.target.value)} />
+                                                <Input id={`price-${index}`} type="number" placeholder="0.00" value={item.price} onChange={e => handleItemChange(index, 'price', e.target.value)} disabled={!!editingExpense}/>
                                             </div>
                                              <div className="col-span-1 flex items-end">
                                                 {procurementItems.length > 1 && (
-                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8">
+                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8" disabled={!!editingExpense}>
                                                         <X className="h-4 w-4" />
                                                     </Button>
                                                 )}
                                             </div>
                                         </div>
                                     ))}
-                                    <Button variant="outline" onClick={handleAddItem}>
-                                        <PlusCircle className="mr-2 h-4 w-4" />
-                                        Ajouter un ingrédient
-                                    </Button>
+                                    {!editingExpense && (
+                                        <Button variant="outline" onClick={handleAddItem}>
+                                            <PlusCircle className="mr-2 h-4 w-4" />
+                                            Ajouter un ingrédient
+                                        </Button>
+                                    )}
                                 </>
                             ) : (
                                 <>
                                     <div className="grid grid-cols-4 items-center gap-4">
                                         <Label htmlFor="description" className="text-right">Description</Label>
-                                        <Input id="description" placeholder="ex: Facture d'électricité" value={newExpense.description} onChange={handleInputChange} className="col-span-3" />
+                                        <Input id="description" placeholder="ex: Facture d'électricité" value={(editingExpense || newExpense).description} onChange={handleInputChange} className="col-span-3" />
                                     </div>
                                     <div className="grid grid-cols-4 items-center gap-4">
                                         <Label htmlFor="amount" className="text-right">Montant</Label>
-                                        <Input id="amount" type="number" placeholder="0.00" value={newExpense.amount} onChange={handleInputChange} className="col-span-3" />
+                                        <Input id="amount" type="number" placeholder="0.00" value={(editingExpense || newExpense).amount} onChange={handleInputChange} className="col-span-3" />
                                     </div>
                                 </>
                             )}
                         </div>
                         <DialogFooter>
-                            <Button type="submit" onClick={handleAddExpense}>Enregistrer la charge</Button>
+                            <Button type="submit" onClick={handleAddExpense}>{editingExpense ? 'Mettre à jour' : 'Enregistrer'}</Button>
                         </DialogFooter>
                     </DialogContent>
                 </Dialog>
@@ -329,12 +394,13 @@ export default function ProcurementPage() {
                                 <TableHead>Description</TableHead>
                                 <TableHead>Catégorie</TableHead>
                                 <TableHead className="text-right">Montant</TableHead>
+                                <TableHead className="w-[80px] text-center">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {isLoading && (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="text-center">Chargement des données...</TableCell>
+                                    <TableCell colSpan={5} className="text-center">Chargement des données...</TableCell>
                                 </TableRow>
                             )}
                             {!isLoading && filteredExpenses && filteredExpenses.map((expense) => (
@@ -345,11 +411,45 @@ export default function ProcurementPage() {
                                         <Badge variant="outline">{expense.category}</Badge>
                                     </TableCell>
                                     <TableCell className="text-right">{expense.amount.toLocaleString('fr-FR')} Fcfa</TableCell>
+                                    <TableCell className="text-center">
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                                <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent>
+                                                <DropdownMenuItem onClick={() => openDialog(expense)} disabled={expense.category === 'Matières premières'}>
+                                                    <Edit className="mr-2 h-4 w-4" /> Modifier
+                                                </DropdownMenuItem>
+                                                <AlertDialog>
+                                                    <AlertDialogTrigger asChild>
+                                                        <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
+                                                            <Trash2 className="mr-2 h-4 w-4" /> Supprimer
+                                                        </DropdownMenuItem>
+                                                    </AlertDialogTrigger>
+                                                    <AlertDialogContent>
+                                                        <AlertDialogHeader>
+                                                            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                                                            <AlertDialogDescription>
+                                                                {expense.category === 'Matières premières' 
+                                                                    ? "La suppression des achats de matières premières n'est pas recommandée et peut désynchroniser votre inventaire. Préférez une correction manuelle du stock."
+                                                                    : "Cette action est irréversible et supprimera définitivement cette charge."
+                                                                }
+                                                            </AlertDialogDescription>
+                                                        </AlertDialogHeader>
+                                                        <AlertDialogFooter>
+                                                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                            <AlertDialogAction onClick={() => handleDeleteExpense(expense.id, expense.category)}>Supprimer</AlertDialogAction>
+                                                        </AlertDialogFooter>
+                                                    </AlertDialogContent>
+                                                </AlertDialog>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </TableCell>
                                 </TableRow>
                             ))}
                             {!isLoading && (!filteredExpenses || filteredExpenses.length === 0) && (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="text-center h-24">Aucune charge trouvée pour cette catégorie.</TableCell>
+                                    <TableCell colSpan={5} className="text-center h-24">Aucune charge trouvée pour cette catégorie.</TableCell>
                                 </TableRow>
                             )}
                         </TableBody>
@@ -359,5 +459,6 @@ export default function ProcurementPage() {
         </div>
     );
 }
+
 
     

@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -31,6 +32,7 @@ import {
     AlertDialogFooter,
     AlertDialogHeader,
     AlertDialogTitle,
+    AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -56,12 +58,14 @@ export default function ExpensesPage() {
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
-    const [newExpense, setNewExpense] = useState({
+    
+    const initialFormState = {
         date: new Date().toISOString().substring(0, 10),
         description: '',
         category: '',
         amount: '',
-    });
+    };
+    const [newExpense, setNewExpense] = useState(initialFormState);
     
     const sortedExpensesData = useMemo(() => {
         if (!expensesData) return [];
@@ -105,28 +109,18 @@ export default function ExpensesPage() {
             toast({ title: "Succès", description: "La dépense a été ajoutée." });
         }
 
-        // Reset form and close dialog
         setIsDialogOpen(false);
         setEditingExpense(null);
-        setNewExpense({
-            date: new Date().toISOString().substring(0, 10),
-            description: '',
-            category: '',
-            amount: '',
-        });
+        setNewExpense(initialFormState);
     };
     
     const openDialog = (expense: Expense | null = null) => {
         if (expense) {
             setEditingExpense({ ...expense, amount: String(expense.amount) });
+            setNewExpense({ ...expense, date: expense.date.substring(0, 10), amount: String(expense.amount) });
         } else {
             setEditingExpense(null);
-            setNewExpense({
-                date: new Date().toISOString().substring(0, 10),
-                description: '',
-                category: '',
-                amount: '',
-            });
+            setNewExpense(initialFormState);
         }
         setIsDialogOpen(true);
     };
@@ -215,7 +209,7 @@ export default function ExpensesPage() {
                                 <TableHead>Description</TableHead>
                                 <TableHead>Catégorie</TableHead>
                                 <TableHead className="text-right">Montant</TableHead>
-                                <TableHead className="w-[80px]"></TableHead>
+                                <TableHead className="w-[80px] text-center">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -232,7 +226,7 @@ export default function ExpensesPage() {
                                         <Badge variant="outline">{expense.category}</Badge>
                                     </TableCell>
                                     <TableCell className="text-right">{expense.amount.toLocaleString('fr-FR')} Fcfa</TableCell>
-                                    <TableCell>
+                                    <TableCell className="text-center">
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
                                                 <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
@@ -267,7 +261,7 @@ export default function ExpensesPage() {
                             ))}
                             {!isLoading && (!sortedExpensesData || sortedExpensesData.length === 0) && (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="text-center">Aucune dépense trouvée. Commencez par en ajouter une !</TableCell>
+                                    <TableCell colSpan={5} className="text-center h-24">Aucune dépense trouvée. Commencez par en ajouter une !</TableCell>
                                 </TableRow>
                             )}
                         </TableBody>
@@ -277,3 +271,5 @@ export default function ExpensesPage() {
         </div>
     );
 }
+
+    

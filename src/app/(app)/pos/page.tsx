@@ -3,12 +3,12 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ArrowLeft, DollarSign, ShoppingCart, Archive, PlusCircle, Calendar as CalendarIcon, X, ChevronDown, History, User } from "lucide-react";
+import { ArrowLeft, DollarSign, ShoppingCart, Archive, PlusCircle, Calendar as CalendarIcon, X, ChevronDown, History, User, MoreHorizontal, Edit, Trash2, Ban } from "lucide-react";
 import Link from "next/link";
 import React, { useState, useMemo, useEffect } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, where } from "firebase/firestore";
+import { collection, query, where, doc } from "firebase/firestore";
 import type { Sale, PointOfSale, DistributionLog, Product, ProductionLog } from "@/lib/types";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -18,9 +18,13 @@ import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
+
 
 type SaleItem = {
     name: string;
@@ -31,6 +35,7 @@ type SaleItem = {
 
 export default function POSPerformancePage() {
     const { firestore } = useFirebase();
+    const { toast } = useToast();
 
     const salesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
     const { data: salesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
@@ -53,6 +58,8 @@ export default function POSPerformancePage() {
     }, [productsData]);
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [editingSale, setEditingSale] = useState<Sale | null>(null);
+
     const [saleType, setSaleType] = useState<Sale['type']>('pos');
     const [customerName, setCustomerName] = useState('');
     const [dialogSelectedPosId, setDialogSelectedPosId] = useState('');
@@ -162,28 +169,24 @@ export default function POSPerformancePage() {
         
         const stock: Record<string, number> = {};
 
-        // Loop through all available products to calculate stock for each
         productsData.forEach(product => {
-            // 1. Calculate total quantity of the product distributed to the selected POS to date
             const totalDistributed = distributionData
                 .filter(d => d.pointOfSaleId === dialogSelectedPosId)
                 .flatMap(d => d.items)
                 .filter(item => item.productName === product.name)
                 .reduce((sum, item) => sum + item.quantity, 0);
 
-            // 2. Calculate total quantity of the product sold by the selected POS to date
             const totalSold = salesData
-                .filter(s => s.pointOfSaleId === dialogSelectedPosId && s.type === 'pos')
+                .filter(s => s.pointOfSaleId === dialogSelectedPosId && s.type === 'pos' && (!editingSale || s.id !== editingSale.id))
                 .flatMap(s => s.items)
                 .filter(item => item.name === product.name)
                 .reduce((sum, item) => sum + item.quantity, 0);
 
-            // 3. The available stock is the difference
             stock[product.name] = totalDistributed - totalSold;
         });
         
         return stock;
-    }, [saleType, dialogSelectedPosId, distributionData, salesData, productsData]);
+    }, [saleType, dialogSelectedPosId, distributionData, salesData, productsData, editingSale]);
     
     const availableStockForWholesale = useMemo(() => {
         if (saleType !== 'wholesale' || !productionData || !distributionData || !salesData || !productsData) return {};
@@ -191,20 +194,17 @@ export default function POSPerformancePage() {
         const stock: Record<string, number> = {};
     
         productsData.forEach(product => {
-            // 1. Sum total production available for sale for the product
             const totalProductionForSale = productionData
                 .filter(p => p.productName === product.name)
                 .reduce((sum, p) => sum + p.quantityForSale, 0);
     
-            // 2. Subtract all distributed items of this product to any POS
             const totalDistributed = distributionData
                 .flatMap(d => d.items)
                 .filter(item => item.productName === product.name)
                 .reduce((sum, item) => sum + item.quantity, 0);
     
-            // 3. Subtract all previously sold wholesale items of this product
             const totalWholesaleSold = salesData
-                .filter(s => s.type === 'wholesale')
+                .filter(s => s.type === 'wholesale' && (!editingSale || s.id !== editingSale.id))
                 .flatMap(s => s.items)
                 .filter(item => item.name === product.name)
                 .reduce((sum, item) => sum + item.quantity, 0);
@@ -213,7 +213,7 @@ export default function POSPerformancePage() {
         });
     
         return stock;
-    }, [saleType, productionData, distributionData, salesData, productsData]);
+    }, [saleType, productionData, distributionData, salesData, productsData, editingSale]);
 
     const availableStock = saleType === 'pos' ? availableStockForPos : availableStockForWholesale;
 
@@ -222,7 +222,7 @@ export default function POSPerformancePage() {
         if (saleType === 'wholesale' && !customerName) return true;
         
         return items.some(item => {
-            if (!item.name || !item.quantity || !item.unitPrice) return true; // Disable if any field is empty
+            if (!item.name || !item.quantity || !item.unitPrice) return true;
             const quantity = parseInt(item.quantity as any) || 0;
             const stock = availableStock[item.name] || 0;
             return quantity > stock;
@@ -245,7 +245,7 @@ export default function POSPerformancePage() {
             if (product) {
                 item.unitPrice = String(product.price);
             }
-            item.isDayOld = false; // Reset day-old status when product changes
+            item.isDayOld = false;
         } else {
             // @ts-ignore
             item[field] = value;
@@ -283,7 +283,7 @@ export default function POSPerformancePage() {
 
         const validItems = items.filter(i => i.name && i.quantity > 0 && i.unitPrice);
         if (validItems.length === 0) {
-            alert("Veuillez ajouter au moins un article valide.");
+            toast({ variant: 'destructive', title: "Erreur", description: "Veuillez ajouter au moins un article valide." });
             return;
         }
         
@@ -292,7 +292,7 @@ export default function POSPerformancePage() {
         const baseSaleData = {
             date: saleDate.toISOString(),
             total: total,
-            status: 'Paid' as Sale['status'],
+            status: editingSale ? editingSale.status : 'Paid' as Sale['status'],
             items: validItems.map(i => ({
                 name: i.name,
                 quantity: Number(i.quantity),
@@ -317,15 +317,58 @@ export default function POSPerformancePage() {
                 customerName: customerName,
             };
         }
-
-        addDocumentNonBlocking(collection(firestore, 'orders'), finalSaleData);
+        
+        if (editingSale) {
+            updateDocumentNonBlocking(doc(firestore, 'orders', editingSale.id), finalSaleData);
+            toast({ title: "Succès", description: "La vente a été mise à jour." });
+        } else {
+            addDocumentNonBlocking(collection(firestore, 'orders'), finalSaleData);
+            toast({ title: "Succès", description: "La vente a été enregistrée." });
+        }
 
         setIsDialogOpen(false);
+    };
+
+    const openDialog = (saleToEdit: Sale | null = null) => {
+        setEditingSale(saleToEdit);
+        if (saleToEdit) {
+            setSaleType(saleToEdit.type);
+            setSaleDate(new Date(saleToEdit.date));
+            setItems(saleToEdit.items.map(item => ({
+                name: item.name,
+                quantity: item.quantity,
+                unitPrice: String(item.unitPrice),
+                isDayOld: false // This logic could be improved if day-old status is stored
+            })));
+            if (saleToEdit.type === 'pos') {
+                setDialogSelectedPosId(saleToEdit.pointOfSaleId || '');
+                setCustomerName('');
+            } else {
+                setCustomerName(saleToEdit.customerName || '');
+                setDialogSelectedPosId('');
+            }
+        } else {
+            resetDialog();
+        }
+        setIsDialogOpen(true);
+    };
+
+    const handleCancelSale = (saleId: string) => {
+        if (!firestore) return;
+        updateDocumentNonBlocking(doc(firestore, 'orders', saleId), { status: 'Cancelled' });
+        toast({ title: "Vente annulée", description: "Le statut de la vente a été mis à jour." });
+    };
+
+    const handleDeleteSale = (saleId: string) => {
+        if (!firestore) return;
+        deleteDocumentNonBlocking(doc(firestore, 'orders', saleId));
+        toast({ title: "Vente supprimée", description: "La vente a été définitivement supprimée." });
     };
 
     const isLoading = isLoadingSales || isLoadingPos || isLoadingDist || isLoadingProducts || isLoadingProduction;
 
     const resetDialog = () => {
+        setEditingSale(null);
         setDialogSelectedPosId('');
         setCustomerName('');
         setSaleDate(new Date());
@@ -351,14 +394,14 @@ export default function POSPerformancePage() {
                          if (!open) resetDialog();
                      }}>
                         <DialogTrigger asChild>
-                            <Button className="w-full sm:w-auto">
+                            <Button className="w-full sm:w-auto" onClick={() => openDialog()}>
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Enregistrer une Vente
                             </Button>
                         </DialogTrigger>
                         <DialogContent className="sm:max-w-xl">
                             <DialogHeader>
-                                <DialogTitle className="font-headline">Enregistrer une Vente</DialogTitle>
+                                <DialogTitle className="font-headline">{editingSale ? 'Modifier' : 'Enregistrer'} une Vente</DialogTitle>
                                 <DialogDescription>
                                     Saisissez les détails pour une vente en point de vente ou pour une commande client.
                                 </DialogDescription>
@@ -506,7 +549,7 @@ export default function POSPerformancePage() {
                                 </Button>
                             </div>
                             <DialogFooter>
-                                <Button onClick={handleSaveSale} disabled={isSaveDisabled}>Enregistrer la Vente</Button>
+                                <Button onClick={handleSaveSale} disabled={isSaveDisabled}>{editingSale ? 'Mettre à jour' : 'Enregistrer'}</Button>
                             </DialogFooter>
                         </DialogContent>
                     </Dialog>
@@ -666,32 +709,72 @@ export default function POSPerformancePage() {
                                 <TableHead>Date</TableHead>
                                 <TableHead>Client / Point de Vente</TableHead>
                                 <TableHead className="text-right">Total</TableHead>
-                                <TableHead className="w-12" />
+                                <TableHead className="w-24 text-center">Statut</TableHead>
+                                <TableHead className="w-24" />
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {isLoadingSales ? (
-                                <TableRow><TableCell colSpan={4} className="text-center">Chargement de l'historique...</TableCell></TableRow>
+                                <TableRow><TableCell colSpan={5} className="text-center">Chargement de l'historique...</TableCell></TableRow>
                             ) : filteredSales.length > 0 ? (
                                 filteredSales.map((sale) => (
                                     <Collapsible asChild key={sale.id}>
-                                        <>
-                                            <TableRow>
+                                        <React.Fragment>
+                                            <TableRow className={cn(sale.status === 'Cancelled' && 'text-muted-foreground bg-muted/30')}>
                                                 <TableCell>{format(new Date(sale.date), 'dd/MM/yyyy')}</TableCell>
                                                 <TableCell>{sale.type === 'wholesale' ? sale.customerName : sale.pointOfSaleName}</TableCell>
-                                                <TableCell className="text-right font-bold">{sale.total.toLocaleString('fr-FR')} Fcfa</TableCell>
-                                                <TableCell>
-                                                    <CollapsibleTrigger asChild>
-                                                        <Button variant="ghost" size="icon">
-                                                            <ChevronDown className="h-4 w-4" />
-                                                            <span className="sr-only">Voir détails</span>
-                                                        </Button>
-                                                    </CollapsibleTrigger>
+                                                <TableCell className={cn("text-right font-bold", sale.status === 'Cancelled' && 'line-through')}>{sale.total.toLocaleString('fr-FR')} Fcfa</TableCell>
+                                                <TableCell className="text-center">
+                                                    <Badge variant={sale.status === 'Paid' ? 'default' : sale.status === 'Cancelled' ? 'destructive' : 'secondary'}>
+                                                        {sale.status === 'Paid' ? 'Payée' : sale.status}
+                                                    </Badge>
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    <div className="flex items-center justify-end gap-0">
+                                                        <CollapsibleTrigger asChild>
+                                                            <Button variant="ghost" size="icon">
+                                                                <ChevronDown className="h-4 w-4" />
+                                                                <span className="sr-only">Voir détails</span>
+                                                            </Button>
+                                                        </CollapsibleTrigger>
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild>
+                                                                <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuContent>
+                                                                <DropdownMenuItem onClick={() => openDialog(sale)} disabled={sale.status === 'Cancelled'}>
+                                                                    <Edit className="mr-2 h-4 w-4" /> Modifier
+                                                                </DropdownMenuItem>
+                                                                <DropdownMenuItem onClick={() => handleCancelSale(sale.id)} disabled={sale.status === 'Cancelled'}>
+                                                                    <Ban className="mr-2 h-4 w-4" /> Annuler
+                                                                </DropdownMenuItem>
+                                                                <AlertDialog>
+                                                                    <AlertDialogTrigger asChild>
+                                                                        <DropdownMenuItem onSelect={e => e.preventDefault()} className="text-destructive">
+                                                                            <Trash2 className="mr-2 h-4 w-4" /> Supprimer
+                                                                        </DropdownMenuItem>
+                                                                    </AlertDialogTrigger>
+                                                                     <AlertDialogContent>
+                                                                        <AlertDialogHeader>
+                                                                            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                                                                            <AlertDialogDescription>
+                                                                                Cette action est irréversible et supprimera définitivement cette vente.
+                                                                            </AlertDialogDescription>
+                                                                        </AlertDialogHeader>
+                                                                        <AlertDialogFooter>
+                                                                            <AlertDialogCancel>Retour</AlertDialogCancel>
+                                                                            <AlertDialogAction onClick={() => handleDeleteSale(sale.id)}>Supprimer</AlertDialogAction>
+                                                                        </AlertDialogFooter>
+                                                                    </AlertDialogContent>
+                                                                </AlertDialog>
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
+                                                    </div>
                                                 </TableCell>
                                             </TableRow>
                                             <CollapsibleContent asChild>
                                                 <tr className="bg-muted/50">
-                                                    <TableCell colSpan={4} className="p-0">
+                                                    <TableCell colSpan={5} className="p-0">
                                                         <div className="p-4">
                                                             <h4 className="font-semibold text-sm mb-2 pl-12">Détail de la vente</h4>
                                                             <Table>
@@ -718,12 +801,12 @@ export default function POSPerformancePage() {
                                                     </TableCell>
                                                 </tr>
                                             </CollapsibleContent>
-                                        </>
+                                        </React.Fragment>
                                     </Collapsible>
                                 ))
                             ) : (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="text-center h-24">
+                                    <TableCell colSpan={5} className="text-center h-24">
                                         Aucun historique de vente à afficher pour la sélection actuelle.
                                     </TableCell>
                                 </TableRow>

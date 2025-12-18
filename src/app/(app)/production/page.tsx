@@ -1,9 +1,10 @@
+
 'use client';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, PlusCircle, ChevronDown, Package, PackageCheck, XCircle, Users, Calendar as CalendarIcon, X } from "lucide-react";
+import { ArrowLeft, PlusCircle, ChevronDown, Package, PackageCheck, XCircle, Users, Calendar as CalendarIcon, X, MoreHorizontal, Edit, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { format, startOfToday } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -16,22 +17,40 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog"
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import React, { useState, useEffect, useMemo } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, addDoc } from "firebase/firestore";
+import { collection, addDoc, doc } from "firebase/firestore";
 import type { Product, ProductionLog } from "@/lib/types";
-import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 
 export default function ProductionPage() {
     const { firestore } = useFirebase();
+    const { toast } = useToast();
 
     const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
     const { data: productsData, isLoading: isLoadingProducts } = useCollection<Product>(productsQuery);
@@ -44,6 +63,8 @@ export default function ProductionPage() {
     const [filterDate, setFilterDate] = useState<Date | undefined>();
     
     const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [editingLog, setEditingLog] = useState<ProductionLog | null>(null);
+
     const initialFormState = {
         date: new Date(),
         productName: '',
@@ -116,42 +137,84 @@ export default function ProductionPage() {
             return acc;
         }, { totalProduced: 0, totalForSale: 0, totalFailed: 0, totalForStaff: 0 });
     }, [filteredData, productsMap]);
+    
+    const currentLogDetails = useMemo(() => editingLog || newLog, [editingLog, newLog]);
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { id, value } = e.target;
-        setNewLog(prev => ({...prev, [id]: value}));
+        const stateSetter = editingLog ? setEditingLog : setNewLog;
+        // @ts-ignore
+        stateSetter(prev => ({...prev, [id]: value}));
     }
 
     const handleSelectChange = (value: string) => {
-        setNewLog(prev => ({ ...prev, productName: value }));
+        const stateSetter = editingLog ? setEditingLog : setNewLog;
+        // @ts-ignore
+        stateSetter(prev => ({ ...prev, productName: value }));
     };
 
-    const handleAddReport = () => {
+    const handleDateChange = (date: Date | undefined) => {
+        if (!date) return;
+        const stateSetter = editingLog ? setEditingLog : setNewLog;
+        // @ts-ignore
+        stateSetter(prev => ({ ...prev, date: date }));
+    };
+
+    const handleSaveReport = () => {
         if (!firestore) return;
         
-        const produced = parseInt(newLog.quantityProduced) || 0;
-        const failed = parseInt(newLog.quantityFailed) || 0;
-        const staff = parseInt(newLog.quantityForStaff) || 0;
+        const logDetails = editingLog || newLog;
+        
+        const produced = parseInt(logDetails.quantityProduced as string) || 0;
+        const failed = parseInt(logDetails.quantityFailed as string) || 0;
+        const staff = parseInt(logDetails.quantityForStaff as string) || 0;
 
-        if (!newLog.productName || produced <= 0) {
-            alert("Veuillez sélectionner un produit et entrer une quantité produite valide.");
+        if (!logDetails.productName || produced <= 0) {
+            toast({ variant: 'destructive', title: "Erreur", description: "Veuillez sélectionner un produit et entrer une quantité produite valide." });
             return;
         }
 
-        const reportToAdd: Omit<ProductionLog, 'id'> = {
-            date: newLog.date.toISOString().split('T')[0],
-            productName: newLog.productName,
+        const reportToSave: Omit<ProductionLog, 'id'> = {
+            date: format(new Date(logDetails.date), 'yyyy-MM-dd'),
+            productName: logDetails.productName,
             quantityProduced: produced,
             quantityFailed: failed,
             quantityForStaff: staff,
             quantityForSale: produced - failed - staff,
         };
 
-        addDocumentNonBlocking(collection(firestore, 'productionLogs'), reportToAdd);
+        if (editingLog) {
+            updateDocumentNonBlocking(doc(firestore, 'productionLogs', editingLog.id), reportToSave);
+            toast({ title: "Succès", description: "Le rapport a été mis à jour." });
+        } else {
+            addDocumentNonBlocking(collection(firestore, 'productionLogs'), reportToSave);
+            toast({ title: "Succès", description: "Le rapport a été ajouté." });
+        }
 
-        setNewLog(initialFormState);
         setIsDialogOpen(false);
     }
+    
+    const openDialog = (log: ProductionLog | null = null) => {
+        if (log) {
+            setEditingLog({
+                ...log,
+                date: new Date(log.date),
+                quantityProduced: String(log.quantityProduced),
+                quantityFailed: String(log.quantityFailed),
+                quantityForStaff: String(log.quantityForStaff)
+            });
+        } else {
+            setEditingLog(null);
+            setNewLog(initialFormState);
+        }
+        setIsDialogOpen(true);
+    };
+
+    const handleDeleteLog = (logId: string) => {
+        if (!firestore) return;
+        deleteDocumentNonBlocking(doc(firestore, 'productionLogs', logId));
+        toast({ title: "Supprimé", description: "Le rapport de production a été supprimé." });
+    };
 
 
     return (
@@ -217,17 +280,20 @@ export default function ProductionPage() {
                     )}
                     <Dialog open={isDialogOpen} onOpenChange={(open) => {
                         setIsDialogOpen(open);
-                        if (!open) setNewLog(initialFormState);
+                        if (!open) {
+                            setEditingLog(null);
+                            setNewLog(initialFormState);
+                        }
                     }}>
                         <DialogTrigger asChild>
-                            <Button className="w-full sm:w-auto">
+                            <Button className="w-full sm:w-auto" onClick={() => openDialog()}>
                                 <PlusCircle className="mr-2 h-4 w-4" />
                                 Ajouter un rapport
                             </Button>
                         </DialogTrigger>
                         <DialogContent className="sm:max-w-[425px]">
                             <DialogHeader>
-                                <DialogTitle className="font-headline">Ajouter un rapport de production</DialogTitle>
+                                <DialogTitle className="font-headline">{editingLog ? 'Modifier le' : 'Ajouter un'} rapport de production</DialogTitle>
                                 <DialogDescription>
                                     Remplissez les détails ci-dessous. La quantité pour la vente sera calculée automatiquement.
                                 </DialogDescription>
@@ -241,18 +307,18 @@ export default function ProductionPage() {
                                             variant={"outline"}
                                             className={cn(
                                             "col-span-3 justify-start text-left font-normal",
-                                            !newLog.date && "text-muted-foreground"
+                                            !currentLogDetails.date && "text-muted-foreground"
                                             )}
                                         >
                                             <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {newLog.date ? format(newLog.date, "PPP", { locale: fr }) : <span>Choisir une date</span>}
+                                            {currentLogDetails.date ? format(new Date(currentLogDetails.date), "PPP", { locale: fr }) : <span>Choisir une date</span>}
                                         </Button>
                                         </PopoverTrigger>
                                         <PopoverContent className="w-auto p-0">
                                         <Calendar
                                             mode="single"
-                                            selected={newLog.date}
-                                            onSelect={(date) => setNewLog(p => ({ ...p, date: date || new Date() }))}
+                                            selected={new Date(currentLogDetails.date)}
+                                            onSelect={handleDateChange}
                                             disabled={(date) => date > new Date()}
                                             initialFocus
                                             locale={fr}
@@ -262,7 +328,7 @@ export default function ProductionPage() {
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="productName" className="text-right">Produit</Label>
-                                    <Select value={newLog.productName} onValueChange={handleSelectChange}>
+                                    <Select value={currentLogDetails.productName} onValueChange={handleSelectChange}>
                                         <SelectTrigger className="col-span-3">
                                             <SelectValue placeholder="Sélectionnez un produit" />
                                         </SelectTrigger>
@@ -279,19 +345,19 @@ export default function ProductionPage() {
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="quantityProduced" className="text-right">Total Produit</Label>
-                                    <Input id="quantityProduced" type="number" placeholder="0" value={newLog.quantityProduced} onChange={handleInputChange} className="col-span-3" />
+                                    <Input id="quantityProduced" type="number" placeholder="0" value={currentLogDetails.quantityProduced} onChange={handleInputChange} className="col-span-3" />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="quantityFailed" className="text-right">Ratés</Label>
-                                    <Input id="quantityFailed" type="number" placeholder="0" value={newLog.quantityFailed} onChange={handleInputChange} className="col-span-3" />
+                                    <Input id="quantityFailed" type="number" placeholder="0" value={currentLogDetails.quantityFailed} onChange={handleInputChange} className="col-span-3" />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="quantityForStaff" className="text-right">Pour le Personnel</Label>
-                                    <Input id="quantityForStaff" type="number" placeholder="0" value={newLog.quantityForStaff} onChange={handleInputChange} className="col-span-3" />
+                                    <Input id="quantityForStaff" type="number" placeholder="0" value={currentLogDetails.quantityForStaff} onChange={handleInputChange} className="col-span-3" />
                                 </div>
                             </div>
                             <DialogFooter>
-                                <Button type="submit" onClick={handleAddReport}>Enregistrer le rapport</Button>
+                                <Button type="submit" onClick={handleSaveReport}>Enregistrer</Button>
                             </DialogFooter>
                         </DialogContent>
                     </Dialog>
@@ -348,18 +414,20 @@ export default function ProductionPage() {
                     Object.entries(groupedByDate).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime()).map(([date, logs]) => (
                         <Collapsible key={date} asChild defaultOpen>
                              <Card>
-                                <CollapsibleTrigger asChild>
-                                    <div className="flex items-center justify-between cursor-pointer p-6">
-                                        <div>
+                                <div className="flex items-center p-4">
+                                    <CollapsibleTrigger asChild>
+                                        <div className="flex-1 cursor-pointer">
                                             <CardTitle className="font-headline text-lg">{format(new Date(date), 'EEEE, dd MMMM yyyy', { locale: fr })}</CardTitle>
                                             <CardDescription className="mt-1">Rapport de production pour cette journée.</CardDescription>
                                         </div>
+                                    </CollapsibleTrigger>
+                                    <CollapsibleTrigger asChild>
                                         <Button variant="ghost" size="icon" className="group">
                                             <ChevronDown className="h-5 w-5 transition-transform duration-200 group-data-[state=open]:rotate-180" />
                                             <span className="sr-only">Voir les détails</span>
                                         </Button>
-                                    </div>
-                                </CollapsibleTrigger>
+                                    </CollapsibleTrigger>
+                                </div>
                                 <CollapsibleContent>
                                     <CardContent className="pt-0">
                                         <Table>
@@ -370,6 +438,7 @@ export default function ProductionPage() {
                                                     <TableHead className="text-right text-destructive">Ratés</TableHead>
                                                     <TableHead className="text-right text-amber-600">Pour le Personnel</TableHead>
                                                     <TableHead className="text-right font-bold text-primary">Pour la Vente</TableHead>
+                                                    <TableHead className="w-12"></TableHead>
                                                 </TableRow>
                                             </TableHeader>
                                             <TableBody>
@@ -380,6 +449,37 @@ export default function ProductionPage() {
                                                         <TableCell className="text-right text-destructive">{log.quantityFailed}</TableCell>
                                                         <TableCell className="text-right text-amber-600">{log.quantityForStaff}</TableCell>
                                                         <TableCell className="text-right font-bold text-primary">{log.quantityForSale}</TableCell>
+                                                        <TableCell>
+                                                            <DropdownMenu>
+                                                                <DropdownMenuTrigger asChild>
+                                                                    <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                                                </DropdownMenuTrigger>
+                                                                <DropdownMenuContent>
+                                                                    <DropdownMenuItem onClick={() => openDialog(log)}>
+                                                                        <Edit className="mr-2 h-4 w-4" /> Modifier
+                                                                    </DropdownMenuItem>
+                                                                    <AlertDialog>
+                                                                        <AlertDialogTrigger asChild>
+                                                                            <DropdownMenuItem onSelect={e => e.preventDefault()} className="text-destructive">
+                                                                                <Trash2 className="mr-2 h-4 w-4" /> Supprimer
+                                                                            </DropdownMenuItem>
+                                                                        </AlertDialogTrigger>
+                                                                        <AlertDialogContent>
+                                                                            <AlertDialogHeader>
+                                                                                <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                                                                                <AlertDialogDescription>
+                                                                                    Cette action est irréversible et supprimera définitivement ce rapport.
+                                                                                </AlertDialogDescription>
+                                                                            </AlertDialogHeader>
+                                                                            <AlertDialogFooter>
+                                                                                <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                                                <AlertDialogAction onClick={() => handleDeleteLog(log.id)}>Supprimer</AlertDialogAction>
+                                                                            </AlertDialogFooter>
+                                                                        </AlertDialogContent>
+                                                                    </AlertDialog>
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenu>
+                                                        </TableCell>
                                                     </TableRow>
                                                 ))}
                                             </TableBody>
@@ -404,5 +504,3 @@ export default function ProductionPage() {
         </div>
     );
 }
-    
-    

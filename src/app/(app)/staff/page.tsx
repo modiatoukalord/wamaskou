@@ -100,7 +100,17 @@ export default function StaffPage() {
                 toast({ variant: 'destructive', title: "Erreur", description: "Veuillez remplir le nom, le poste et l'email." });
                 return;
             }
-            const dataToSave = { name, poste, email, phone, contractHours, monthlySalary, role: role || null };
+            
+            const dataToSave = { 
+                name, 
+                poste, 
+                email, 
+                phone: phone || null, 
+                contractHours: !isNaN(contractHours as number) ? contractHours : null, 
+                monthlySalary: !isNaN(monthlySalary as number) ? monthlySalary : null, 
+                role: role || null 
+            };
+
             updateDocumentNonBlocking(doc(firestore, 'employees', editingStaff.id), dataToSave);
             toast({ title: "Succès", description: "Employé mis à jour." });
         } else { // Logic for creating a new employee
@@ -117,7 +127,7 @@ export default function StaffPage() {
                 const userCredential = await createUserWithEmailAndPassword(auth, email, password);
                 const user = userCredential.user;
 
-                const role = isFirstUser ? 'Manager' : undefined; // First user is a Manager, others have no role by default
+                const roleToSet = isFirstUser ? 'Manager' : newStaff.role || null;
 
                 // Create employee document using the user's UID as the document ID
                 const employeeDocRef = doc(firestore, 'employees', user.uid);
@@ -125,7 +135,10 @@ export default function StaffPage() {
                     name: name,
                     email: email,
                     poste: poste,
-                    role: role,
+                    phone: newStaff.phone || null,
+                    contractHours: newStaff.contractHours || null,
+                    monthlySalary: newStaff.monthlySalary || null,
+                    role: roleToSet,
                 });
                 
                 toast({ title: "Succès", description: `L'employé ${name} a été créé.` });

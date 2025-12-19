@@ -30,4 +30,25 @@ export function useDeleteUserAccount() {
     const functions = getFunctions(firebaseApp);
     return httpsCallable<DeleteUserParams, DeleteUserResult>(functions, 'deleteUserAccount');
 }
+
+
+// Types for deleteProcurementExpense function
+interface DeleteProcurementParams {
+  expenseId: string;
+}
+
+interface DeleteProcurementResult {
+  success: boolean;
+  message: string;
+}
+
+/**
+ * Provides a hook to get a callable reference to the `deleteProcurementExpense` Cloud Function.
+ * @returns A function to call the `deleteProcurementExpense` Cloud Function.
+ */
+export function useDeleteProcurementExpense() {
+    const { firebaseApp } = useFirebase();
+    const functions = getFunctions(firebaseApp);
+    return httpsCallable<DeleteProcurementParams, DeleteProcurementResult>(functions, 'deleteProcurementExpense');
+}
     

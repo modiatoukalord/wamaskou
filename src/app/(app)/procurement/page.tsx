@@ -44,6 +44,7 @@ import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlo
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { useUserPermissions } from '@/lib/permissions';
+import { useDeleteProcurementExpense } from '@/firebase/functions';
 
 type ProcurementItem = {
     ingredientId: string;
@@ -58,6 +59,7 @@ export default function ProcurementPage() {
     const { toast } = useToast();
     const { userRole } = useUserPermissions();
     const isReadOnly = userRole === 'RAF' ? false : (userRole !== 'Manager');
+    const deleteProcurementExpense = useDeleteProcurementExpense();
 
     const expensesQuery = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -228,16 +230,24 @@ export default function ProcurementPage() {
         setIsDialogOpen(true);
     };
 
-    const handleDeleteExpense = (expenseId: string, category: string) => {
+    const handleDeleteExpense = async (expense: Expense) => {
         if (!firestore) return;
         
-        if (category === 'Matières premières') {
-            toast({ variant: 'destructive', title: "Suppression non supportée", description: "La suppression des achats de matières premières doit être faite via une correction manuelle de l'inventaire pour assurer la cohérence." });
-            return;
+        if (expense.category === 'Matières premières') {
+             try {
+                const result = await deleteProcurementExpense({ expenseId: expense.id });
+                if (result.data.success) {
+                    toast({ title: 'Succès', description: result.data.message });
+                } else {
+                    toast({ variant: 'destructive', title: 'Erreur', description: result.data.message });
+                }
+            } catch (error: any) {
+                toast({ variant: 'destructive', title: 'Erreur Serveur', description: error.message });
+            }
+        } else {
+            deleteDocumentNonBlocking(doc(firestore, 'expenses', expense.id));
+            toast({ title: 'Supprimé', description: 'La charge a été supprimée.' });
         }
-
-        deleteDocumentNonBlocking(doc(firestore, 'expenses', expenseId));
-        toast({ title: 'Supprimé', description: 'La charge a été supprimée.' });
     };
 
     return (
@@ -437,14 +447,14 @@ export default function ProcurementPage() {
                                                                 <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
                                                                 <AlertDialogDescription>
                                                                     {expense.category === 'Matières premières' 
-                                                                        ? "La suppression des achats de matières premières n'est pas recommandée et peut désynchroniser votre inventaire. Préférez une correction manuelle du stock."
+                                                                        ? "Cette action supprimera l'achat et annulera l'ajout de stock correspondant. L'opération est irréversible."
                                                                         : "Cette action est irréversible et supprimera définitivement cette charge."
                                                                     }
                                                                 </AlertDialogDescription>
                                                             </AlertDialogHeader>
                                                             <AlertDialogFooter>
                                                                 <AlertDialogCancel>Annuler</AlertDialogCancel>
-                                                                <AlertDialogAction onClick={() => handleDeleteExpense(expense.id, expense.category)}>Supprimer</AlertDialogAction>
+                                                                <AlertDialogAction onClick={() => handleDeleteExpense(expense)}>Supprimer</AlertDialogAction>
                                                             </AlertDialogFooter>
                                                         </AlertDialogContent>
                                                     </AlertDialog>
@@ -466,6 +476,3 @@ export default function ProcurementPage() {
         </div>
     );
 }
-
-
-    

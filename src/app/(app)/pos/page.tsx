@@ -25,6 +25,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { useUserPermissions } from "@/lib/permissions";
 
 
 type SaleItem = {
@@ -37,6 +38,8 @@ type SaleItem = {
 export default function POSPerformancePage() {
     const { firestore } = useFirebase();
     const { toast } = useToast();
+    const { userRole } = useUserPermissions();
+    const isReadOnly = userRole === 'RAF';
 
     const salesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
     const { data: salesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
@@ -390,170 +393,172 @@ export default function POSPerformancePage() {
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Performance des Points de Vente</h1>
                 </div>
                  <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                     <Dialog open={isDialogOpen} onOpenChange={(open) => {
-                         setIsDialogOpen(open);
-                         if (!open) resetDialog();
-                     }}>
-                        <DialogTrigger asChild>
-                            <Button className="w-full sm:w-auto" onClick={() => openDialog()}>
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                Enregistrer une Vente
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="sm:max-w-xl">
-                            <DialogHeader>
-                                <DialogTitle className="font-headline">{editingSale ? 'Modifier' : 'Enregistrer'} une Vente</DialogTitle>
-                                <DialogDescription>
-                                    Saisissez les détails pour une vente en point de vente ou pour une commande client.
-                                </DialogDescription>
-                            </DialogHeader>
-                             <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="saleType" className="text-right">Type de Vente</Label>
-                                    <Select value={saleType} onValueChange={(v) => setSaleType(v as Sale['type'])}>
-                                        <SelectTrigger id="saleType" className="col-span-3">
-                                            <SelectValue placeholder="Sélectionnez..." />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            <SelectItem value="pos">Vente en Point de Vente</SelectItem>
-                                            <SelectItem value="wholesale">Commande (client particulier)</SelectItem>
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                {saleType === 'pos' ? (
+                    {!isReadOnly && (
+                        <Dialog open={isDialogOpen} onOpenChange={(open) => {
+                            setIsDialogOpen(open);
+                            if (!open) resetDialog();
+                        }}>
+                            <DialogTrigger asChild>
+                                <Button className="w-full sm:w-auto" onClick={() => openDialog()}>
+                                    <PlusCircle className="mr-2 h-4 w-4" />
+                                    Enregistrer une Vente
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent className="sm:max-w-xl">
+                                <DialogHeader>
+                                    <DialogTitle className="font-headline">{editingSale ? 'Modifier' : 'Enregistrer'} une Vente</DialogTitle>
+                                    <DialogDescription>
+                                        Saisissez les détails pour une vente en point de vente ou pour une commande client.
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
                                     <div className="grid grid-cols-4 items-center gap-4">
-                                        <Label htmlFor="pos" className="text-right">Point de Vente</Label>
-                                        <Select value={dialogSelectedPosId} onValueChange={setDialogSelectedPosId}>
-                                            <SelectTrigger id="pos" className="col-span-3">
+                                        <Label htmlFor="saleType" className="text-right">Type de Vente</Label>
+                                        <Select value={saleType} onValueChange={(v) => setSaleType(v as Sale['type'])}>
+                                            <SelectTrigger id="saleType" className="col-span-3">
                                                 <SelectValue placeholder="Sélectionnez..." />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {isLoadingPos ? <SelectItem value="loading" disabled>Chargement...</SelectItem> :
-                                                pointsOfSaleData?.map(pos => <SelectItem key={pos.id} value={pos.id}>{pos.name}</SelectItem>)}
+                                                <SelectItem value="pos">Vente en Point de Vente</SelectItem>
+                                                <SelectItem value="wholesale">Commande (client particulier)</SelectItem>
                                             </SelectContent>
                                         </Select>
                                     </div>
-                                ) : (
+                                    {saleType === 'pos' ? (
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="pos" className="text-right">Point de Vente</Label>
+                                            <Select value={dialogSelectedPosId} onValueChange={setDialogSelectedPosId}>
+                                                <SelectTrigger id="pos" className="col-span-3">
+                                                    <SelectValue placeholder="Sélectionnez..." />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {isLoadingPos ? <SelectItem value="loading" disabled>Chargement...</SelectItem> :
+                                                    pointsOfSaleData?.map(pos => <SelectItem key={pos.id} value={pos.id}>{pos.name}</SelectItem>)}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                    ) : (
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="customerName" className="text-right">Nom du Client</Label>
+                                            <Input id="customerName" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="col-span-3" placeholder="Saisir le nom du client"/>
+                                        </div>
+                                    )}
                                     <div className="grid grid-cols-4 items-center gap-4">
-                                        <Label htmlFor="customerName" className="text-right">Nom du Client</Label>
-                                        <Input id="customerName" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="col-span-3" placeholder="Saisir le nom du client"/>
+                                        <Label className="text-right">Date</Label>
+                                        <Popover>
+                                            <PopoverTrigger asChild>
+                                            <Button
+                                                variant={"outline"}
+                                                className={cn(
+                                                "col-span-3 justify-start text-left font-normal",
+                                                !saleDate && "text-muted-foreground"
+                                                )}
+                                            >
+                                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                                {saleDate ? format(saleDate, "PPP", { locale: fr }) : <span>Choisir une date</span>}
+                                            </Button>
+                                            </PopoverTrigger>
+                                            <PopoverContent className="w-auto p-0">
+                                            <Calendar
+                                                mode="single"
+                                                selected={saleDate}
+                                                onSelect={setSaleDate}
+                                                disabled={(date) =>
+                                                    date > new Date() || date < new Date("1900-01-01")
+                                                }
+                                                initialFocus
+                                                locale={fr}
+                                            />
+                                            </PopoverContent>
+                                        </Popover>
                                     </div>
-                                )}
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label className="text-right">Date</Label>
-                                    <Popover>
-                                        <PopoverTrigger asChild>
-                                        <Button
-                                            variant={"outline"}
-                                            className={cn(
-                                            "col-span-3 justify-start text-left font-normal",
-                                            !saleDate && "text-muted-foreground"
-                                            )}
-                                        >
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {saleDate ? format(saleDate, "PPP", { locale: fr }) : <span>Choisir une date</span>}
-                                        </Button>
-                                        </PopoverTrigger>
-                                        <PopoverContent className="w-auto p-0">
-                                        <Calendar
-                                            mode="single"
-                                            selected={saleDate}
-                                            onSelect={setSaleDate}
-                                            disabled={(date) =>
-                                                date > new Date() || date < new Date("1900-01-01")
-                                            }
-                                            initialFocus
-                                            locale={fr}
-                                        />
-                                        </PopoverContent>
-                                    </Popover>
-                                </div>
 
-                                <div className="my-4 border-t"></div>
-                            
-                                <h3 className="font-medium text-lg mb-2">Articles Vendus</h3>
-                                {items.map((item, index) => {
-                                    const stock = availableStock[item.name] ?? 0;
-                                    const quantity = parseInt(item.quantity as any) || 0;
-                                    const hasError = quantity > stock;
-                                    const isDisabled = saleType === 'pos' ? !dialogSelectedPosId : !customerName;
-                                    return (
-                                        <div key={index} className="grid grid-cols-12 items-start gap-2 border p-3 rounded-lg relative">
-                                            <div className="col-span-5">
-                                                <Label htmlFor={`itemName-${index}`} className="text-xs">Article</Label>
-                                                <Select
-                                                    value={item.name}
-                                                    onValueChange={(value) => handleItemChange(index, 'name', value)}
-                                                    disabled={isDisabled || !saleDate}
-                                                >
-                                                    <SelectTrigger id={`itemName-${index}`}>
-                                                        <SelectValue placeholder="Sélectionnez..." />
-                                                    </SelectTrigger>
-                                                    <SelectContent>
-                                                        {isLoadingProducts ? <SelectItem value="loading" disabled>Chargement...</SelectItem> : Object.keys(availableStock).sort().map(productName => (
-                                                            <SelectItem key={productName} value={productName}>
-                                                                {productName} (Dispo: {availableStock[productName] ?? 'N/A'})
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectContent>
-                                                </Select>
-                                            </div>
-                                            <div className="col-span-2">
-                                                <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
-                                                <Input 
-                                                    id={`quantity-${index}`} 
-                                                    type="number" 
-                                                    placeholder="1" 
-                                                    value={item.quantity}
-                                                    onChange={(e) => handleItemChange(index, 'quantity', parseInt(e.target.value) || 1)}
-                                                    className={cn(hasError && "border-destructive focus-visible:ring-destructive")}
-                                                />
-                                            </div>
-                                            <div className="col-span-4">
-                                                <Label htmlFor={`unitPrice-${index}`} className="text-xs">Prix Unitaire</Label>
-                                                <div className="flex items-center gap-1">
-                                                    <Input 
-                                                        id={`unitPrice-${index}`} 
-                                                        type="number" 
-                                                        placeholder="0.00"
-                                                        value={item.unitPrice}
-                                                        onChange={(e) => handleItemChange(index, 'unitPrice', e.target.value)}
-                                                    />
-                                                    <Button 
-                                                        variant={item.isDayOld ? 'secondary' : 'outline'}
-                                                        size="sm" 
-                                                        onClick={() => toggleDayOldStatus(index)} 
-                                                        disabled={!item.name}
+                                    <div className="my-4 border-t"></div>
+                                
+                                    <h3 className="font-medium text-lg mb-2">Articles Vendus</h3>
+                                    {items.map((item, index) => {
+                                        const stock = availableStock[item.name] ?? 0;
+                                        const quantity = parseInt(item.quantity as any) || 0;
+                                        const hasError = quantity > stock;
+                                        const isDisabled = saleType === 'pos' ? !dialogSelectedPosId : !customerName;
+                                        return (
+                                            <div key={index} className="grid grid-cols-12 items-start gap-2 border p-3 rounded-lg relative">
+                                                <div className="col-span-5">
+                                                    <Label htmlFor={`itemName-${index}`} className="text-xs">Article</Label>
+                                                    <Select
+                                                        value={item.name}
+                                                        onValueChange={(value) => handleItemChange(index, 'name', value)}
+                                                        disabled={isDisabled || !saleDate}
                                                     >
-                                                        Veille
-                                                    </Button>
+                                                        <SelectTrigger id={`itemName-${index}`}>
+                                                            <SelectValue placeholder="Sélectionnez..." />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {isLoadingProducts ? <SelectItem value="loading" disabled>Chargement...</SelectItem> : Object.keys(availableStock).sort().map(productName => (
+                                                                <SelectItem key={productName} value={productName}>
+                                                                    {productName} (Dispo: {availableStock[productName] ?? 'N/A'})
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
                                                 </div>
-                                            </div>
-                                            <div className="col-span-1 flex items-center h-full">
-                                                {items.length > 1 && (
-                                                    <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8 self-end">
-                                                        <X className="h-4 w-4" />
-                                                    </Button>
+                                                <div className="col-span-2">
+                                                    <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
+                                                    <Input 
+                                                        id={`quantity-${index}`} 
+                                                        type="number" 
+                                                        placeholder="1" 
+                                                        value={item.quantity}
+                                                        onChange={(e) => handleItemChange(index, 'quantity', parseInt(e.target.value) || 1)}
+                                                        className={cn(hasError && "border-destructive focus-visible:ring-destructive")}
+                                                    />
+                                                </div>
+                                                <div className="col-span-4">
+                                                    <Label htmlFor={`unitPrice-${index}`} className="text-xs">Prix Unitaire</Label>
+                                                    <div className="flex items-center gap-1">
+                                                        <Input 
+                                                            id={`unitPrice-${index}`} 
+                                                            type="number" 
+                                                            placeholder="0.00"
+                                                            value={item.unitPrice}
+                                                            onChange={(e) => handleItemChange(index, 'unitPrice', e.target.value)}
+                                                        />
+                                                        <Button 
+                                                            variant={item.isDayOld ? 'secondary' : 'outline'}
+                                                            size="sm" 
+                                                            onClick={() => toggleDayOldStatus(index)} 
+                                                            disabled={!item.name}
+                                                        >
+                                                            Veille
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                                <div className="col-span-1 flex items-center h-full">
+                                                    {items.length > 1 && (
+                                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8 self-end">
+                                                            <X className="h-4 w-4" />
+                                                        </Button>
+                                                    )}
+                                                </div>
+                                                {hasError && (
+                                                    <p className="col-span-12 text-xs text-destructive mt-1">
+                                                        La quantité dépasse le stock disponible ({stock}).
+                                                    </p>
                                                 )}
                                             </div>
-                                            {hasError && (
-                                                <p className="col-span-12 text-xs text-destructive mt-1">
-                                                    La quantité dépasse le stock disponible ({stock}).
-                                                </p>
-                                            )}
-                                        </div>
-                                    )
-                                })}
-                                <Button variant="outline" onClick={handleAddItem} disabled={saleType === 'pos' ? !dialogSelectedPosId : !customerName}>
-                                    <PlusCircle className="mr-2 h-4 w-4" />
-                                    Ajouter un article
-                                </Button>
-                            </div>
-                            <DialogFooter>
-                                <Button onClick={handleSaveSale} disabled={isSaveDisabled}>{editingSale ? 'Mettre à jour' : 'Enregistrer'}</Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
+                                        )
+                                    })}
+                                    <Button variant="outline" onClick={handleAddItem} disabled={saleType === 'pos' ? !dialogSelectedPosId : !customerName}>
+                                        <PlusCircle className="mr-2 h-4 w-4" />
+                                        Ajouter un article
+                                    </Button>
+                                </div>
+                                <DialogFooter>
+                                    <Button onClick={handleSaveSale} disabled={isSaveDisabled}>{editingSale ? 'Mettre à jour' : 'Enregistrer'}</Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+                    )}
 
                     <Select value={String(selectedMonth)} onValueChange={(value) => setSelectedMonth(Number(value))}>
                         <SelectTrigger className="w-full sm:w-[180px]">
@@ -711,7 +716,7 @@ export default function POSPerformancePage() {
                                 <TableHead>Client / Point de Vente</TableHead>
                                 <TableHead className="text-right">Total</TableHead>
                                 <TableHead className="w-24 text-center">Statut</TableHead>
-                                <TableHead className="w-24" />
+                                <TableHead className={cn("w-24", isReadOnly && "hidden")} />
                             </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -730,7 +735,7 @@ export default function POSPerformancePage() {
                                                         {sale.status === 'Paid' ? 'Payée' : sale.status}
                                                     </Badge>
                                                 </TableCell>
-                                                <TableCell className="text-right">
+                                                <TableCell className={cn("text-right", isReadOnly && "hidden")}>
                                                     <div className="flex items-center justify-end gap-0">
                                                         <CollapsibleTrigger asChild>
                                                             <Button variant="ghost" size="icon">
@@ -738,38 +743,40 @@ export default function POSPerformancePage() {
                                                                 <span className="sr-only">Voir détails</span>
                                                             </Button>
                                                         </CollapsibleTrigger>
-                                                        <DropdownMenu>
-                                                            <DropdownMenuTrigger asChild>
-                                                                <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
-                                                            </DropdownMenuTrigger>
-                                                            <DropdownMenuContent>
-                                                                <DropdownMenuItem onClick={() => openDialog(sale)} disabled={sale.status === 'Cancelled'}>
-                                                                    <Edit className="mr-2 h-4 w-4" /> Modifier
-                                                                </DropdownMenuItem>
-                                                                <DropdownMenuItem onClick={() => handleCancelSale(sale.id)} disabled={sale.status === 'Cancelled'}>
-                                                                    <Ban className="mr-2 h-4 w-4" /> Annuler
-                                                                </DropdownMenuItem>
-                                                                <AlertDialog>
-                                                                    <AlertDialogTrigger asChild>
-                                                                        <DropdownMenuItem onSelect={e => e.preventDefault()} className="text-destructive">
-                                                                            <Trash2 className="mr-2 h-4 w-4" /> Supprimer
-                                                                        </DropdownMenuItem>
-                                                                    </AlertDialogTrigger>
-                                                                     <AlertDialogContent>
-                                                                        <AlertDialogHeader>
-                                                                            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
-                                                                            <AlertDialogDescription>
-                                                                                Cette action est irréversible et supprimera définitivement cette vente.
-                                                                            </AlertDialogDescription>
-                                                                        </AlertDialogHeader>
-                                                                        <AlertDialogFooter>
-                                                                            <AlertDialogCancel>Retour</AlertDialogCancel>
-                                                                            <AlertDialogAction onClick={() => handleDeleteSale(sale.id)}>Supprimer</AlertDialogAction>
-                                                                        </AlertDialogFooter>
-                                                                    </AlertDialogContent>
-                                                                </AlertDialog>
-                                                            </DropdownMenuContent>
-                                                        </DropdownMenu>
+                                                        {!isReadOnly && (
+                                                            <DropdownMenu>
+                                                                <DropdownMenuTrigger asChild>
+                                                                    <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                                                </DropdownMenuTrigger>
+                                                                <DropdownMenuContent>
+                                                                    <DropdownMenuItem onClick={() => openDialog(sale)} disabled={sale.status === 'Cancelled'}>
+                                                                        <Edit className="mr-2 h-4 w-4" /> Modifier
+                                                                    </DropdownMenuItem>
+                                                                    <DropdownMenuItem onClick={() => handleCancelSale(sale.id)} disabled={sale.status === 'Cancelled'}>
+                                                                        <Ban className="mr-2 h-4 w-4" /> Annuler
+                                                                    </DropdownMenuItem>
+                                                                    <AlertDialog>
+                                                                        <AlertDialogTrigger asChild>
+                                                                            <DropdownMenuItem onSelect={e => e.preventDefault()} className="text-destructive">
+                                                                                <Trash2 className="mr-2 h-4 w-4" /> Supprimer
+                                                                            </DropdownMenuItem>
+                                                                        </AlertDialogTrigger>
+                                                                        <AlertDialogContent>
+                                                                            <AlertDialogHeader>
+                                                                                <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                                                                                <AlertDialogDescription>
+                                                                                    Cette action est irréversible et supprimera définitivement cette vente.
+                                                                                </AlertDialogDescription>
+                                                                            </AlertDialogHeader>
+                                                                            <AlertDialogFooter>
+                                                                                <AlertDialogCancel>Retour</AlertDialogCancel>
+                                                                                <AlertDialogAction onClick={() => handleDeleteSale(sale.id)}>Supprimer</AlertDialogAction>
+                                                                            </AlertDialogFooter>
+                                                                        </AlertDialogContent>
+                                                                    </AlertDialog>
+                                                                </DropdownMenuContent>
+                                                            </DropdownMenu>
+                                                        )}
                                                     </div>
                                                 </TableCell>
                                             </TableRow>
@@ -819,3 +826,5 @@ export default function POSPerformancePage() {
         </div>
     );
 }
+
+    

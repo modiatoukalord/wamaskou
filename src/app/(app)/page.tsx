@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Archive, Users, LineChart, Store, Settings, BarChart3, Receipt, Truck, ClipboardList, CalendarDays, Landmark, Package, ShoppingCart, Warehouse, BookOpen, ChevronDown } from "lucide-react";
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useFirebase, useCollection, useMemoFirebase, useUser } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 import type { ProductionLog, DistributionLog, Sale, StaffMember } from "@/lib/types";
@@ -13,6 +13,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useUserPermissions } from '@/lib/permissions';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { isWithinInterval, startOfDay, endOfDay, startOfWeek, endOfWeek, startOfMonth, endOfMonth, parseISO } from 'date-fns';
 
 
 const allNavItems = [
@@ -33,6 +35,7 @@ export default function DashboardPage() {
   const { firestore } = useFirebase();
   const { user } = useUser();
   const { allowedRoutes, isLoading: isLoadingPermissions } = useUserPermissions();
+  const [period, setPeriod] = useState<'day' | 'week' | 'month' | 'all'>('day');
 
 
   const productionLogsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'productionLogs') : null, [firestore]);
@@ -57,22 +60,51 @@ export default function DashboardPage() {
       return { totalProduced: 0, totalSold: 0, centralStock: 0 };
     }
 
-    const totalProduced = productionData.reduce((sum, log) => sum + log.quantityForSale, 0);
+    const now = new Date();
+    let interval;
+    switch (period) {
+        case 'day':
+            interval = { start: startOfDay(now), end: endOfDay(now) };
+            break;
+        case 'week':
+            interval = { start: startOfWeek(now, { weekStartsOn: 1 }), end: endOfWeek(now, { weekStartsOn: 1 }) };
+            break;
+        case 'month':
+            interval = { start: startOfMonth(now), end: endOfMonth(now) };
+            break;
+        case 'all':
+        default:
+            interval = null; // No filtering
+            break;
+    }
+
+    const filterByInterval = <T extends { date: string }>(data: T[]): T[] => {
+        if (!interval) return data;
+        return data.filter(item => isWithinInterval(parseISO(item.date), interval!));
+    };
+
+    const periodProduction = filterByInterval(productionData);
+    const periodDistribution = filterByInterval(distributionData);
+    const periodSales = filterByInterval(salesData);
+
+
+    const totalProduced = periodProduction.reduce((sum, log) => sum + log.quantityForSale, 0);
     
-    const totalSold = salesData
+    const totalSold = periodSales
       .filter(sale => sale.status === 'Paid')
       .reduce((sum, sale) => sum + sale.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
-
-    const totalDistributedToPOS = distributionData.reduce((sum, log) => sum + log.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
     
-    const totalSoldInWholesale = salesData
+    // For central stock, we need to consider the all-time data to get an accurate current stock
+    const allTimeProduced = productionData.reduce((sum, log) => sum + log.quantityForSale, 0);
+    const allTimeDistributedToPOS = distributionData.reduce((sum, log) => sum + log.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
+    const allTimeSoldInWholesale = salesData
       .filter(sale => sale.type === 'wholesale' && sale.status === 'Paid')
       .reduce((sum, sale) => sum + sale.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
 
-    const centralStock = totalProduced - totalDistributedToPOS - totalSoldInWholesale;
+    const centralStock = allTimeProduced - allTimeDistributedToPOS - allTimeSoldInWholesale;
 
     return { totalProduced, totalSold, centralStock };
-  }, [productionData, distributionData, salesData]);
+  }, [period, productionData, distributionData, salesData]);
 
   const isLoading = isLoadingProduction || isLoadingDistribution || isLoadingSales || isLoadingPermissions;
 
@@ -84,79 +116,47 @@ export default function DashboardPage() {
         <p className="text-muted-foreground mt-2">Bienvenue ! Sélectionnez une section pour commencer.</p>
       </div>
 
-       <Collapsible className="space-y-2 md:hidden">
-        <CollapsibleTrigger asChild>
-            <Button variant="outline" className="w-full">
-                Afficher les statistiques
-                <ChevronDown className="ml-2 h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
-            </Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-             <div className="grid gap-4 pt-2">
-                <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Production Totale (Vendable)</CardTitle>
-                    <Package className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                    {isLoading ? <div className="h-8 w-1/2 bg-muted rounded animate-pulse"></div> : <div className="text-2xl font-bold">{stockSummary.totalProduced} Unités</div>}
-                    <p className="text-xs text-muted-foreground">Total des articles produits prêts à la vente.</p>
-                </CardContent>
-                </Card>
-                <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Ventes Totales</CardTitle>
-                    <ShoppingCart className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                    {isLoading ? <div className="h-8 w-1/2 bg-muted rounded animate-pulse"></div> : <div className="text-2xl font-bold">{stockSummary.totalSold} Unités</div>}
-                    <p className="text-xs text-muted-foreground">Total des articles vendus (PdV + Commandes).</p>
-                </CardContent>
-                </Card>
-                <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">Stock Central (Pour Commandes)</CardTitle>
-                    <Warehouse className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                    {isLoading ? <div className="h-8 w-1/2 bg-muted rounded animate-pulse"></div> : <div className="text-2xl font-bold">{stockSummary.centralStock} Unités</div>}
-                    <p className="text-xs text-muted-foreground">Stock disponible pour les commandes directes.</p>
-                </CardContent>
-                </Card>
-            </div>
-        </CollapsibleContent>
-       </Collapsible>
+        <div className="flex justify-center">
+            <Tabs defaultValue="day" onValueChange={(value) => setPeriod(value as any)}>
+                <TabsList>
+                    <TabsTrigger value="day">Aujourd'hui</TabsTrigger>
+                    <TabsTrigger value="week">Semaine</TabsTrigger>
+                    <TabsTrigger value="month">Mois</TabsTrigger>
+                    <TabsTrigger value="all">Total</TabsTrigger>
+                </TabsList>
+            </Tabs>
+        </div>
 
 
-       <div className="hidden md:grid gap-4 md:grid-cols-3">
+       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Production Totale (Vendable)</CardTitle>
+            <CardTitle className="text-sm font-medium">Production (Vendable)</CardTitle>
             <Package className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             {isLoading ? <div className="h-8 w-1/2 bg-muted rounded animate-pulse"></div> : <div className="text-2xl font-bold">{stockSummary.totalProduced} Unités</div>}
-            <p className="text-xs text-muted-foreground">Total des articles produits prêts à la vente.</p>
+            <p className="text-xs text-muted-foreground">Articles produits prêts à la vente pour la période.</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Ventes Totales</CardTitle>
+            <CardTitle className="text-sm font-medium">Ventes</CardTitle>
             <ShoppingCart className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
              {isLoading ? <div className="h-8 w-1/2 bg-muted rounded animate-pulse"></div> : <div className="text-2xl font-bold">{stockSummary.totalSold} Unités</div>}
-            <p className="text-xs text-muted-foreground">Total des articles vendus (PdV + Commandes).</p>
+            <p className="text-xs text-muted-foreground">Articles vendus (PdV + Commandes) pour la période.</p>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Stock Central (Pour Commandes)</CardTitle>
+            <CardTitle className="text-sm font-medium">Stock Central Actuel</CardTitle>
             <Warehouse className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
              {isLoading ? <div className="h-8 w-1/2 bg-muted rounded animate-pulse"></div> : <div className="text-2xl font-bold">{stockSummary.centralStock} Unités</div>}
-            <p className="text-xs text-muted-foreground">Stock disponible pour les commandes directes.</p>
+            <p className="text-xs text-muted-foreground">Stock total disponible pour les commandes.</p>
           </CardContent>
         </Card>
       </div>
@@ -181,3 +181,5 @@ export default function DashboardPage() {
     </div>
   );
 }
+
+    

@@ -33,7 +33,7 @@ import { updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useToast } from "@/hooks/use-toast";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
-import { deleteUserAction } from "@/app/actions/delete-user";
+import { useDeleteUserAccount } from "@/firebase/functions";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function StaffPage() {
@@ -41,6 +41,7 @@ export default function StaffPage() {
     const { user } = useUser();
     const { toast } = useToast();
     const [isPending, startTransition] = useTransition();
+    const deleteUserFunction = useDeleteUserAccount();
 
     const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
     const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
@@ -161,29 +162,37 @@ export default function StaffPage() {
         setIsSheetOpen(true);
     };
 
-    const handleDeleteClick = async (staffId: string, staffName: string) => {
-        if (!isManager) {
-            toast({ variant: "destructive", title: "Accès refusé", description: "Seul un manager peut supprimer un employé." });
-            return;
-        }
-        if (confirm(`Êtes-vous sûr de vouloir supprimer l'employé ${staffName} ? Cette action est irréversible.`)) {
-            startTransition(async () => {
-                const result = await deleteUserAction(staffId);
-                if (result.success) {
-                    toast({
-                        title: "Employé supprimé",
-                        description: `${staffName} a été retiré du système.`,
-                    });
-                } else {
-                    toast({
-                        variant: "destructive",
-                        title: "Erreur de suppression",
-                        description: result.message,
-                    });
-                }
-            });
-        }
-    };
+    const handleDeleteClick = (staffId: string, staffName: string) => {
+      if (!isManager) {
+          toast({ variant: "destructive", title: "Accès refusé", description: "Seul un manager peut supprimer un employé." });
+          return;
+      }
+      if (confirm(`Êtes-vous sûr de vouloir supprimer l'employé ${staffName} ? Cette action est irréversible.`)) {
+          startTransition(async () => {
+              try {
+                  const result = await deleteUserFunction({ userId: staffId });
+                  if (result.data.success) {
+                      toast({
+                          title: "Employé supprimé",
+                          description: result.data.message || `${staffName} a été retiré du système.`,
+                      });
+                  } else {
+                       toast({
+                          variant: "destructive",
+                          title: "Erreur de suppression",
+                          description: result.data.message || "Une erreur inconnue est survenue.",
+                      });
+                  }
+              } catch (error: any) {
+                   toast({
+                      variant: "destructive",
+                      title: "Erreur de suppression",
+                      description: error.message || "Une erreur est survenue lors de l'appel de la fonction.",
+                  });
+              }
+          });
+      }
+  };
     
     const openNewDialog = () => {
         setEditingStaff(null);

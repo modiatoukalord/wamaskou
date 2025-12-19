@@ -1,5 +1,6 @@
 'use server';
 
+import '@/firebase/admin'; // Ensures Firebase Admin SDK is initialized
 import { admin } from '@/firebase/admin';
 import { revalidatePath } from 'next/cache';
 

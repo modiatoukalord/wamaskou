@@ -463,9 +463,6 @@ export default function POSPerformancePage() {
                                                 mode="single"
                                                 selected={saleDate}
                                                 onSelect={setSaleDate}
-                                                disabled={(date) =>
-                                                    date > new Date() || date < subDays(new Date(), 7)
-                                                }
                                                 initialFocus
                                                 locale={fr}
                                             />

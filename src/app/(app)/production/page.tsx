@@ -324,7 +324,6 @@ export default function ProductionPage() {
                                                 mode="single"
                                                 selected={new Date(currentLogDetails.date)}
                                                 onSelect={handleDateChange}
-                                                disabled={(date) => date > new Date() || date < subDays(new Date(), 7)}
                                                 initialFocus
                                                 locale={fr}
                                             />

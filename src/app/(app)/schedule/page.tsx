@@ -231,7 +231,6 @@ export default function SchedulePage() {
                                                 mode="single"
                                                 selected={newShift.date}
                                                 onSelect={(date) => setNewShift(p => ({ ...p, date: date || new Date() }))}
-                                                disabled={(date) => date > new Date() || date < subDays(new Date(), 7)}
                                                 initialFocus
                                                 locale={fr}
                                             />
@@ -350,7 +349,6 @@ export default function SchedulePage() {
                                             mode="single"
                                             selected={new Date(editingShift.date)}
                                             onSelect={(date) => setEditingShift(p => p ? { ...p, date: date ? format(date, 'yyyy-MM-dd') : p.date } : null)}
-                                            disabled={(date) => date < subDays(new Date(), 7)}
                                             initialFocus
                                             locale={fr}
                                         />

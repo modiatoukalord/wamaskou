@@ -51,7 +51,7 @@ export default function StaffPage() {
 
 
     const [isSheetOpen, setIsSheetOpen] = useState(false);
-    const initialNewStaffState = { name: '', poste: '', email: '', phone: '', contractHours: 0, monthlySalary: 0, role: undefined as StaffMember['role'] | undefined, password: '' };
+    const initialNewStaffState = { name: '', poste: '', email: '', phone: '', contractHours: 0, monthlySalary: 0, role: 'none' as StaffMember['role'] | 'none', password: '' };
     const [newStaff, setNewStaff] = useState(initialNewStaffState);
     const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
     const [filterEmployeeId, setFilterEmployeeId] = useState<string | null>(null);
@@ -95,19 +95,19 @@ export default function StaffPage() {
     };
 
     const handleSaveEmployee = async () => {
-        if (!firestore || !auth) return;
+        if (!firestore) return;
         
         if (editingStaff) { // Logic for updating an existing employee
             const { name, poste, email, phone, contractHours, monthlySalary, role } = editingStaff;
-            if (!name || !poste || !email) {
-                toast({ variant: 'destructive', title: "Erreur", description: "Veuillez remplir le nom, le poste et l'email." });
+            if (!name || !poste) {
+                toast({ variant: 'destructive', title: "Erreur", description: "Veuillez remplir le nom et le poste." });
                 return;
             }
             
             const dataToSave = { 
                 name, 
                 poste, 
-                email, 
+                email: email || null,
                 phone: phone || null, 
                 contractHours: contractHours && !isNaN(contractHours as number) ? Number(contractHours) : null, 
                 monthlySalary: monthlySalary && !isNaN(monthlySalary as number) ? Number(monthlySalary) : null, 
@@ -118,31 +118,50 @@ export default function StaffPage() {
             toast({ title: "Succès", description: "Employé mis à jour." });
         } else { // Logic for creating a new employee
             const { name, poste, email, role, password } = newStaff;
-            if (!name || !poste || !email || !password) {
-                toast({ variant: 'destructive', title: "Erreur", description: "Nom, poste, email et mot de passe sont requis." });
+            if (!name || !poste) {
+                toast({ variant: 'destructive', title: "Erreur", description: "Le nom et le poste sont requis." });
                 return;
             }
+
+            // If a role is selected, email and password are required
+            if (role && role !== 'none' && (!email || !password)) {
+                 toast({ variant: 'destructive', title: "Erreur", description: "L'email et le mot de passe sont requis pour créer un compte utilisateur avec accès." });
+                return;
+            }
+
             try {
-                // Check if any employees exist. If not, this is the first user (Manager).
-                const employeesSnapshot = await getDocs(collection(firestore, 'employees'));
-                const isFirstUser = employeesSnapshot.empty;
-      
-                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-                const user = userCredential.user;
+                let userId: string | null = null;
+                let userRole: StaffMember['role'] | null = role === 'none' ? null : role;
 
-                const roleToSet = isFirstUser ? 'Manager' : newStaff.role || null;
-
-                // Create employee document using the user's UID as the document ID
-                const employeeDocRef = doc(firestore, 'employees', user.uid);
-                await setDoc(employeeDocRef, {
+                 // Create auth user only if a role is assigned
+                if (auth && email && password && role && role !== 'none') {
+                    // Check if any employees exist. If not, this is the first user (Manager).
+                    const employeesSnapshot = await getDocs(collection(firestore, 'employees'));
+                    const isFirstUser = employeesSnapshot.empty;
+                    if (isFirstUser) {
+                        userRole = 'Manager';
+                    }
+          
+                    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                    userId = userCredential.user.uid;
+                }
+                
+                const employeeData = {
                     name: name,
-                    email: email,
+                    email: email || null,
                     poste: poste,
                     phone: newStaff.phone || null,
                     contractHours: newStaff.contractHours || null,
                     monthlySalary: newStaff.monthlySalary || null,
-                    role: roleToSet,
-                });
+                    role: userRole,
+                };
+                
+                // If we created an auth user, use their UID as the doc ID. Otherwise, create a new doc.
+                if (userId) {
+                    await setDoc(doc(firestore, 'employees', userId), employeeData);
+                } else {
+                    await addDoc(collection(firestore, 'employees'), employeeData);
+                }
                 
                 toast({ title: "Succès", description: `L'employé ${name} a été créé.` });
 
@@ -199,7 +218,9 @@ export default function StaffPage() {
         setNewStaff(initialNewStaffState);
         setIsSheetOpen(true);
     };
-
+    
+    const currentStaffData = editingStaff || newStaff;
+    const showAuthFields = !editingStaff && currentStaffData.role !== 'none';
 
   return (
     <div className="space-y-6">
@@ -231,45 +252,69 @@ export default function StaffPage() {
                 <SheetHeader>
                 <SheetTitle className="font-headline">{editingStaff ? "Modifier" : "Ajouter"} un employé</SheetTitle>
                 <SheetDescription>
-                    {editingStaff ? "Modifiez les informations ci-dessous." : "Le premier utilisateur inscrit sera Manager. Pour les autres, un rôle doit être assigné."}
+                    {editingStaff ? "Modifiez les informations ci-dessous." : "Pour donner un accès à l'application, choisissez un rôle. Sinon, laissez sur 'Aucun accès'."}
                 </SheetDescription>
                 </SheetHeader>
                 <ScrollArea className="flex-grow">
                   <div className="grid gap-4 py-4 pr-6">
                       <div className="grid grid-cols-4 items-center gap-4">
                           <Label htmlFor="name" className="text-right">Nom</Label>
-                          <Input id="name" placeholder="ex: Jean Dupont" value={editingStaff?.name || newStaff.name} onChange={handleInputChange} className="col-span-3" />
+                          <Input id="name" placeholder="ex: Jean Dupont" value={currentStaffData.name} onChange={handleInputChange} className="col-span-3" />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
-                          <Label htmlFor="email" className="text-right">Email</Label>
-                          <Input id="email" type="email" placeholder="ex: email@example.com" value={editingStaff?.email || newStaff.email} onChange={handleInputChange} className="col-span-3" disabled={!!editingStaff} />
+                          <Label htmlFor="role" className="text-right">Rôle d'accès</Label>
+                          <Select value={currentStaffData.role || 'none'} onValueChange={(value) => handleSelectChange('role', value)} disabled={!!editingStaff && !!currentStaffData.email}>
+                              <SelectTrigger className="col-span-3">
+                                  <SelectValue placeholder="Sélectionnez un rôle" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                  <SelectItem value="none">Aucun accès</SelectItem>
+                                  <SelectItem value="Pointeur">Pointeur</SelectItem>
+                                  <SelectItem value="Manager">Manager</SelectItem>
+                                  <SelectItem value="RAF">RAF</SelectItem>
+                                  <SelectItem value="Responsable PEC">Responsable PEC</SelectItem>
+                              </SelectContent>
+                          </Select>
                       </div>
-                      {!editingStaff && (
-                          <div className="grid grid-cols-4 items-center gap-4">
-                              <Label htmlFor="password" className="text-right">Mot de passe</Label>
-                              <div className="col-span-3 relative">
-                                <Input 
-                                    id="password" 
-                                    type={showPassword ? 'text' : 'password'} 
-                                    placeholder="Mot de passe temporaire" 
-                                    value={newStaff.password} 
-                                    onChange={handleInputChange} 
-                                />
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    className="absolute inset-y-0 right-0 h-full px-3"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                >
-                                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                                </Button>
-                              </div>
-                          </div>
+
+                      {showAuthFields && (
+                        <>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="email" className="text-right">Email</Label>
+                                <Input id="email" type="email" placeholder="ex: email@example.com" value={newStaff.email} onChange={handleInputChange} className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="password" className="text-right">Mot de passe</Label>
+                                <div className="col-span-3 relative">
+                                    <Input 
+                                        id="password" 
+                                        type={showPassword ? 'text' : 'password'} 
+                                        placeholder="Mot de passe temporaire" 
+                                        value={newStaff.password} 
+                                        onChange={handleInputChange} 
+                                    />
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        className="absolute inset-y-0 right-0 h-full px-3"
+                                        onClick={() => setShowPassword(!showPassword)}
+                                    >
+                                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                                    </Button>
+                                </div>
+                            </div>
+                        </>
                       )}
+                       {editingStaff && (
+                         <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="email" className="text-right">Email</Label>
+                            <Input id="email" type="email" value={editingStaff.email} className="col-span-3" disabled />
+                        </div>
+                       )}
                       <div className="grid grid-cols-4 items-center gap-4">
                           <Label htmlFor="poste" className="text-right">Poste</Label>
-                          <Select value={editingStaff?.poste || newStaff.poste || ''} onValueChange={(value) => handleSelectChange('poste', value)}>
+                          <Select value={currentStaffData.poste || ''} onValueChange={(value) => handleSelectChange('poste', value)}>
                               <SelectTrigger className="col-span-3">
                                   <SelectValue placeholder="Sélectionnez un poste" />
                               </SelectTrigger>
@@ -287,31 +332,16 @@ export default function StaffPage() {
                           </Select>
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
-                          <Label htmlFor="role" className="text-right">Rôle d'accès</Label>
-                          <Select value={editingStaff?.role || newStaff.role || 'none'} onValueChange={(value) => handleSelectChange('role', value)}>
-                              <SelectTrigger className="col-span-3">
-                                  <SelectValue placeholder="Sélectionnez un rôle" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                  <SelectItem value="none">Aucun accès</SelectItem>
-                                  <SelectItem value="Pointeur">Pointeur</SelectItem>
-                                  <SelectItem value="Manager">Manager</SelectItem>
-                                  <SelectItem value="RAF">RAF</SelectItem>
-                                  <SelectItem value="Responsable PEC">Responsable PEC</SelectItem>
-                              </SelectContent>
-                          </Select>
-                      </div>
-                      <div className="grid grid-cols-4 items-center gap-4">
                           <Label htmlFor="phone" className="text-right">Téléphone</Label>
-                          <Input id="phone" type="tel" placeholder="ex: 123-456-7890" value={editingStaff?.phone || newStaff.phone} onChange={handleInputChange} className="col-span-3" />
+                          <Input id="phone" type="tel" placeholder="ex: 123-456-7890" value={currentStaffData.phone || ''} onChange={handleInputChange} className="col-span-3" />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                           <Label htmlFor="contractHours" className="text-right">Heures/mois</Label>
-                          <Input id="contractHours" type="number" placeholder="ex: 160" value={editingStaff?.contractHours || newStaff.contractHours || ''} onChange={handleInputChange} className="col-span-3" />
+                          <Input id="contractHours" type="number" placeholder="ex: 160" value={currentStaffData.contractHours || ''} onChange={handleInputChange} className="col-span-3" />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                           <Label htmlFor="monthlySalary" className="text-right">Salaire Mensuel</Label>
-                          <Input id="monthlySalary" type="number" placeholder="0.00" value={editingStaff?.monthlySalary || newStaff.monthlySalary || ''} onChange={handleInputChange} className="col-span-3" />
+                          <Input id="monthlySalary" type="number" placeholder="0.00" value={currentStaffData.monthlySalary || ''} onChange={handleInputChange} className="col-span-3" />
                       </div>
                   </div>
                 </ScrollArea>
@@ -369,9 +399,11 @@ export default function StaffPage() {
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent>
                                     <DropdownMenuItem onClick={() => handleEditClick(staff)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
+                                    {staff.email && (
                                     <DropdownMenuItem onClick={() => handleDeleteClick(staff.id, staff.name)} className="text-destructive">
                                         <Trash2 className="mr-2 h-4 w-4" /> Supprimer
                                     </DropdownMenuItem>
+                                    )}
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </TableCell>

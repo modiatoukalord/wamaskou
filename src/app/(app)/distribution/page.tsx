@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ArrowLeft, PlusCircle, ChevronDown, X, Building, Calendar as CalendarIcon, MoreHorizontal, Edit, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { format, isToday, parseISO } from "date-fns";
+import { format, isToday, parseISO, subDays } from "date-fns";
 import { fr } from "date-fns/locale";
 import React, { useState, useMemo, useEffect } from "react";
 import {
@@ -365,7 +365,7 @@ export default function DistributionPage() {
                             <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="date" className="text-right">Date</Label>
-                                    <Input id="date" type="date" value={dialogDate} onChange={(e) => setDialogDate(e.target.value)} className="col-span-3" disabled />
+                                    <Input id="date" type="date" value={dialogDate} onChange={(e) => setDialogDate(e.target.value)} className="col-span-3" max={new Date().toISOString().split("T")[0]} min={subDays(new Date(), 7).toISOString().split("T")[0]} />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="pos" className="text-right">Point de Vente</Label>

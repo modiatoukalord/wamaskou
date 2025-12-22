@@ -36,7 +36,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link";
-import { format } from "date-fns";
+import { format, subDays } from "date-fns";
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collection, query, where, writeBatch, doc } from 'firebase/firestore';
 import type { Expense, InventoryItem, InventoryMovement } from '@/lib/types';
@@ -283,7 +283,7 @@ export default function ProcurementPage() {
                             <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="date" className="text-right">Date</Label>
-                                    <Input id="date" type="date" value={(editingExpense || newExpense).date.substring(0, 10)} onChange={handleInputChange} className="col-span-3" />
+                                    <Input id="date" type="date" value={(editingExpense || newExpense).date.substring(0, 10)} onChange={handleInputChange} className="col-span-3" max={new Date().toISOString().split("T")[0]} min={subDays(new Date(), 7).toISOString().split("T")[0]} />
                                 </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="category" className="text-right">Catégorie</Label>

@@ -16,7 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
-import { format } from 'date-fns';
+import { format, subDays } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { addDocumentNonBlocking, updateDocumentNonBlocking, deleteDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -464,7 +464,7 @@ export default function POSPerformancePage() {
                                                 selected={saleDate}
                                                 onSelect={setSaleDate}
                                                 disabled={(date) =>
-                                                    date > new Date() || date < new Date("1900-01-01")
+                                                    date > new Date() || date < subDays(new Date(), 7)
                                                 }
                                                 initialFocus
                                                 locale={fr}
@@ -826,5 +826,3 @@ export default function POSPerformancePage() {
         </div>
     );
 }
-
-    

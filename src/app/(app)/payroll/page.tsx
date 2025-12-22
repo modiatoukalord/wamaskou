@@ -26,7 +26,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import type { StaffMember, PayrollTransaction } from "@/lib/types";
 import { useState, useMemo, useEffect } from "react";
-import { format } from "date-fns";
+import { format, subDays } from "date-fns";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from "@/firebase/non-blocking-updates";
@@ -241,7 +241,7 @@ export default function PayrollPage() {
                         </div>
                          <div className="grid grid-cols-4 items-center gap-4">
                             <Label htmlFor="date" className="text-right">Date</Label>
-                            <Input id="date" type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} className="col-span-3" />
+                            <Input id="date" type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} className="col-span-3" max={new Date().toISOString().split("T")[0]} min={subDays(new Date(), 7).toISOString().split("T")[0]} />
                         </div>
                          <div className="grid grid-cols-4 items-center gap-4">
                             <Label htmlFor="note" className="text-right">Note</Label>
@@ -359,7 +359,7 @@ export default function PayrollPage() {
                   <div className="grid gap-4 py-4">
                       <div className="grid grid-cols-4 items-center gap-4">
                           <Label htmlFor="edit-date" className="text-right">Date</Label>
-                          <Input id="edit-date" type="date" value={editingTransaction.date.substring(0, 10)} onChange={(e) => setEditingTransaction(p => p ? {...p, date: e.target.value} : null)} className="col-span-3" />
+                          <Input id="edit-date" type="date" value={editingTransaction.date.substring(0, 10)} onChange={(e) => setEditingTransaction(p => p ? {...p, date: e.target.value} : null)} className="col-span-3" max={new Date().toISOString().split("T")[0]} min={subDays(new Date(), 7).toISOString().split("T")[0]} />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                           <Label htmlFor="edit-amount" className="text-right">Montant</Label>

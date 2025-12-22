@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ArrowLeft, PlusCircle, ChevronDown, Package, PackageCheck, XCircle, Users, Calendar as CalendarIcon, X, MoreHorizontal, Edit, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { format, startOfToday } from "date-fns";
+import { format, startOfToday, subDays } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
     Dialog,
@@ -324,7 +324,7 @@ export default function ProductionPage() {
                                                 mode="single"
                                                 selected={new Date(currentLogDetails.date)}
                                                 onSelect={handleDateChange}
-                                                disabled={(date) => date > new Date()}
+                                                disabled={(date) => date > new Date() || date < subDays(new Date(), 7)}
                                                 initialFocus
                                                 locale={fr}
                                             />

@@ -37,7 +37,7 @@ export function AppHeader() {
                 <CupcakeIcon className="w-6 h-6" />
             </div>
             <h1 className="text-xl font-semibold text-foreground">
-                WAMAS
+                WAMAS BUSINESS
             </h1>
         </Link>
 

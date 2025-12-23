@@ -5,7 +5,7 @@ import React, { useState, useMemo } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { PlusCircle, ArrowLeft, ArrowRightLeft } from "lucide-react";
+import { PlusCircle, ArrowLeft, ArrowRightLeft, Landmark, Wallet, Coins, Scale } from "lucide-react";
 import Link from "next/link";
 import {
     Dialog,
@@ -22,13 +22,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy } from "firebase/firestore";
+import { collection, query, orderBy, where } from "firebase/firestore";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
 import { useToast } from "@/hooks/use-toast";
-import type { AccountTransfer } from '@/lib/types';
+import type { AccountTransfer, Sale, Expense, PayrollTransaction } from '@/lib/types';
 import { useUserPermissions } from '@/lib/permissions';
 
 const accountTypes = ['Caisse', 'Banque', 'Espèce'] as const;
+type AccountType = (typeof accountTypes)[number];
 
 export default function TransfersPage() {
     const { firestore } = useFirebase();
@@ -36,19 +37,62 @@ export default function TransfersPage() {
     const { userRole } = useUserPermissions();
     const isReadOnly = userRole !== 'Manager' && userRole !== 'RAF';
 
+    // Data hooks
     const transfersQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'accountTransfers'), orderBy('date', 'desc')) : null, [firestore]);
-    const { data: transfersData, isLoading } = useCollection<AccountTransfer>(transfersQuery);
+    const { data: transfersData, isLoading: isLoadingTransfers } = useCollection<AccountTransfer>(transfersQuery);
+
+    const salesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'orders'), where('status', '==', 'Paid')) : null, [firestore]);
+    const { data: salesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
+
+    const expensesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'expenses') : null, [firestore]);
+    const { data: expensesData, isLoading: isLoadingExpenses } = useCollection<Expense>(expensesQuery);
+
+    const payrollQuery = useMemoFirebase(() => firestore ? collection(firestore, 'payrollTransactions') : null, [firestore]);
+    const { data: payrollData, isLoading: isLoadingPayroll } = useCollection<PayrollTransaction>(payrollQuery);
+    
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     
     const initialFormState = {
         date: new Date().toISOString().substring(0, 10),
-        fromAccount: '' as (typeof accountTypes)[number] | '',
-        toAccount: '' as (typeof accountTypes)[number] | '',
+        fromAccount: '' as AccountType | '',
+        toAccount: '' as AccountType | '',
         amount: '',
         description: '',
     };
     const [newTransfer, setNewTransfer] = useState(initialFormState);
+
+    const accountBalances = useMemo(() => {
+        const balances: Record<AccountType, number> = { 'Caisse': 0, 'Banque': 0, 'Espèce': 0 };
+
+        // Assume sales go into 'Caisse' by default
+        salesData?.forEach(sale => {
+            balances['Caisse'] += sale.total;
+        });
+
+        // Assume expenses & payroll come from 'Caisse' by default
+        expensesData?.forEach(expense => {
+            balances['Caisse'] -= expense.amount;
+        });
+
+        payrollData?.forEach(payroll => {
+            balances['Caisse'] -= payroll.amount;
+        });
+
+        // Process internal transfers
+        transfersData?.forEach(transfer => {
+            balances[transfer.fromAccount] -= transfer.amount;
+            balances[transfer.toAccount] += transfer.amount;
+        });
+
+        return balances;
+    }, [salesData, expensesData, payrollData, transfersData]);
+
+    const totalBalance = useMemo(() => {
+        return Object.values(accountBalances).reduce((sum, balance) => sum + balance, 0);
+    }, [accountBalances]);
+
+    const isLoading = isLoadingTransfers || isLoadingSales || isLoadingExpenses || isLoadingPayroll;
 
     const handleSaveTransfer = () => {
         if (!firestore) return;
@@ -70,7 +114,7 @@ export default function TransfersPage() {
             fromAccount,
             toAccount,
             amount: parseFloat(amount),
-            description: description || null,
+            description: description || undefined,
         };
 
         addDocumentNonBlocking(collection(firestore, 'accountTransfers'), transferToSave);
@@ -150,6 +194,46 @@ export default function TransfersPage() {
                     </Dialog>
                 )}
             </div>
+            
+             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Solde Caisse</CardTitle>
+                        <Wallet className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        {isLoading ? <div className="h-8 w-2/3 bg-muted rounded animate-pulse"></div> : <div className="text-2xl font-bold">{accountBalances['Caisse'].toLocaleString('fr-FR')} Fcfa</div>}
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Solde Banque</CardTitle>
+                        <Landmark className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        {isLoading ? <div className="h-8 w-2/3 bg-muted rounded animate-pulse"></div> : <div className="text-2xl font-bold">{accountBalances['Banque'].toLocaleString('fr-FR')} Fcfa</div>}
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Solde Espèce</CardTitle>
+                        <Coins className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        {isLoading ? <div className="h-8 w-2/3 bg-muted rounded animate-pulse"></div> : <div className="text-2xl font-bold">{accountBalances['Espèce'].toLocaleString('fr-FR')} Fcfa</div>}
+                    </CardContent>
+                </Card>
+                <Card className="bg-primary/10 border-primary">
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Solde Total</CardTitle>
+                        <Scale className="h-4 w-4 text-primary" />
+                    </CardHeader>
+                    <CardContent>
+                        {isLoading ? <div className="h-8 w-2/3 bg-muted rounded animate-pulse"></div> : <div className="text-2xl font-bold text-primary">{totalBalance.toLocaleString('fr-FR')} Fcfa</div>}
+                    </CardContent>
+                </Card>
+            </div>
+
 
             <Card>
                 <CardHeader>
@@ -168,7 +252,7 @@ export default function TransfersPage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {isLoading && (
+                            {isLoadingTransfers && (
                                 <TableRow>
                                     <TableCell colSpan={5} className="text-center">Chargement des virements...</TableCell>
                                 </TableRow>
@@ -182,7 +266,7 @@ export default function TransfersPage() {
                                     <TableCell className="text-right font-semibold">{transfer.amount.toLocaleString('fr-FR')} Fcfa</TableCell>
                                 </TableRow>
                             ))}
-                            {!isLoading && (!transfersData || transfersData.length === 0) && (
+                            {!isLoadingTransfers && (!transfersData || transfersData.length === 0) && (
                                 <TableRow>
                                     <TableCell colSpan={5} className="text-center h-24">Aucun virement trouvé.</TableCell>
                                 </TableRow>

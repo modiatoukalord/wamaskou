@@ -1,4 +1,5 @@
 
+
 export type Sale = {
   id: string;
   customerName?: string; // Optional for PoS sales

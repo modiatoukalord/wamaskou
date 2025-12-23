@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useMemo } from "react";
@@ -22,6 +21,7 @@ const allNavItems = [
   { href: '/settings', label: 'Paramètres' },
   { href: '/recipes', label: 'Recettes' },
   { href: '/transfers', label: 'Virements de Compte' },
+  { href: '/journal', label: 'Journal' },
 ];
 
 

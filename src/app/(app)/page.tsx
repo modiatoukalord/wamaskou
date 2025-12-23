@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -29,6 +28,7 @@ const allNavItems = [
   { href: '/cashflow', label: 'Flux de Trésorerie', icon: BarChart3, description: "Analyser les entrées et sorties d'argent." },
   { href: '/payroll', label: 'Paie', icon: Landmark, description: "Gérer la paie et les salaires des employés." },
   { href: '/transfers', label: 'Virements de Compte', icon: ArrowRightLeft, description: "Suivre les mouvements de fonds internes." },
+  { href: '/journal', label: 'Journal', icon: BookOpen, description: "Consulter le grand livre de toutes les transactions." },
   { href: '/settings', label: 'Paramètres', icon: Settings, description: "Gérer les produits et les points de vente." },
 ];
 

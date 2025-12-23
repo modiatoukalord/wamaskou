@@ -2,6 +2,7 @@
 
 
 
+
 export type Sale = {
   id: string;
   customerName?: string; // Optional for PoS sales
@@ -90,6 +91,7 @@ export type PayrollTransaction = {
     date: string;
     amount: number;
     note?: string;
+    account: AccountType;
 }
 
 export type ProductionLog = {

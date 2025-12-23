@@ -99,9 +99,13 @@ export default function TransfersPage() {
             }
         });
         
-        // Assume payroll comes from 'Banque' (this could also be enhanced)
+        // Payroll is deducted from the specified account
         payrollData?.forEach(payroll => {
-            balances['Banque'] -= payroll.amount;
+            if (payroll.account && balances[payroll.account] !== undefined) {
+                balances[payroll.account] -= payroll.amount;
+            } else {
+                balances['Banque'] -= payroll.amount; // Fallback to Banque
+            }
         });
 
         // Process internal transfers

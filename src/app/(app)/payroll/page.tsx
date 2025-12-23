@@ -24,7 +24,7 @@ import {
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import type { StaffMember, PayrollTransaction } from "@/lib/types";
+import type { StaffMember, PayrollTransaction, AccountType } from "@/lib/types";
 import { useState, useMemo, useEffect } from "react";
 import { format, subDays } from "date-fns";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
@@ -33,7 +33,9 @@ import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlo
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useUserPermissions } from "@/lib/permissions";
+import { Badge } from "@/components/ui/badge";
 
+const accountTypes: AccountType[] = ['Caisse', 'Banque', 'Espèce'];
 
 export default function PayrollPage() {
   const { firestore } = useFirebase();
@@ -57,6 +59,7 @@ export default function PayrollPage() {
   const [paymentAmount, setPaymentAmount] = useState<number | string>('');
   const [paymentNote, setPaymentNote] = useState('');
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().substring(0, 10));
+  const [paymentAccount, setPaymentAccount] = useState<AccountType>('Banque');
 
   const [filterEmployeeId, setFilterEmployeeId] = useState<string | null>(null);
 
@@ -85,6 +88,7 @@ export default function PayrollPage() {
     setPaymentAmount(staff.monthlySalary || 0);
     setPaymentNote('');
     setPaymentDate(new Date().toISOString().substring(0, 10));
+    setPaymentAccount('Banque');
     setIsPayDialogOpen(true);
   };
   
@@ -103,6 +107,7 @@ export default function PayrollPage() {
       date: paymentDate,
       amount: amount,
       note: paymentNote,
+      account: paymentAccount,
     };
 
     addDocumentNonBlocking(collection(firestore, 'payrollTransactions'), transaction);
@@ -129,6 +134,7 @@ export default function PayrollPage() {
         amount: amount,
         note: editingTransaction.note || '',
         date: editingTransaction.date,
+        account: editingTransaction.account,
     };
 
     updateDocumentNonBlocking(doc(firestore, 'payrollTransactions', editingTransaction.id), transactionToUpdate);
@@ -247,6 +253,19 @@ export default function PayrollPage() {
                             <Label htmlFor="note" className="text-right">Note</Label>
                             <Input id="note" placeholder="ex: Prime de fin d'année" value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} className="col-span-3" />
                         </div>
+                         <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="account" className="text-right">Compte</Label>
+                             <Select value={paymentAccount} onValueChange={(value: AccountType) => setPaymentAccount(value)}>
+                                <SelectTrigger className="col-span-3">
+                                    <SelectValue placeholder="Sélectionnez un compte" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {accountTypes.map(acc => (
+                                        <SelectItem key={acc} value={acc}>{acc}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
                     </div>
                     <DialogFooter>
                         <Button type="submit" onClick={handleConfirmPayment}>Confirmer le paiement</Button>
@@ -290,6 +309,7 @@ export default function PayrollPage() {
                     <TableRow>
                         <TableHead>Date</TableHead>
                         <TableHead>Employé</TableHead>
+                        <TableHead>Compte</TableHead>
                         <TableHead>Note</TableHead>
                         <TableHead className="text-right">Montant</TableHead>
                         {!isReadOnly && <TableHead className="w-[80px] text-center">Actions</TableHead>}
@@ -297,11 +317,14 @@ export default function PayrollPage() {
                 </TableHeader>
                 <TableBody>
                     {isLoadingPayroll ? (
-                      <TableRow><TableCell colSpan={5} className="text-center">Chargement...</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={6} className="text-center">Chargement...</TableCell></TableRow>
                     ) : (filteredTransactions || []).map((tx) => (
                         <TableRow key={tx.id}>
                             <TableCell>{format(new Date(tx.date), 'dd/MM/yyyy')}</TableCell>
                             <TableCell className="font-medium">{tx.staffName}</TableCell>
+                             <TableCell>
+                                <Badge variant="outline">{tx.account}</Badge>
+                            </TableCell>
                             <TableCell className="text-muted-foreground">{tx.note}</TableCell>
                             <TableCell className="text-right">{tx.amount.toLocaleString('fr-FR')} Fcfa</TableCell>
                             {!isReadOnly && (
@@ -337,7 +360,7 @@ export default function PayrollPage() {
                     ))}
                      {!isLoadingPayroll && filteredTransactions.length === 0 && (
                          <TableRow>
-                            <TableCell colSpan={5} className="text-center h-24">
+                            <TableCell colSpan={6} className="text-center h-24">
                                 {filterEmployeeId ? "Aucune transaction pour cet employé." : "Aucune transaction trouvée."}
                             </TableCell>
                         </TableRow>
@@ -368,6 +391,19 @@ export default function PayrollPage() {
                       <div className="grid grid-cols-4 items-center gap-4">
                           <Label htmlFor="edit-note" className="text-right">Note</Label>
                           <Input id="edit-note" value={editingTransaction.note || ''} onChange={(e) => setEditingTransaction(p => p ? {...p, note: e.target.value} : null)} className="col-span-3" />
+                      </div>
+                      <div className="grid grid-cols-4 items-center gap-4">
+                          <Label htmlFor="edit-account" className="text-right">Compte</Label>
+                          <Select value={editingTransaction.account} onValueChange={(value: AccountType) => setEditingTransaction(p => p ? {...p, account: value} : null)}>
+                              <SelectTrigger className="col-span-3">
+                                  <SelectValue placeholder="Sélectionnez un compte" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                  {accountTypes.map(acc => (
+                                      <SelectItem key={acc} value={acc}>{acc}</SelectItem>
+                                  ))}
+                              </SelectContent>
+                          </Select>
                       </div>
                   </div>
                   <DialogFooter>

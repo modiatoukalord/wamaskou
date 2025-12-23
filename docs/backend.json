@@ -508,6 +508,11 @@
         "note": {
           "type": "string",
           "description": "Optional note about the payment (e.g., bonus)."
+        },
+        "account": {
+          "type": "string",
+          "description": "The account from which the payment was made.",
+          "enum": ["Caisse", "Banque", "Espèce"]
         }
       },
       "required": [
@@ -515,7 +520,8 @@
         "staffId",
         "staffName",
         "date",
-        "amount"
+        "amount",
+        "account"
       ]
     },
     "Recipe": {

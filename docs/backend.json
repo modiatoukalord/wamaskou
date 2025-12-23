@@ -537,6 +537,21 @@
         }
       },
       "required": ["name", "instructions", "ingredients"]
+    },
+    "AccountTransfer": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "AccountTransfer",
+      "type": "object",
+      "description": "Represents a voluntary transfer of funds between internal accounts.",
+      "properties": {
+        "id": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "fromAccount": { "type": "string", "enum": ["Caisse", "Banque", "Espèce"] },
+        "toAccount": { "type": "string", "enum": ["Caisse", "Banque", "Espèce"] },
+        "amount": { "type": "number" },
+        "description": { "type": "string" }
+      },
+      "required": ["date", "fromAccount", "toAccount", "amount"]
     }
   },
   "auth": {
@@ -559,5 +574,3 @@
     ]
   }
 }
-
-    

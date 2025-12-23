@@ -135,6 +135,15 @@ export type Recipe = {
     }[];
 };
 
+export type AccountTransfer = {
+    id: string;
+    date: string;
+    fromAccount: 'Caisse' | 'Banque' | 'Espèce';
+    toAccount: 'Caisse' | 'Banque' | 'Espèce';
+    amount: number;
+    description?: string;
+};
+
 // Types for Permissions
 export type RolePermissions = {
     id?: Role; // Le nom du rôle (ex: "Pointeur")

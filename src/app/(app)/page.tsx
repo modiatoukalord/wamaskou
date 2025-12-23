@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { Archive, Users, LineChart, Store, Settings, BarChart3, Receipt, Truck, ClipboardList, CalendarDays, Landmark, Package, ShoppingCart, Warehouse, BookOpen, ChevronDown } from "lucide-react";
+import { Archive, Users, LineChart, Store, Settings, BarChart3, Receipt, Truck, ClipboardList, CalendarDays, Landmark, Package, ShoppingCart, Warehouse, BookOpen, ChevronDown, ArrowRightLeft } from "lucide-react";
 import React, { useMemo, useState } from 'react';
 import { useFirebase, useCollection, useMemoFirebase, useUser } from "@/firebase";
 import { collection, doc } from "firebase/firestore";
@@ -28,6 +28,7 @@ const allNavItems = [
   { href: '/reports', label: 'Rapports', icon: LineChart, description: "Visualiser les données financières." },
   { href: '/cashflow', label: 'Flux de Trésorerie', icon: BarChart3, description: "Analyser les entrées et sorties d'argent." },
   { href: '/payroll', label: 'Paie', icon: Landmark, description: "Gérer la paie et les salaires des employés." },
+  { href: '/transfers', label: 'Virements de Compte', icon: ArrowRightLeft, description: "Suivre les mouvements de fonds internes." },
   { href: '/settings', label: 'Paramètres', icon: Settings, description: "Gérer les produits et les points de vente." },
 ];
 
@@ -181,5 +182,3 @@ export default function DashboardPage() {
     </div>
   );
 }
-
-    

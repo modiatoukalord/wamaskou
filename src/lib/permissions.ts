@@ -21,6 +21,7 @@ const allNavItems = [
   { href: '/payroll', label: 'Paie' },
   { href: '/settings', label: 'Paramètres' },
   { href: '/recipes', label: 'Recettes' },
+  { href: '/transfers', label: 'Virements de Compte' },
 ];
 
 

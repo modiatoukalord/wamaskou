@@ -41,7 +41,7 @@ export default function PayrollPage() {
   const { firestore } = useFirebase();
   const { toast } = useToast();
   const { userRole } = useUserPermissions();
-  const isReadOnly = userRole === 'RAF';
+  const isReadOnly = !['Manager', 'Responsable PEC'].includes(userRole || '');
 
   const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
   const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);

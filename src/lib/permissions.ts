@@ -33,8 +33,6 @@ const defaultPermissions: Record<Role, Set<string>> = {
     Pointeur: new Set([
         '/production',
         '/distribution',
-        '/inventory',
-        '/pos'
     ]),
     
     'Responsable PEC': new Set(allNavItems

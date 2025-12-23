@@ -60,7 +60,7 @@ export default function ProcurementPage() {
     const { firestore } = useFirebase();
     const { toast } = useToast();
     const { userRole } = useUserPermissions();
-    const isReadOnly = userRole === 'RAF' ? false : (userRole !== 'Manager');
+    const isReadOnly = !['Manager', 'RAF', 'Responsable PEC'].includes(userRole || '');
     const deleteProcurementExpense = useDeleteProcurementExpense();
 
     const expensesQuery = useMemoFirebase(() => {

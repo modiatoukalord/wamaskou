@@ -19,13 +19,19 @@ service cloud.firestore {
 
     function isPointeur() {
       let role = getUserRole();
-      return role == 'Pointeur' || role == 'Manager' || role == 'Responsable PEC';
+      return role == 'Pointeur';
     }
     
     function isRAF() {
       let role = getUserRole();
       return role == 'RAF' || role == 'Manager';
     }
+    
+    function isResponsablePEC() {
+      let role = getUserRole();
+      return role == 'Responsable PEC' || role == 'Manager';
+    }
+
 
     // Rules for collections
     match /employees/{employeeId} {
@@ -41,12 +47,12 @@ service cloud.firestore {
     
     match /orders/{orderId} {
       allow read, list: if isAnyAuthenticatedUser();
-      allow write: if isPointeur();
+      allow write: if isResponsablePEC() || isPointeur();
     }
 
     match /pointsOfSale/{pointOfSaleId} {
       allow read, list: if isAnyAuthenticatedUser();
-      allow write: if isManager();
+      allow write: if isResponsablePEC() || isManager();
     }
     
     match /products/{productId} {
@@ -56,29 +62,29 @@ service cloud.firestore {
     
     match /inventoryItems/{inventoryItemId} {
       allow read, list: if isAnyAuthenticatedUser();
-      allow write: if isPointeur();
+      allow write: if isResponsablePEC() || isPointeur();
     }
     
     match /inventoryLogs/{logId} {
-      allow read, list: if isPointeur();
-      allow create: if isPointeur();
+      allow read, list: if isResponsablePEC() || isPointeur();
+      allow create: if isResponsablePEC() || isPointeur();
       allow update, delete: if isManager();
     }
 
     match /inventoryMovements/{movementId} {
-      allow read, list: if isPointeur();
-      allow create: if isPointeur();
-      allow update, delete: if isManager();
+      allow read, list: if isResponsablePEC() || isPointeur() || isRAF();
+      allow create: if isResponsablePEC() || isPointeur() || isRAF();
+      allow update, delete: if isManager() || isRAF();
     }
     
     match /expenses/{expenseId} {
-      allow read, list: if isRAF();
-      allow write: if isRAF();
+      allow read, list: if isRAF() || isResponsablePEC();
+      allow write: if isRAF() || isResponsablePEC();
     }
 
     match /expenses/{expenseId}/procurementItems/{procurementItemId} {
-      allow read, list: if isRAF();
-      allow write: if isRAF();
+      allow read, list: if isRAF() || isResponsablePEC();
+      allow write: if isRAF() || isResponsablePEC();
     }
 
     match /schedules/{scheduleId} {
@@ -88,19 +94,19 @@ service cloud.firestore {
 
     match /productionLogs/{logId} {
       allow read, list: if isAnyAuthenticatedUser();
-      allow create: if isPointeur();
+      allow create: if isResponsablePEC() || isPointeur();
       allow update, delete: if isManager();
     }
     
     match /distributionLogs/{logId} {
       allow read, list: if isAnyAuthenticatedUser();
-      allow create: if isAnyAuthenticatedUser();
+      allow create: if isResponsablePEC() || isPointeur();
       allow update, delete: if isManager();
     }
 
     match /payrollTransactions/{transactionId} {
-      allow read, list: if isManager();
-      allow write: if isManager();
+      allow read, list: if isManager() || isRAF() || isResponsablePEC();
+      allow write: if isManager() || isResponsablePEC();
     }
     
     match /recipes/{recipeId} {
@@ -112,11 +118,10 @@ service cloud.firestore {
       allow read: if isAnyAuthenticatedUser();
       allow write: if isManager();
     }
-
+    
      match /accountTransfers/{transferId} {
-      allow read, list: if isRAF() || isManager();
-      allow create: if isRAF() || isManager();
-      allow update, delete: if isManager();
+      allow read, list: if isManager();
+      allow write: if isManager();
     }
   }
 }

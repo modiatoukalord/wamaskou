@@ -35,6 +35,7 @@ export default function CashflowPage() {
     const expensesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'expenses') : null, [firestore]);
     const { data: expensesData, isLoading: expensesLoading } = useCollection<Expense>(expensesQuery);
     
+    // Payroll is now excluded as we assume it's paid from 'Banque'
     const payrollQuery = useMemoFirebase(() => firestore ? collection(firestore, 'payrollTransactions') : null, [firestore]);
     const { data: payrollData, isLoading: payrollLoading } = useCollection<PayrollTransaction>(payrollQuery);
     
@@ -48,6 +49,7 @@ export default function CashflowPage() {
     const allTransactions = useMemo((): Transaction[] => {
         const transactions: Transaction[] = [];
 
+        // Sales are assumed to go into 'Caisse'
         salesData?.forEach(sale => {
             if (sale.status === 'Paid') {
                 transactions.push({
@@ -60,26 +62,22 @@ export default function CashflowPage() {
             }
         });
 
+        // Only include expenses paid from 'Caisse'
         expensesData?.forEach(expense => {
-            transactions.push({
-                date: expense.date,
-                type: 'outflow',
-                category: 'Dépense',
-                description: `${expense.category} - ${expense.description}`,
-                amount: expense.amount,
-            });
+            if (expense.account === 'Caisse') {
+                transactions.push({
+                    date: expense.date,
+                    type: 'outflow',
+                    category: 'Dépense',
+                    description: `${expense.category} - ${expense.description}`,
+                    amount: expense.amount,
+                });
+            }
         });
 
-        payrollData?.forEach(payroll => {
-            transactions.push({
-                date: payroll.date,
-                type: 'outflow',
-                category: 'Paie',
-                description: `Paiement - ${payroll.staffName}`,
-                amount: payroll.amount,
-            });
-        });
+        // Payroll is no longer included in the cashflow for 'Caisse'
 
+        // Transfers to or from 'Caisse'
         transfersData?.forEach(transfer => {
             if (transfer.toAccount === 'Caisse') {
                 transactions.push({
@@ -102,7 +100,7 @@ export default function CashflowPage() {
         });
 
         return transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    }, [salesData, expensesData, payrollData, transfersData]);
+    }, [salesData, expensesData, transfersData]);
     
     const years = useMemo(() => {
         if (!allTransactions) return [new Date().getFullYear()];
@@ -288,5 +286,7 @@ export default function CashflowPage() {
         </div>
     );
 }
+
+    
 
     

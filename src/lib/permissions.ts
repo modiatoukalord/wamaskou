@@ -33,15 +33,17 @@ const defaultPermissions: Record<Role, Set<string>> = {
     Pointeur: new Set([
         '/production',
         '/distribution',
+        '/inventory',
+        '/pos'
     ]),
     
     'Responsable PEC': new Set(allNavItems
-        .filter(item => !['/settings', '/staff'].includes(item.href))
+        .filter(item => !['/settings', '/staff', '/journal', '/transfers'].includes(item.href))
         .map(item => item.href)),
 
     // Le RAF a accès à la plupart des pages en lecture seule, sauf personnel et paramètres.
     RAF: new Set(allNavItems
-        .filter(item => !['/settings', '/staff'].includes(item.href))
+        .filter(item => !['/settings', '/staff', '/journal', '/transfers'].includes(item.href))
         .map(item => item.href)),
 };
 

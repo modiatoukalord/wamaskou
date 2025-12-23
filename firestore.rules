@@ -114,9 +114,8 @@ service cloud.firestore {
     }
     
     match /accountTransfers/{transferId} {
-      allow read, list: if isRAF();
-      allow create: if isRAF();
-      allow update, delete: if isManager();
+      allow read, list: if isManager();
+      allow write: if isManager();
     }
   }
 }

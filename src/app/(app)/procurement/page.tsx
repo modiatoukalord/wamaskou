@@ -39,7 +39,7 @@ import Link from "next/link";
 import { format, subDays } from "date-fns";
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collection, query, where, writeBatch, doc } from 'firebase/firestore';
-import type { Expense, InventoryItem, InventoryMovement } from '@/lib/types';
+import type { Expense, InventoryItem, InventoryMovement, AccountType } from '@/lib/types';
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
@@ -53,6 +53,8 @@ type ProcurementItem = {
 };
 
 const expenseCategories = ['Matières premières', 'Logistique', 'Maintenance', 'Autres'];
+const accountTypes: AccountType[] = ['Caisse', 'Banque', 'Espèce'];
+
 
 export default function ProcurementPage() {
     const { firestore } = useFirebase();
@@ -84,10 +86,12 @@ export default function ProcurementPage() {
         description: '',
         category: '',
         amount: '',
+        account: 'Caisse' as AccountType,
     });
 
     // State for raw material procurement
     const [procurementItems, setProcurementItems] = useState<ProcurementItem[]>([{ ingredientId: '', quantity: '', price: '' }]);
+    const [procurementAccount, setProcurementAccount] = useState<AccountType>('Caisse');
     const [filterCategory, setFilterCategory] = useState<string>('all');
 
 
@@ -111,11 +115,24 @@ export default function ProcurementPage() {
     };
     
     const handleCategoryChange = (value: string) => {
-        setNewExpense(prev => ({ ...prev, category: value, date: new Date().toISOString().substring(0, 10) }));
+        const category = value as any;
+        setNewExpense(prev => ({ ...prev, category, date: new Date().toISOString().substring(0, 10) }));
          if (editingExpense) {
-            setEditingExpense(prev => prev ? ({...prev, category: value as any}) : null);
+            setEditingExpense(prev => prev ? ({...prev, category }) : null);
         }
     };
+    
+    const handleAccountChange = (value: AccountType) => {
+        if ((editingExpense || newExpense).category === 'Matières premières') {
+            setProcurementAccount(value);
+        } else {
+            setNewExpense(prev => ({ ...prev, account: value }));
+            if (editingExpense) {
+                setEditingExpense(prev => prev ? ({...prev, account: value }) : null);
+            }
+        }
+    };
+
 
     const handleItemChange = (index: number, field: keyof ProcurementItem, value: string) => {
         const updatedItems = [...procurementItems];
@@ -137,8 +154,6 @@ export default function ProcurementPage() {
         const currentExpense = editingExpense || newExpense;
 
         if (currentExpense.category === 'Matières premières') {
-            // Raw material logic is complex and editing it would require reverting previous stock changes, which is not implemented.
-            // For now, we only support creating new raw material expenses.
             if(editingExpense) {
                 toast({ variant: 'destructive', title: "Modification non supportée", description: "La modification des achats de matières premières n'est pas encore implémentée." });
                 return;
@@ -159,8 +174,9 @@ export default function ProcurementPage() {
                 const expenseData: Omit<Expense, 'id'> = {
                     date: newExpense.date,
                     description: `Achat - ${ingredient.name} (${quantityChange} ${ingredient.unit})`,
-                    category: 'Matières premières' as any,
+                    category: 'Matières premières',
                     amount: price,
+                    account: procurementAccount,
                 };
                 batch.set(expenseDocRef, expenseData);
 
@@ -190,14 +206,15 @@ export default function ProcurementPage() {
             }
         } else {
             // Handle other expense categories
-            const expenseToSave = {
+            const expenseToSave: Omit<Expense, 'id'> = {
                 date: currentExpense.date,
                 description: currentExpense.description,
                 category: currentExpense.category as any,
                 amount: parseFloat(currentExpense.amount as string),
+                account: (currentExpense as Expense).account || 'Caisse'
             };
 
-            if (!expenseToSave.description || !expenseToSave.category || isNaN(expenseToSave.amount)) {
+            if (!expenseToSave.description || !expenseToSave.category || isNaN(expenseToSave.amount) || !expenseToSave.account) {
                 toast({ variant: 'destructive', title: 'Erreur', description: 'Veuillez remplir tous les champs correctement.' });
                 return;
             }
@@ -212,8 +229,9 @@ export default function ProcurementPage() {
         }
 
         // Reset form and close dialog
-        setNewExpense({ date: new Date().toISOString().substring(0, 10), description: '', category: '', amount: '' });
+        setNewExpense({ date: new Date().toISOString().substring(0, 10), description: '', category: '', amount: '', account: 'Caisse' });
         setProcurementItems([{ ingredientId: '', quantity: '', price: '' }]);
+        setProcurementAccount('Caisse');
         setEditingExpense(null);
         setIsDialogOpen(false);
     };
@@ -221,11 +239,12 @@ export default function ProcurementPage() {
     const openDialog = (expense: Expense | null = null) => {
         if (expense) {
             setEditingExpense({ ...expense, amount: String(expense.amount) });
-            setNewExpense({ date: expense.date, description: expense.description, category: expense.category, amount: String(expense.amount) });
+            setNewExpense({ date: expense.date, description: expense.description, category: expense.category, amount: String(expense.amount), account: expense.account });
         } else {
             setEditingExpense(null);
-            setNewExpense({ date: new Date().toISOString().substring(0, 10), description: '', category: '', amount: '' });
+            setNewExpense({ date: new Date().toISOString().substring(0, 10), description: '', category: '', amount: '', account: 'Caisse' });
             setProcurementItems([{ ingredientId: '', quantity: '', price: '' }]);
+            setProcurementAccount('Caisse');
         }
         setIsDialogOpen(true);
     };
@@ -249,6 +268,10 @@ export default function ProcurementPage() {
             toast({ title: 'Supprimé', description: 'La charge a été supprimée.' });
         }
     };
+    
+    const currentData = editingExpense || newExpense;
+    const accountValue = currentData.category === 'Matières premières' ? procurementAccount : currentData.account;
+
 
     return (
         <div className="space-y-6">
@@ -285,7 +308,7 @@ export default function ProcurementPage() {
                                     <Label htmlFor="date" className="text-right">Date</Label>
                                     <Input id="date" type="date" value={(editingExpense || newExpense).date.substring(0, 10)} onChange={handleInputChange} className="col-span-3" />
                                 </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
+                                <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="category" className="text-right">Catégorie</Label>
                                     <Select value={(editingExpense || newExpense).category} onValueChange={handleCategoryChange}>
                                         <SelectTrigger className="col-span-3">
@@ -294,6 +317,19 @@ export default function ProcurementPage() {
                                         <SelectContent>
                                             {expenseCategories.map(cat => (
                                                 <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
+                                 <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="account" className="text-right">Compte à débiter</Label>
+                                    <Select value={accountValue} onValueChange={handleAccountChange}>
+                                        <SelectTrigger className="col-span-3">
+                                            <SelectValue placeholder="Sélectionnez un compte" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {accountTypes.map(acc => (
+                                                <SelectItem key={acc} value={acc}>{acc}</SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
@@ -408,6 +444,7 @@ export default function ProcurementPage() {
                                 <TableHead>Date</TableHead>
                                 <TableHead>Description</TableHead>
                                 <TableHead>Catégorie</TableHead>
+                                <TableHead>Compte</TableHead>
                                 <TableHead className="text-right">Montant</TableHead>
                                 {!isReadOnly && <TableHead className="w-[80px] text-center">Actions</TableHead>}
                             </TableRow>
@@ -415,7 +452,7 @@ export default function ProcurementPage() {
                         <TableBody>
                             {isLoading && (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="text-center">Chargement des données...</TableCell>
+                                    <TableCell colSpan={6} className="text-center">Chargement des données...</TableCell>
                                 </TableRow>
                             )}
                             {!isLoading && filteredExpenses && filteredExpenses.map((expense) => (
@@ -424,6 +461,9 @@ export default function ProcurementPage() {
                                     <TableCell className="font-medium">{expense.description}</TableCell>
                                     <TableCell>
                                         <Badge variant="outline">{expense.category}</Badge>
+                                    </TableCell>
+                                    <TableCell>
+                                        <Badge variant="secondary">{expense.account}</Badge>
                                     </TableCell>
                                     <TableCell className="text-right">{expense.amount.toLocaleString('fr-FR')} Fcfa</TableCell>
                                     {!isReadOnly && (
@@ -466,7 +506,7 @@ export default function ProcurementPage() {
                             ))}
                             {!isLoading && (!filteredExpenses || filteredExpenses.length === 0) && (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="text-center h-24">Aucune charge trouvée pour cette catégorie.</TableCell>
+                                    <TableCell colSpan={6} className="text-center h-24">Aucune charge trouvée pour cette catégorie.</TableCell>
                                 </TableRow>
                             )}
                         </TableBody>

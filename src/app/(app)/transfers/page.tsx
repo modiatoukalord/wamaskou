@@ -85,18 +85,23 @@ export default function TransfersPage() {
     const accountBalances = useMemo(() => {
         const balances: Record<AccountType, number> = { 'Caisse': 0, 'Banque': 0, 'Espèce': 0 };
 
-        // Assume sales go into 'Caisse' by default
+        // Assume sales go into 'Caisse' by default (this could be enhanced later with an 'account' field on Sales)
         salesData?.forEach(sale => {
             balances['Caisse'] += sale.total;
         });
 
-        // Assume expenses & payroll come from 'Caisse' by default
+        // Expenses are deducted from the specified account
         expensesData?.forEach(expense => {
-            balances['Caisse'] -= expense.amount;
+            if (expense.account && balances[expense.account] !== undefined) {
+                 balances[expense.account] -= expense.amount;
+            } else {
+                 balances['Caisse'] -= expense.amount; // Fallback to Caisse if no account
+            }
         });
-
+        
+        // Assume payroll comes from 'Banque' (this could also be enhanced)
         payrollData?.forEach(payroll => {
-            balances['Caisse'] -= payroll.amount;
+            balances['Banque'] -= payroll.amount;
         });
 
         // Process internal transfers

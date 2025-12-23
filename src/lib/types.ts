@@ -1,5 +1,6 @@
 
 
+
 export type Sale = {
   id: string;
   customerName?: string; // Optional for PoS sales
@@ -48,6 +49,7 @@ export type InventoryMovement = {
     relatedDocId?: string;
 };
 
+export type AccountType = 'Caisse' | 'Banque' | 'Espèce';
 
 export type Expense = {
   id: string;
@@ -55,6 +57,7 @@ export type Expense = {
   category: 'Logistique' | 'Maintenance' | 'Matières premières' | 'Autres';
   description: string;
   amount: number;
+  account: AccountType;
 };
 
 export type Role = 'Pointeur' | 'Manager' | 'RAF' | 'Responsable PEC';

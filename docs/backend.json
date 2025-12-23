@@ -244,13 +244,19 @@
         "description": {
           "type": "string",
           "description": "Description of the expense."
+        },
+        "account": {
+          "type": "string",
+          "description": "The account from which the expense was paid.",
+          "enum": ["Caisse", "Banque", "Espèce"]
         }
       },
       "required": [
         "date",
         "category",
         "amount",
-        "description"
+        "description",
+        "account"
       ]
     },
      "ProcurementItem": {

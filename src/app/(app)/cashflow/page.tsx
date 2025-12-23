@@ -13,7 +13,7 @@ import { fr } from "date-fns/locale";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query } from "firebase/firestore";
-import type { Sale, Expense, PayrollTransaction } from "@/lib/types";
+import type { Sale, Expense, PayrollTransaction, AccountTransfer } from "@/lib/types";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 type Transaction = {
     date: string;
     type: 'inflow' | 'outflow';
-    category: 'Vente' | 'Dépense' | 'Paie';
+    category: 'Vente' | 'Dépense' | 'Paie' | 'Virement';
     description: string;
     amount: number;
 }
@@ -37,6 +37,9 @@ export default function CashflowPage() {
     
     const payrollQuery = useMemoFirebase(() => firestore ? collection(firestore, 'payrollTransactions') : null, [firestore]);
     const { data: payrollData, isLoading: payrollLoading } = useCollection<PayrollTransaction>(payrollQuery);
+    
+    const transfersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'accountTransfers') : null, [firestore]);
+    const { data: transfersData, isLoading: transfersLoading } = useCollection<AccountTransfer>(transfersQuery);
 
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
     const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
@@ -77,8 +80,29 @@ export default function CashflowPage() {
             });
         });
 
+        transfersData?.forEach(transfer => {
+            if (transfer.toAccount === 'Caisse') {
+                transactions.push({
+                    date: transfer.date,
+                    type: 'inflow',
+                    category: 'Virement',
+                    description: `Virement depuis ${transfer.fromAccount}`,
+                    amount: transfer.amount,
+                });
+            }
+            if (transfer.fromAccount === 'Caisse') {
+                 transactions.push({
+                    date: transfer.date,
+                    type: 'outflow',
+                    category: 'Virement',
+                    description: `Virement vers ${transfer.toAccount}`,
+                    amount: transfer.amount,
+                });
+            }
+        });
+
         return transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    }, [salesData, expensesData, payrollData]);
+    }, [salesData, expensesData, payrollData, transfersData]);
     
     const years = useMemo(() => {
         if (!allTransactions) return [new Date().getFullYear()];
@@ -117,7 +141,7 @@ export default function CashflowPage() {
         return { inflows, outflows, netFlow: inflows - outflows };
     }, [filteredTransactions]);
 
-    const isLoading = salesLoading || expensesLoading || payrollLoading;
+    const isLoading = salesLoading || expensesLoading || payrollLoading || transfersLoading;
 
     return (
         <div className="space-y-6">
@@ -129,7 +153,7 @@ export default function CashflowPage() {
                             <span className="sr-only">Retour</span>
                         </Link>
                     </Button>
-                    <h1 className="text-3xl font-headline font-bold tracking-tight">Flux de Trésorerie</h1>
+                    <h1 className="text-3xl font-headline font-bold tracking-tight">Flux de Trésorerie (Caisse)</h1>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                     <Select value={String(selectedMonth)} onValueChange={(value) => setSelectedMonth(Number(value))} disabled={!!filterDate}>
@@ -264,3 +288,5 @@ export default function CashflowPage() {
         </div>
     );
 }
+
+    

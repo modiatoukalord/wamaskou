@@ -52,7 +52,7 @@ type ProcurementItem = {
     price: string;
 };
 
-const expenseCategories = ['Matières premières', 'Logistique', 'Maintenance', 'Autres'];
+const expenseCategories = ['Matières premières', 'Logistique', 'Maintenance', 'Impôt et taxe', 'Autres'];
 const accountTypes: AccountType[] = ['Caisse', 'Banque', 'Espèce'];
 
 

@@ -1,6 +1,7 @@
 
 
 
+
 export type Sale = {
   id: string;
   customerName?: string; // Optional for PoS sales
@@ -54,7 +55,7 @@ export type AccountType = 'Caisse' | 'Banque' | 'Espèce';
 export type Expense = {
   id: string;
   date: string;
-  category: 'Logistique' | 'Maintenance' | 'Matières premières' | 'Autres';
+  category: 'Logistique' | 'Maintenance' | 'Matières premières' | 'Impôt et taxe' | 'Autres';
   description: string;
   amount: number;
   account: AccountType;

@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "UserProfile": {
@@ -235,7 +236,7 @@
         "category": {
           "type": "string",
           "description": "Category of the expense (e.g., rent, utilities, supplies).",
-          "enum": ["Logistique", "Maintenance", "Matières premières", "Autres"]
+          "enum": ["Logistique", "Maintenance", "Matières premières", "Impôt et taxe", "Autres"]
         },
         "amount": {
           "type": "number",

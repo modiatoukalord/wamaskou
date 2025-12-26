@@ -40,7 +40,7 @@ const defaultPermissions: Record<Role, Set<string>> = {
         .filter(item => !['/settings', '/staff', '/journal', '/transfers'].includes(item.href))
         .map(item => item.href)),
 
-    // Le RAF a accès à la plupart des pages en lecture seule, sauf personnel et paramètres.
+    // Le RAF n'a accès à la plupart des pages en lecture seule, sauf personnel et paramètres.
     RAF: new Set(allNavItems
         .filter(item => !['/settings', '/staff', '/journal', '/transfers'].includes(item.href))
         .map(item => item.href)),

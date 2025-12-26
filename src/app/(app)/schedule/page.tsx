@@ -25,7 +25,7 @@ import { useUserPermissions } from '@/lib/permissions';
 export default function SchedulePage() {
     const { firestore } = useFirebase();
     const { userRole } = useUserPermissions();
-    const isReadOnly = userRole === 'RAF';
+    const isReadOnly = userRole !== 'Manager';
 
     const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
     const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
@@ -181,7 +181,7 @@ export default function SchedulePage() {
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                     <Button asChild variant="outline" size="icon">
-                        <Link href="/staff">
+                        <Link href="/">
                             <ArrowLeft className="h-4 w-4" />
                             <span className="sr-only">Retour</span>
                         </Link>

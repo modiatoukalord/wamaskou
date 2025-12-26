@@ -42,8 +42,8 @@ service cloud.firestore {
     match /employees/{employeeId} {
       // Only a manager can create a new employee (see login page logic for the very first user)
       allow create: if isManager() || (resource.data.role == 'Manager' && !exists(/databases/$(database)/documents/employees/$(request.auth.uid)));
-      // Any authenticated user can see the list of employees
-      allow read, list: if isAnyAuthenticatedUser();
+      // Only managers can see the list of employees
+      allow read, list: if isManager();
       // Only managers can update roles and other details
       allow update: if isManager();
       // Only managers can delete users
@@ -56,7 +56,7 @@ service cloud.firestore {
     }
 
     match /pointsOfSale/{pointOfSaleId} {
-      allow read, list: if isResponsablePEC() || isRAF();
+      allow read, list: if canDoPointeurTasks() || isRAF();
       allow write: if isManager() || isResponsablePEC();
     }
     
@@ -93,7 +93,7 @@ service cloud.firestore {
     }
 
     match /schedules/{scheduleId} {
-      allow read, list: if isAnyAuthenticatedUser();
+      allow read, list: if isManager();
       allow write: if isManager();
     }
 
@@ -110,7 +110,7 @@ service cloud.firestore {
     }
 
     match /payrollTransactions/{transactionId} {
-      allow read, list: if isManager() || isRAF() || isResponsablePEC();
+      allow read, list: if isManager() || isResponsablePEC();
       allow write: if isManager() || isResponsablePEC();
     }
     

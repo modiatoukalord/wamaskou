@@ -36,8 +36,9 @@ const allNavItems = [
 export default function DashboardPage() {
   const { firestore } = useFirebase();
   const { user } = useUser();
-  const { allowedRoutes, isLoading: isLoadingPermissions } = useUserPermissions();
+  const { userRole, allowedRoutes, isLoading: isLoadingPermissions } = useUserPermissions();
   const [period, setPeriod] = useState<'day' | 'week' | 'month' | 'all'>('day');
+  const canAccessSales = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
 
 
   const productionLogsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'productionLogs') : null, [firestore]);
@@ -46,7 +47,10 @@ export default function DashboardPage() {
   const distributionLogsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'distributionLogs') : null, [firestore]);
   const { data: distributionData, isLoading: isLoadingDistribution } = useCollection<DistributionLog>(distributionLogsQuery);
 
-  const salesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
+  const salesQuery = useMemoFirebase(() => {
+    if (!firestore || !canAccessSales) return null;
+    return collection(firestore, 'orders');
+  }, [firestore, canAccessSales]);
   const { data: salesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
 
   const navItems = useMemo(() => {
@@ -58,7 +62,7 @@ export default function DashboardPage() {
   }, [allowedRoutes, isLoadingPermissions]);
   
   const stockSummary = useMemo(() => {
-    if (!productionData || !distributionData || !salesData) {
+    if (!productionData || !distributionData || (canAccessSales && !salesData)) {
       return { totalProduced: 0, totalSold: 0, centralStock: 0 };
     }
 
@@ -87,7 +91,7 @@ export default function DashboardPage() {
 
     const periodProduction = filterByInterval(productionData);
     const periodDistribution = filterByInterval(distributionData);
-    const periodSales = filterByInterval(salesData);
+    const periodSales = salesData ? filterByInterval(salesData) : [];
 
 
     const totalProduced = periodProduction.reduce((sum, log) => sum + log.quantityForSale, 0);
@@ -99,16 +103,16 @@ export default function DashboardPage() {
     // For central stock, we need to consider the all-time data to get an accurate current stock
     const allTimeProduced = productionData.reduce((sum, log) => sum + log.quantityForSale, 0);
     const allTimeDistributedToPOS = distributionData.reduce((sum, log) => sum + log.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
-    const allTimeSoldInWholesale = salesData
+    const allTimeSoldInWholesale = (salesData || [])
       .filter(sale => sale.type === 'wholesale' && sale.status === 'Paid')
       .reduce((sum, sale) => sum + sale.items.reduce((itemSum, item) => itemSum + item.quantity, 0), 0);
 
     const centralStock = allTimeProduced - allTimeDistributedToPOS - allTimeSoldInWholesale;
 
     return { totalProduced, totalSold, centralStock };
-  }, [period, productionData, distributionData, salesData]);
+  }, [period, productionData, distributionData, salesData, canAccessSales]);
 
-  const isLoading = isLoadingProduction || isLoadingDistribution || isLoadingSales || isLoadingPermissions;
+  const isLoading = isLoadingProduction || isLoadingDistribution || (canAccessSales && isLoadingSales) || isLoadingPermissions;
 
 
   return (
@@ -147,8 +151,8 @@ export default function DashboardPage() {
             <ShoppingCart className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-             {isLoading ? <div className="h-8 w-1/2 bg-muted rounded animate-pulse"></div> : <div className="text-2xl font-bold">{stockSummary.totalSold} Unités</div>}
-            <p className="text-xs text-muted-foreground">Articles vendus (PdV + Commandes) pour la période.</p>
+             {isLoading || !canAccessSales ? <div className="h-8 w-1/2 bg-muted rounded animate-pulse"></div> : <div className="text-2xl font-bold">{stockSummary.totalSold} Unités</div>}
+            <p className="text-xs text-muted-foreground">{canAccessSales ? "Articles vendus (PdV + Commandes) pour la période." : "Données non disponibles."}</p>
           </CardContent>
         </Card>
         <Card>
@@ -164,7 +168,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
-        {isLoading ? (
+        {isLoadingPermissions ? (
           Array.from({ length: 8 }).map((_, index) => (
             <Card key={index} className="h-[124px] animate-pulse bg-muted"></Card>
           ))

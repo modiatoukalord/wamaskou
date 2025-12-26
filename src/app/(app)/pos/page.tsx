@@ -40,8 +40,12 @@ export default function POSPerformancePage() {
     const { toast } = useToast();
     const { userRole } = useUserPermissions();
     const isReadOnly = userRole === 'RAF';
+    const canAccessSales = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
 
-    const salesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
+    const salesQuery = useMemoFirebase(() => {
+        if (!firestore || !canAccessSales) return null;
+        return collection(firestore, 'orders');
+    }, [firestore, canAccessSales]);
     const { data: salesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
     
     const posQuery = useMemoFirebase(() => firestore ? collection(firestore, 'pointsOfSale') : null, [firestore]);
@@ -88,10 +92,10 @@ export default function POSPerformancePage() {
     ];
 
     const posPerformance = useMemo(() => {
-        if (!pointsOfSaleData || !salesData || !distributionData) return [];
+        if (!pointsOfSaleData || (canAccessSales && !salesData) || !distributionData) return [];
 
         return pointsOfSaleData.map(pos => {
-            const posSales = salesData.filter(sale => {
+            const posSales = (salesData || []).filter(sale => {
                 const saleDate = new Date(sale.date);
                 return sale.pointOfSaleId === pos.id &&
                        sale.status === 'Paid' &&
@@ -122,10 +126,10 @@ export default function POSPerformancePage() {
                 unsoldItems: unsoldItems > 0 ? unsoldItems : 0,
             };
         });
-    }, [selectedMonth, selectedYear, pointsOfSaleData, salesData, distributionData]);
+    }, [selectedMonth, selectedYear, pointsOfSaleData, salesData, distributionData, canAccessSales]);
     
     const wholesalePerformance = useMemo(() => {
-        if (!salesData) return null;
+        if (!canAccessSales || !salesData) return null;
 
         const wholesaleSales = salesData.filter(sale => {
             const saleDate = new Date(sale.date);
@@ -146,10 +150,10 @@ export default function POSPerformancePage() {
             totalRevenue,
             equivalentUnitsSold: totalRevenue / 100,
         };
-    }, [selectedMonth, selectedYear, salesData]);
+    }, [selectedMonth, selectedYear, salesData, canAccessSales]);
     
     const filteredSales = useMemo(() => {
-        if (!salesData) return [];
+        if (!canAccessSales || !salesData) return [];
         return salesData
             .filter(sale => {
                 const saleDate = new Date(sale.date);
@@ -165,11 +169,11 @@ export default function POSPerformancePage() {
                 return true;
             })
             .sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    }, [selectedMonth, selectedYear, activePosFilter, salesData]);
+    }, [selectedMonth, selectedYear, activePosFilter, salesData, canAccessSales]);
 
 
     const availableStockForPos = useMemo(() => {
-        if (saleType !== 'pos' || !dialogSelectedPosId || !distributionData || !salesData || !productsData) return {};
+        if (saleType !== 'pos' || !dialogSelectedPosId || !distributionData || (canAccessSales && !salesData) || !productsData) return {};
         
         const stock: Record<string, number> = {};
 
@@ -180,7 +184,7 @@ export default function POSPerformancePage() {
                 .filter(item => item.productName === product.name)
                 .reduce((sum, item) => sum + item.quantity, 0);
 
-            const totalSold = salesData
+            const totalSold = (salesData || [])
                 .filter(s => s.pointOfSaleId === dialogSelectedPosId && s.type === 'pos' && (!editingSale || s.id !== editingSale.id))
                 .flatMap(s => s.items)
                 .filter(item => item.name === product.name)
@@ -190,10 +194,10 @@ export default function POSPerformancePage() {
         });
         
         return stock;
-    }, [saleType, dialogSelectedPosId, distributionData, salesData, productsData, editingSale]);
+    }, [saleType, dialogSelectedPosId, distributionData, salesData, productsData, editingSale, canAccessSales]);
     
     const availableStockForWholesale = useMemo(() => {
-        if (saleType !== 'wholesale' || !productionData || !distributionData || !salesData || !productsData) return {};
+        if (saleType !== 'wholesale' || !productionData || !distributionData || (canAccessSales && !salesData) || !productsData) return {};
     
         const stock: Record<string, number> = {};
     
@@ -207,7 +211,7 @@ export default function POSPerformancePage() {
                 .filter(item => item.productName === product.name)
                 .reduce((sum, item) => sum + item.quantity, 0);
     
-            const totalWholesaleSold = salesData
+            const totalWholesaleSold = (salesData || [])
                 .filter(s => s.type === 'wholesale' && (!editingSale || s.id !== editingSale.id))
                 .flatMap(s => s.items)
                 .filter(item => item.name === product.name)
@@ -217,7 +221,7 @@ export default function POSPerformancePage() {
         });
     
         return stock;
-    }, [saleType, productionData, distributionData, salesData, productsData, editingSale]);
+    }, [saleType, productionData, distributionData, salesData, productsData, editingSale, canAccessSales]);
 
     const availableStock = saleType === 'pos' ? availableStockForPos : availableStockForWholesale;
 
@@ -369,7 +373,7 @@ export default function POSPerformancePage() {
         toast({ title: "Vente supprimée", description: "La vente a été définitivement supprimée." });
     };
 
-    const isLoading = isLoadingSales || isLoadingPos || isLoadingDist || isLoadingProducts || isLoadingProduction;
+    const isLoading = (canAccessSales && isLoadingSales) || isLoadingPos || isLoadingDist || isLoadingProducts || isLoadingProduction;
 
     const resetDialog = () => {
         setEditingSale(null);
@@ -717,7 +721,7 @@ export default function POSPerformancePage() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {isLoadingSales ? (
+                            {isLoadingSales && canAccessSales ? (
                                 <TableRow><TableCell colSpan={5} className="text-center">Chargement de l'historique...</TableCell></TableRow>
                             ) : filteredSales.length > 0 ? (
                                 filteredSales.map((sale) => (

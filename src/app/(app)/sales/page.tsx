@@ -30,15 +30,18 @@ import { cn } from "@/lib/utils";
 import { useFirebase, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query } from "firebase/firestore";
 import { addDocumentNonBlocking } from "@/firebase/non-blocking-updates";
+import { useUserPermissions } from "@/lib/permissions";
 
 
 export default function SalesPage() {
     const { firestore } = useFirebase();
+    const { userRole } = useUserPermissions();
+    const canAccessSales = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
 
     const salesQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
+        if (!firestore || !canAccessSales) return null;
         return query(collection(firestore, 'orders'));
-    }, [firestore]);
+    }, [firestore, canAccessSales]);
     const { data: allSalesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
 
     const posQuery = useMemoFirebase(() => firestore ? collection(firestore, 'pointsOfSale') : null, [firestore]);
@@ -396,10 +399,10 @@ export default function SalesPage() {
                     </CardHeader>
                     <CardContent>
                         <TabsContent value="wholesale">
-                            <SalesTable sales={wholesaleOrders} isLoading={isLoadingSales} type="wholesale"/>
+                            <SalesTable sales={wholesaleOrders} isLoading={isLoadingSales && canAccessSales} type="wholesale"/>
                         </TabsContent>
                         <TabsContent value="pos">
-                           <SalesTable sales={posSales} isLoading={isLoadingSales} type="pos"/>
+                           <SalesTable sales={posSales} isLoading={isLoadingSales && canAccessSales} type="pos"/>
                         </TabsContent>
                     </CardContent>
                 </Tabs>

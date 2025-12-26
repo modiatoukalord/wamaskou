@@ -17,6 +17,7 @@ import type { Sale, Expense, PayrollTransaction, AccountTransfer } from "@/lib/t
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
+import { useUserPermissions } from '@/lib/permissions';
 
 type Transaction = {
     date: string;
@@ -28,8 +29,13 @@ type Transaction = {
 
 export default function CashflowPage() {
     const { firestore } = useFirebase();
+    const { userRole } = useUserPermissions();
+    const canAccessSales = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
 
-    const salesQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'orders')) : null, [firestore]);
+    const salesQuery = useMemoFirebase(() => {
+        if (!firestore || !canAccessSales) return null;
+        return query(collection(firestore, 'orders'));
+    }, [firestore, canAccessSales]);
     const { data: salesData, isLoading: salesLoading } = useCollection<Sale>(salesQuery);
 
     const expensesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'expenses') : null, [firestore]);
@@ -50,17 +56,19 @@ export default function CashflowPage() {
         const transactions: Transaction[] = [];
 
         // Sales are assumed to go into 'Caisse'
-        salesData?.forEach(sale => {
-            if (sale.status === 'Paid') {
-                transactions.push({
-                    date: sale.date,
-                    type: 'inflow',
-                    category: 'Vente',
-                    description: sale.customerName ? `Vente - ${sale.customerName}` : sale.pointOfSaleName ? `Vente PdV - ${sale.pointOfSaleName}` : 'Vente',
-                    amount: sale.total,
-                });
-            }
-        });
+        if (canAccessSales) {
+            salesData?.forEach(sale => {
+                if (sale.status === 'Paid') {
+                    transactions.push({
+                        date: sale.date,
+                        type: 'inflow',
+                        category: 'Vente',
+                        description: sale.customerName ? `Vente - ${sale.customerName}` : sale.pointOfSaleName ? `Vente PdV - ${sale.pointOfSaleName}` : 'Vente',
+                        amount: sale.total,
+                    });
+                }
+            });
+        }
 
         // Only include expenses paid from 'Caisse'
         expensesData?.forEach(expense => {
@@ -100,7 +108,7 @@ export default function CashflowPage() {
         });
 
         return transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    }, [salesData, expensesData, transfersData]);
+    }, [salesData, expensesData, transfersData, canAccessSales]);
     
     const years = useMemo(() => {
         if (!allTransactions) return [new Date().getFullYear()];

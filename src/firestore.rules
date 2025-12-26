@@ -18,8 +18,7 @@ service cloud.firestore {
     }
 
     function isPointeur() {
-      let role = getUserRole();
-      return role == 'Pointeur';
+      return getUserRole() == 'Pointeur';
     }
     
     function isRAF() {
@@ -32,27 +31,33 @@ service cloud.firestore {
       return role == 'Responsable PEC' || role == 'Manager';
     }
 
+    // Helper for hierarchical tasks
+    function canDoPointeurTasks() {
+      let role = getUserRole();
+      return role == 'Pointeur' || role == 'Responsable PEC' || role == 'Manager';
+    }
+
 
     // Rules for collections
     match /employees/{employeeId} {
       // Only a manager can create a new employee (see login page logic for the very first user)
       allow create: if isManager() || (resource.data.role == 'Manager' && !exists(/databases/$(database)/documents/employees/$(request.auth.uid)));
-      // Authenticated users can see their own data, managers can see everyone
+      // Any authenticated user can see the list of employees
       allow read, list: if isAnyAuthenticatedUser();
-      // Only managers can update roles
+      // Only managers can update roles and other details
       allow update: if isManager();
       // Only managers can delete users
       allow delete: if isManager();
     }
     
     match /orders/{orderId} {
-      allow read, list: if isAnyAuthenticatedUser();
-      allow write: if isResponsablePEC() || isPointeur();
+      allow read, list: if isResponsablePEC() || isRAF();
+      allow write: if isResponsablePEC();
     }
 
     match /pointsOfSale/{pointOfSaleId} {
-      allow read, list: if isAnyAuthenticatedUser();
-      allow write: if isResponsablePEC() || isManager();
+      allow read, list: if isResponsablePEC() || isRAF();
+      allow write: if isManager() || isResponsablePEC();
     }
     
     match /products/{productId} {
@@ -61,19 +66,19 @@ service cloud.firestore {
     }
     
     match /inventoryItems/{inventoryItemId} {
-      allow read, list: if isAnyAuthenticatedUser();
-      allow write: if isResponsablePEC() || isPointeur();
+      allow read, list: if isResponsablePEC() || isRAF();
+      allow write: if isResponsablePEC();
     }
     
     match /inventoryLogs/{logId} {
-      allow read, list: if isResponsablePEC() || isPointeur();
-      allow create: if isResponsablePEC() || isPointeur();
+      allow read, list: if isResponsablePEC() || isRAF();
+      allow create: if isResponsablePEC();
       allow update, delete: if isManager();
     }
 
     match /inventoryMovements/{movementId} {
-      allow read, list: if isResponsablePEC() || isPointeur() || isRAF();
-      allow create: if isResponsablePEC() || isPointeur() || isRAF();
+      allow read, list: if isResponsablePEC() || isRAF();
+      allow create: if isResponsablePEC() || isRAF();
       allow update, delete: if isManager() || isRAF();
     }
     
@@ -93,15 +98,15 @@ service cloud.firestore {
     }
 
     match /productionLogs/{logId} {
-      allow read, list: if isAnyAuthenticatedUser();
-      allow create: if isResponsablePEC() || isPointeur();
-      allow update, delete: if isManager();
+      allow read, list: if canDoPointeurTasks() || isRAF();
+      allow create: if canDoPointeurTasks();
+      allow update, delete: if isResponsablePEC();
     }
     
     match /distributionLogs/{logId} {
-      allow read, list: if isAnyAuthenticatedUser();
-      allow create: if isResponsablePEC() || isPointeur();
-      allow update, delete: if isManager();
+      allow read, list: if canDoPointeurTasks() || isRAF();
+      allow create: if canDoPointeurTasks();
+      allow update, delete: if isResponsablePEC();
     }
 
     match /payrollTransactions/{transactionId} {
@@ -110,18 +115,20 @@ service cloud.firestore {
     }
     
     match /recipes/{recipeId} {
-      allow read, list: if isManager();
+      allow read, list: if isManager() || isResponsablePEC() || isRAF();
       allow write: if isManager();
     }
 
     match /roles/{roleId} {
+      // Allow reading roles only for authenticated users.
       allow read: if isAnyAuthenticatedUser();
+      // Writing roles is restricted to managers.
       allow write: if isManager();
     }
     
      match /accountTransfers/{transferId} {
-      allow read, list: if isManager();
-      allow write: if isManager();
+      allow read, list: if isManager() || isRAF();
+      allow write: if isManager() || isRAF();
     }
   }
 }

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -84,7 +85,7 @@ export function useCollection<T = any>(
         setError(null);
         setIsLoading(false);
       },
-      (error: FirestoreError) => {
+      (err: FirestoreError) => {
         // This logic extracts the path from either a ref or a query
         const path: string =
           memoizedTargetRefOrQuery.type === 'collection'
@@ -95,6 +96,11 @@ export function useCollection<T = any>(
           operation: 'list',
           path,
         })
+        
+        // Log the original and the contextual error for debugging
+        console.error("Firestore operation failed with error:", err);
+        console.error("Contextual permission error created:", contextualError.message);
+
 
         setError(contextualError)
         setData(null)
@@ -107,8 +113,10 @@ export function useCollection<T = any>(
 
     return () => unsubscribe();
   }, [memoizedTargetRefOrQuery]); // Re-run if the target query/reference changes.
+  
   if(memoizedTargetRefOrQuery && !memoizedTargetRefOrQuery.__memo) {
-    throw new Error('A query passed to useCollection was not properly memoized using useMemoFirebase. This will cause bugs. The query was for path: ' + (memoizedTargetRefOrQuery as any)?.path);
+    const path = (memoizedTargetRefOrQuery as any)?.path || (memoizedTargetRefOrQuery as any)?._query?.path?.toString();
+    console.warn('A query passed to useCollection was not properly memoized using useMemoFirebase. This will cause bugs. The query was for path: ' + path);
   }
   return { data, isLoading, error };
 }

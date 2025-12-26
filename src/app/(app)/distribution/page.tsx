@@ -45,6 +45,7 @@ export default function DistributionPage() {
     const { userRole } = useUserPermissions();
     const isReadOnly = userRole === 'RAF';
     const canAccessPosData = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
+    const canAccessSales = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
 
     const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
     const { data: productsData, isLoading: isLoadingProducts } = useCollection<Product>(productsQuery);
@@ -61,7 +62,10 @@ export default function DistributionPage() {
     const productionLogsQuery = useMemoFirebase(() => firestore ? query(collection(firestore, 'productionLogs')) : null, [firestore]);
     const { data: productionData, isLoading: isLoadingProduction } = useCollection<ProductionLog>(productionLogsQuery);
     
-    const salesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'orders') : null, [firestore]);
+    const salesQuery = useMemoFirebase(() => {
+        if (!firestore || !canAccessSales) return null;
+        return collection(firestore, 'orders');
+    }, [firestore, canAccessSales]);
     const { data: salesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -228,7 +232,7 @@ export default function DistributionPage() {
     }, [filteredData, productsMap]);
 
     const availableStock = useMemo(() => {
-        if (!productionData || !distributionData || !salesData || !productsData) return {};
+        if (!productionData || !distributionData || (canAccessSales && !salesData) || !productsData) return {};
     
         const stock: Record<string, number> = {};
     
@@ -254,18 +258,20 @@ export default function DistributionPage() {
         });
     
         // 3. Subtract all previously sold wholesale items of this product
-        salesData.forEach(s => {
-            if (s.type === 'wholesale') {
-                s.items.forEach(item => {
-                    if (stock[item.name] !== undefined) {
-                        stock[item.name] -= item.quantity;
-                    }
-                });
-            }
-        });
+        if (canAccessSales && salesData) {
+            salesData.forEach(s => {
+                if (s.type === 'wholesale') {
+                    s.items.forEach(item => {
+                        if (stock[item.name] !== undefined) {
+                            stock[item.name] -= item.quantity;
+                        }
+                    });
+                }
+            });
+        }
     
         return stock;
-    }, [productionData, distributionData, salesData, productsData, editingLog]);
+    }, [productionData, distributionData, salesData, productsData, editingLog, canAccessSales]);
 
     const allProducts = useMemo(() => {
         if (!productsData) return [];

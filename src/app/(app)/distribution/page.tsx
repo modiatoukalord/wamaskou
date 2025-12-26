@@ -44,11 +44,15 @@ export default function DistributionPage() {
     const { toast } = useToast();
     const { userRole } = useUserPermissions();
     const isReadOnly = userRole === 'RAF';
+    const canAccessPosData = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
 
     const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
     const { data: productsData, isLoading: isLoadingProducts } = useCollection<Product>(productsQuery);
 
-    const posQuery = useMemoFirebase(() => firestore ? collection(firestore, 'pointsOfSale') : null, [firestore]);
+    const posQuery = useMemoFirebase(() => {
+        if (!firestore || !canAccessPosData) return null;
+        return collection(firestore, 'pointsOfSale');
+    }, [firestore, canAccessPosData]);
     const { data: pointsOfSaleData, isLoading: isLoadingPos } = useCollection<PointOfSale>(posQuery);
 
     const distributionLogsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'distributionLogs') : null, [firestore]);

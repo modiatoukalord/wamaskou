@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo } from "react";
@@ -64,7 +65,11 @@ export function useUserPermissions() {
     const userRole = currentUserData?.role;
 
     // 2. Récupérer toutes les configurations de rôles depuis Firestore.
-    const rolesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'roles') : null, [firestore]);
+    const rolesQuery = useMemoFirebase(() => {
+        // CORRECTION : On s'assure que l'utilisateur est authentifié avant de lancer la requête
+        if (!firestore || !user?.uid) return null;
+        return collection(firestore, 'roles');
+    }, [firestore, user?.uid]);
     const { data: rolesData, isLoading: isRolesLoading } = useCollection<RolePermissions>(rolesQuery);
 
     const isLoading = isAuthLoading || isUserDocLoading || isRolesLoading;

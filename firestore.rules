@@ -66,19 +66,19 @@ service cloud.firestore {
     }
     
     match /inventoryItems/{inventoryItemId} {
-      allow read, list: if isResponsablePEC() || canDoPointeurTasks() || isRAF();
-      allow write: if isResponsablePEC() || canDoPointeurTasks();
+      allow read, list: if isResponsablePEC() || isRAF();
+      allow write: if isResponsablePEC();
     }
     
     match /inventoryLogs/{logId} {
-      allow read, list: if isResponsablePEC() || canDoPointeurTasks() || isRAF();
-      allow create: if isResponsablePEC() || canDoPointeurTasks();
+      allow read, list: if isResponsablePEC() || isRAF();
+      allow create: if isResponsablePEC();
       allow update, delete: if isManager();
     }
 
     match /inventoryMovements/{movementId} {
-      allow read, list: if isResponsablePEC() || canDoPointeurTasks() || isRAF();
-      allow create: if isResponsablePEC() || canDoPointeurTasks() || isRAF();
+      allow read, list: if isResponsablePEC() || isRAF();
+      allow create: if isResponsablePEC() || isRAF();
       allow update, delete: if isManager() || isRAF();
     }
     

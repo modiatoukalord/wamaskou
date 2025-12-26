@@ -56,6 +56,10 @@ export default function StaffPage() {
     const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
     const [filterEmployeeId, setFilterEmployeeId] = useState<string | null>(null);
     const [showPassword, setShowPassword] = useState(false);
+    
+    // Pagination state
+    const [currentPage, setCurrentPage] = useState(1);
+    const itemsPerPage = 7;
 
     const currentUserRole = useMemo(() => {
         if (!user || !staffData) return null;
@@ -79,6 +83,35 @@ export default function StaffPage() {
         return filtered.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime()).slice(0, 5);
 
     }, [scheduleData, filterEmployeeId]);
+
+
+    // Pagination logic
+    const { currentStaff, totalPages } = useMemo(() => {
+        if (!staffData) return { currentStaff: [], totalPages: 0 };
+        const totalPages = Math.ceil(staffData.length / itemsPerPage);
+        const indexOfLastItem = currentPage * itemsPerPage;
+        const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+        const currentStaff = staffData.slice(indexOfFirstItem, indexOfLastItem);
+        return { currentStaff, totalPages };
+    }, [staffData, currentPage, itemsPerPage]);
+
+    const handleNextPage = () => {
+        if (currentPage < totalPages) {
+            setCurrentPage(currentPage + 1);
+        }
+    };
+
+    const handlePrevPage = () => {
+        if (currentPage > 1) {
+            setCurrentPage(currentPage - 1);
+        }
+    };
+
+    useEffect(() => {
+        if (staffData && currentPage > totalPages && totalPages > 0) {
+            setCurrentPage(totalPages);
+        }
+    }, [staffData, currentPage, totalPages]);
 
 
     const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -375,7 +408,7 @@ export default function StaffPage() {
                         <TableCell colSpan={6} className="text-center">Chargement du personnel...</TableCell>
                     </TableRow>
                 )}
-                {staffData && staffData.map((staff) => (
+                {currentStaff && currentStaff.map((staff) => (
                   <TableRow key={staff.id}>
                     <TableCell className="font-medium">{staff.name}</TableCell>
                     <TableCell>
@@ -410,13 +443,34 @@ export default function StaffPage() {
                     )}
                   </TableRow>
                 ))}
-                {!isLoadingStaff && (!staffData || staffData.length === 0) && (
+                {!isLoadingStaff && (!currentStaff || currentStaff.length === 0) && (
                      <TableRow>
                         <TableCell colSpan={6} className="text-center">Aucun employé trouvé. Commencez par en ajouter un.</TableCell>
                     </TableRow>
                 )}
               </TableBody>
             </Table>
+            <div className="flex items-center justify-end space-x-2 py-4">
+                <span className="text-sm text-muted-foreground">
+                    Page {currentPage} sur {totalPages}
+                </span>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handlePrevPage}
+                    disabled={currentPage === 1}
+                >
+                    Précédent
+                </Button>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleNextPage}
+                    disabled={currentPage === totalPages}
+                >
+                    Suivant
+                </Button>
+            </div>
           </CardContent>
         </Card>
         

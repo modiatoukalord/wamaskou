@@ -61,6 +61,7 @@ export default function ProcurementPage() {
     const { firestore } = useFirebase();
     const { toast } = useToast();
     const { userRole } = useUserPermissions();
+    const isManager = userRole === 'Manager';
     const isReadOnly = !['Manager', 'RAF', 'Responsable PEC'].includes(userRole || '');
     const deleteProcurementExpense = useDeleteProcurementExpense();
     const updateProcurementExpense = useUpdateProcurementExpense();
@@ -272,6 +273,7 @@ export default function ProcurementPage() {
     };
 
     const openDialog = async (expense: Expense | null = null) => {
+        if (!firestore) return;
         if (expense) {
             setEditingExpense({ ...expense, amount: String(expense.amount) });
             if (expense.category === 'Matières premières') {
@@ -314,9 +316,12 @@ export default function ProcurementPage() {
                 }
             } catch (error: any) {
                 // The cloud function now throws an HttpsError which contains the permission details
-                 if (error.code === 'functions/internal' && error.details) {
+                 if (error.code === 'permission-denied' || (error.code === 'functions/internal' && error.details)) {
                     // This is our custom permission error from the backend
-                    const permissionError = new FirestorePermissionError(error.details);
+                    const permissionError = new FirestorePermissionError({
+                        operation: 'write', // Simplified for client
+                        path: `expenses/${expense.id}`
+                    });
                     errorEmitter.emit('permission-error', permissionError);
                 } else {
                     toast({ variant: 'destructive', title: 'Erreur Serveur', description: error.message || "Une erreur est survenue lors de la suppression." });
@@ -544,7 +549,7 @@ export default function ProcurementPage() {
                                                     </DropdownMenuItem>
                                                     <AlertDialog>
                                                         <AlertDialogTrigger asChild>
-                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
+                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive" disabled={!isManager && expense.category === 'Matières premières'}>
                                                                 <Trash2 className="mr-2 h-4 w-4" /> Supprimer
                                                             </DropdownMenuItem>
                                                         </AlertDialogTrigger>

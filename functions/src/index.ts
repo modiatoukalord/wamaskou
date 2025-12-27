@@ -1,6 +1,6 @@
 
 import * as logger from "firebase-functions/logger";
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {onCall, HttpsError} from "firebase-functions/v2/on_call";
 import * as admin from "firebase-admin";
 
 // Initialize Firebase Admin SDK
@@ -107,7 +107,7 @@ export const deleteUserAccount = onCall(async (request) => {
 /**
  * Deletes a procurement-related expense and reverses the associated inventory changes.
  *
- * This function must be called by an authenticated user with a 'Manager' or 'RAF' role.
+ * This function must be called by an authenticated user with a 'Manager' role.
  *
  * @param {object} data - The data passed to the function, expecting `expenseId`.
  * @param {onCall.CallableContext} context - The context of the call, including auth info.
@@ -125,11 +125,11 @@ export const deleteProcurementExpense = onCall(async (request) => {
 
     const callerDoc = await firestore.collection("employees").doc(auth.uid).get();
     const callerRole = callerDoc.data()?.role;
-    if (callerRole !== "Manager" && callerRole !== "RAF") {
+    if (callerRole !== "Manager") {
         // Return a structured error for permission issues
         throw new HttpsError(
             "permission-denied",
-            "Vous n'avez pas les permissions nécessaires.",
+            "Seuls les managers peuvent supprimer un achat de matière première.",
             { operation: 'delete', path: `expenses/${expenseId}` } // Pass context to the client
         );
     }

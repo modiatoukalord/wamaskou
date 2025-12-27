@@ -461,23 +461,35 @@ export default function DistributionPage() {
                 )}
                 </div>
             
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                 {Object.entries(totalsByPOS).map(([posName, total]) => (
-                    <Card key={posName}>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">{posName}</CardTitle>
-                            <Building className="h-4 w-4 text-muted-foreground" />
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{Math.floor(total)}</div>
-                            <p className="text-xs text-muted-foreground">Équivalent unités de 100 Fcfa</p>
-                        </CardContent>
-                    </Card>
-                ))}
-            </div>
+            <Collapsible>
+                <CollapsibleTrigger asChild>
+                    <div className="flex w-full items-center justify-center">
+                        <Button variant="outline" className="w-full md:w-auto">
+                            Afficher les totaux par point de vente
+                            <ChevronDown className="ml-2 h-4 w-4" />
+                        </Button>
+                    </div>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-6">
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                        {Object.entries(totalsByPOS).map(([posName, total]) => (
+                            <Card key={posName}>
+                                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                                    <CardTitle className="text-sm font-medium">{posName}</CardTitle>
+                                    <Building className="h-4 w-4 text-muted-foreground" />
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="text-2xl font-bold">{Math.floor(total)}</div>
+                                    <p className="text-xs text-muted-foreground">Équivalent unités de 100 Fcfa</p>
+                                </CardContent>
+                            </Card>
+                        ))}
+                    </div>
+                </CollapsibleContent>
+            </Collapsible>
 
 
-            <div className="space-y-4">
+            <div className="space-y-4 pt-6">
                 {isLoadingDistribution ? (
                      <Card><CardContent className="pt-6 text-center text-muted-foreground">Chargement...</CardContent></Card>
                 ): Object.keys(groupedByDate).length > 0 ? (Object.entries(groupedByDate).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime()).map(([date, logs]) => (

@@ -44,7 +44,7 @@ export default function DistributionPage() {
     const { toast } = useToast();
     const { userRole } = useUserPermissions();
     const isReadOnly = userRole === 'RAF';
-    const canAccessPosData = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
+    const canAccessPosData = useMemo(() => ['Manager', 'Responsable PEC', 'RAF', 'Pointeur'].includes(userRole || ''), [userRole]);
     const canAccessSales = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
 
     const productsQuery = useMemoFirebase(() => firestore ? collection(firestore, 'products') : null, [firestore]);
@@ -493,58 +493,69 @@ export default function DistributionPage() {
                 {isLoadingDistribution ? (
                      <Card><CardContent className="pt-6 text-center text-muted-foreground">Chargement...</CardContent></Card>
                 ): Object.keys(groupedByDate).length > 0 ? (Object.entries(groupedByDate).sort(([dateA], [dateB]) => new Date(dateB).getTime() - new Date(dateA).getTime()).map(([date, logs]) => (
-                    <Card key={date}>
-                        <CardHeader>
-                            <CardTitle className="font-headline text-lg">{format(new Date(date), 'EEEE, dd MMMM yyyy', { locale: fr })}</CardTitle>
-                            <CardDescription>Bons de distribution pour cette journée.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-2">
-                             {logs.map((log) => {
-                                const isModifiable = !isReadOnly;
-                                return (
-                                <Collapsible key={log.id} className="border-t first:border-t-0 group">
-                                    <div className="flex w-full justify-between items-center p-2">
-                                        <CollapsibleTrigger asChild>
-                                            <div className="flex-1 flex items-center cursor-pointer hover:bg-muted/50 rounded-md p-2">
-                                                <p className="font-semibold text-primary">{log.pointOfSaleName}</p>
-                                                <ChevronDown className="h-4 w-4 ml-2 transition-transform duration-200 group-data-[state=open]:rotate-180" />
-                                            </div>
-                                        </CollapsibleTrigger>
-                                         {isModifiable && (
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent>
-                                                    <DropdownMenuItem onClick={() => openDialog(log)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
-                                                    <DropdownMenuItem onClick={() => handleDeleteLog(log.id)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        )}
+                    <Collapsible key={date} asChild defaultOpen>
+                        <Card>
+                             <div className="flex items-center p-4">
+                                <CollapsibleTrigger asChild>
+                                    <div className="flex-1 cursor-pointer group">
+                                        <div className="flex items-center">
+                                            <h3 className="font-headline text-lg">{format(new Date(date), 'EEEE, dd MMMM yyyy', { locale: fr })}</h3>
+                                            <ChevronDown className="h-4 w-4 ml-2 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                                        </div>
+                                        <p className="text-sm text-muted-foreground">Bons de distribution pour cette journée.</p>
                                     </div>
-                                    <CollapsibleContent className="px-4">
-                                        <Table>
-                                            <TableHeader>
-                                                <TableRow>
-                                                    <TableHead>Produit</TableHead>
-                                                    <TableHead className="text-right">Quantité</TableHead>
-                                                </TableRow>
-                                            </TableHeader>
-                                            <TableBody>
-                                                {log.items.map((item, index) => (
-                                                    <TableRow key={index}>
-                                                        <TableCell>{item.productName}</TableCell>
-                                                        <TableCell className="text-right">{item.quantity}</TableCell>
-                                                    </TableRow>
-                                                ))}
-                                            </TableBody>
-                                        </Table>
-                                    </CollapsibleContent>
-                                </Collapsible>
-                                )}
-                             )}
-                        </CardContent>
-                    </Card>
+                                </CollapsibleTrigger>
+                            </div>
+                            <CollapsibleContent>
+                                <CardContent className="space-y-2 pt-0">
+                                    {logs.map((log) => {
+                                        const isModifiable = !isReadOnly;
+                                        return (
+                                        <Collapsible key={log.id} className="border-t first:border-t-0 group">
+                                            <div className="flex w-full justify-between items-center p-2">
+                                                <CollapsibleTrigger asChild>
+                                                    <div className="flex-1 flex items-center cursor-pointer hover:bg-muted/50 rounded-md p-2">
+                                                        <p className="font-semibold text-primary">{log.pointOfSaleName}</p>
+                                                        <ChevronDown className="h-4 w-4 ml-2 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                                                    </div>
+                                                </CollapsibleTrigger>
+                                                {isModifiable && (
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger asChild>
+                                                            <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                                        </DropdownMenuTrigger>
+                                                        <DropdownMenuContent>
+                                                            <DropdownMenuItem onClick={() => openDialog(log)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
+                                                            <DropdownMenuItem onClick={() => handleDeleteLog(log.id)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
+                                                )}
+                                            </div>
+                                            <CollapsibleContent className="px-4">
+                                                <Table>
+                                                    <TableHeader>
+                                                        <TableRow>
+                                                            <TableHead>Produit</TableHead>
+                                                            <TableHead className="text-right">Quantité</TableHead>
+                                                        </TableRow>
+                                                    </TableHeader>
+                                                    <TableBody>
+                                                        {log.items.map((item, index) => (
+                                                            <TableRow key={index}>
+                                                                <TableCell>{item.productName}</TableCell>
+                                                                <TableCell className="text-right">{item.quantity}</TableCell>
+                                                            </TableRow>
+                                                        ))}
+                                                    </TableBody>
+                                                </Table>
+                                            </CollapsibleContent>
+                                        </Collapsible>
+                                        )}
+                                    )}
+                                </CardContent>
+                            </CollapsibleContent>
+                        </Card>
+                    </Collapsible>
                 ))) : (
                      <Card>
                         <CardContent className="pt-6">

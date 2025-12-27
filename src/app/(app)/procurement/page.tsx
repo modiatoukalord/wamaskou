@@ -38,7 +38,7 @@ import { Label } from "@/components/ui/label"
 import Link from "next/link";
 import { format, subDays } from "date-fns";
 import { useCollection, useFirebase, useMemoFirebase, FirestorePermissionError } from '@/firebase';
-import { collection, query, where, writeBatch, doc } from 'firebase/firestore';
+import { collection, query, where, writeBatch, doc, getDocs } from 'firebase/firestore';
 import type { Expense, InventoryItem, InventoryMovement, AccountType } from '@/lib/types';
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -582,4 +582,3 @@ export default function ProcurementPage() {
         </div>
     );
 }
-

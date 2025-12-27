@@ -56,7 +56,7 @@ service cloud.firestore {
     }
 
     match /pointsOfSale/{pointOfSaleId} {
-      allow read, list: if canDoPointeurTasks() || isRAF();
+      allow read, list: if isResponsablePEC() || isRAF();
       allow write: if isManager() || isResponsablePEC();
     }
     
@@ -84,7 +84,8 @@ service cloud.firestore {
     
     match /expenses/{expenseId} {
       allow read, list: if isRAF() || isResponsablePEC();
-      allow write: if isRAF() || isResponsablePEC();
+      // Allow Manager to write as well, to enable deletion via cloud function
+      allow write: if isRAF() || isResponsablePEC() || isManager();
     }
 
     match /expenses/{expenseId}/procurementItems/{procurementItemId} {

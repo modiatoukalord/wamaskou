@@ -25,8 +25,8 @@ function InventoryTable({ items, isInventoryMode, onQuantityChange, inventoryMov
     
     const getStockLevel = (item: InventoryItem) => {
         if (item.quantity === 0) return { text: 'En Rupture', variant: 'destructive' as const };
-        if (item.criticalThreshold && item.quantity <= item.criticalThreshold) return { text: 'Stock Faible', variant: 'secondary' as const };
-        return { text: 'En Stock', variant: 'default' as const };
+        if (item.criticalThreshold && item.quantity <= item.criticalThreshold) return { text: 'Stock Faible', variant: 'default' as const };
+        return { text: 'En Stock', variant: 'secondary' as const };
     }
 
     const getItemHistory = (itemId: string) => {

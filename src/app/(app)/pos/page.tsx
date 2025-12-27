@@ -3,7 +3,7 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { ArrowLeft, DollarSign, ShoppingCart, Archive, PlusCircle, Calendar as CalendarIcon, X, ChevronDown, History, User, MoreHorizontal, Edit, Trash2, Ban } from "lucide-react";
+import { ArrowLeft, DollarSign, ShoppingCart, Archive, PlusCircle, Calendar as CalendarIcon, X, ChevronDown, History, User, MoreHorizontal, Edit, Trash2, Ban, Check, ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
 import React, { useState, useMemo, useEffect } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -26,6 +26,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { useUserPermissions } from "@/lib/permissions";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 
 
 type SaleItem = {
@@ -73,6 +74,7 @@ export default function POSPerformancePage() {
     const [dialogSelectedPosId, setDialogSelectedPosId] = useState('');
     const [saleDate, setSaleDate] = useState<Date | undefined>(new Date());
     const [items, setItems] = useState<SaleItem[]>([{ name: '', quantity: 1, unitPrice: '', isDayOld: false }]);
+    const [openComboboxIndex, setOpenComboboxIndex] = useState<number | null>(null);
 
 
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
@@ -486,22 +488,46 @@ export default function POSPerformancePage() {
                                             <div key={index} className="grid grid-cols-12 items-start gap-2 border p-3 rounded-lg relative">
                                                 <div className="col-span-5">
                                                     <Label htmlFor={`itemName-${index}`} className="text-xs">Article</Label>
-                                                    <Select
-                                                        value={item.name}
-                                                        onValueChange={(value) => handleItemChange(index, 'name', value)}
-                                                        disabled={isDisabled || !saleDate}
-                                                    >
-                                                        <SelectTrigger id={`itemName-${index}`}>
-                                                            <SelectValue placeholder="Sélectionnez..." />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            {isLoadingProducts ? <SelectItem value="loading" disabled>Chargement...</SelectItem> : Object.keys(availableStock).sort().map(productName => (
-                                                                <SelectItem key={productName} value={productName}>
-                                                                    {productName} (Dispo: {availableStock[productName] ?? 'N/A'})
-                                                                </SelectItem>
-                                                            ))}
-                                                        </SelectContent>
-                                                    </Select>
+                                                    <Popover open={openComboboxIndex === index} onOpenChange={(open) => setOpenComboboxIndex(open ? index : null)}>
+                                                        <PopoverTrigger asChild>
+                                                            <Button
+                                                                variant="outline"
+                                                                role="combobox"
+                                                                aria-expanded={openComboboxIndex === index}
+                                                                className="w-full justify-between"
+                                                                disabled={isDisabled || !saleDate}
+                                                            >
+                                                                {item.name ? item.name : "Sélectionnez..."}
+                                                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                                            </Button>
+                                                        </PopoverTrigger>
+                                                        <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                                                            <Command>
+                                                                <CommandInput placeholder="Rechercher un article..." />
+                                                                <CommandEmpty>Aucun article trouvé.</CommandEmpty>
+                                                                <CommandGroup>
+                                                                    {isLoadingProducts ? <CommandItem disabled>Chargement...</CommandItem> : Object.keys(availableStock).sort().map(productName => (
+                                                                        <CommandItem
+                                                                            key={productName}
+                                                                            value={productName}
+                                                                            onSelect={(currentValue) => {
+                                                                                handleItemChange(index, 'name', currentValue === item.name ? "" : currentValue);
+                                                                                setOpenComboboxIndex(null);
+                                                                            }}
+                                                                        >
+                                                                            <Check
+                                                                                className={cn(
+                                                                                    "mr-2 h-4 w-4",
+                                                                                    item.name === productName ? "opacity-100" : "opacity-0"
+                                                                                )}
+                                                                            />
+                                                                            {productName} (Dispo: {availableStock[productName] ?? 'N/A'})
+                                                                        </CommandItem>
+                                                                    ))}
+                                                                </CommandGroup>
+                                                            </Command>
+                                                        </PopoverContent>
+                                                    </Popover>
                                                 </div>
                                                 <div className="col-span-2">
                                                     <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>

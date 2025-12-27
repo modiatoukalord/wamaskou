@@ -44,7 +44,7 @@ export default function POSPerformancePage() {
 
     const salesQuery = useMemoFirebase(() => {
         if (!firestore || !canAccessSales) return null;
-        return collection(firestore, 'orders');
+        return query(collection(firestore, 'orders'), where('status', '==', 'Paid'));
     }, [firestore, canAccessSales]);
     const { data: salesData, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
     
@@ -584,101 +584,113 @@ export default function POSPerformancePage() {
                 </div>
             </div>
 
-            {isLoading ? (
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                    {[...Array(3)].map((_, i) => (
-                        <Card key={i}>
-                            <CardHeader>
-                                <div className="h-5 w-2/3 bg-muted rounded-md animate-pulse"></div>
-                                <div className="h-4 w-1/3 bg-muted rounded-md animate-pulse mt-1"></div>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="h-16 bg-muted/50 rounded-lg animate-pulse"></div>
-                                <div className="h-16 bg-muted/50 rounded-lg animate-pulse"></div>
-                                <div className="h-16 bg-muted/50 rounded-lg animate-pulse"></div>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
-            ) : posPerformance.length > 0 || wholesalePerformance ? (
-                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                     {wholesalePerformance && (
-                        <Card 
-                            key={wholesalePerformance.id} 
-                            className={cn(
-                                "flex flex-col cursor-pointer transition-all duration-200 hover:shadow-lg",
-                                activePosFilter === wholesalePerformance.id ? "ring-2 ring-primary shadow-lg" : "hover:ring-1 hover:ring-primary/50"
+            <Collapsible>
+                <CollapsibleTrigger asChild>
+                    <div className="flex w-full items-center justify-center">
+                        <Button variant="outline" className="w-full md:w-auto">
+                            Afficher la performance par point de vente
+                            <ChevronDown className="ml-2 h-4 w-4" />
+                        </Button>
+                    </div>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="mt-6">
+                    {isLoading ? (
+                        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                            {[...Array(3)].map((_, i) => (
+                                <Card key={i}>
+                                    <CardHeader>
+                                        <div className="h-5 w-2/3 bg-muted rounded-md animate-pulse"></div>
+                                        <div className="h-4 w-1/3 bg-muted rounded-md animate-pulse mt-1"></div>
+                                    </CardHeader>
+                                    <CardContent className="space-y-4">
+                                        <div className="h-16 bg-muted/50 rounded-lg animate-pulse"></div>
+                                        <div className="h-16 bg-muted/50 rounded-lg animate-pulse"></div>
+                                        <div className="h-16 bg-muted/50 rounded-lg animate-pulse"></div>
+                                    </CardContent>
+                                </Card>
+                            ))}
+                        </div>
+                    ) : posPerformance.length > 0 || wholesalePerformance ? (
+                        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                            {wholesalePerformance && (
+                                <Card 
+                                    key={wholesalePerformance.id} 
+                                    className={cn(
+                                        "flex flex-col cursor-pointer transition-all duration-200 hover:shadow-lg",
+                                        activePosFilter === wholesalePerformance.id ? "ring-2 ring-primary shadow-lg" : "hover:ring-1 hover:ring-primary/50"
+                                    )}
+                                    onClick={() => setActivePosFilter(wholesalePerformance.id === activePosFilter ? null : wholesalePerformance.id)}
+                                >
+                                    <CardHeader>
+                                        <CardTitle className="font-headline text-xl">{wholesalePerformance.name}</CardTitle>
+                                        <CardDescription>{wholesalePerformance.location}</CardDescription>
+                                    </CardHeader>
+                                    <CardContent className="flex-grow grid gap-4">
+                                        <div className="flex items-center p-4 bg-muted/50 rounded-lg">
+                                            <DollarSign className="h-6 w-6 text-primary mr-4" />
+                                            <div>
+                                                <p className="text-sm text-muted-foreground">Chiffre d'Affaires</p>
+                                                <p className="text-xl font-bold">{wholesalePerformance.totalRevenue.toLocaleString('fr-FR')} Fcfa</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center p-4 bg-muted/50 rounded-lg">
+                                            <ShoppingCart className="h-6 w-6 text-primary mr-4" />
+                                            <div>
+                                                <p className="text-sm text-muted-foreground">Quantités vendues (équiv. 100 Fcfa)</p>
+                                                <p className="text-xl font-bold">{Math.floor(wholesalePerformance.equivalentUnitsSold)}</p>
+                                            </div>
+                                        </div>
+                                    </CardContent>
+                                </Card>
                             )}
-                            onClick={() => setActivePosFilter(wholesalePerformance.id === activePosFilter ? null : wholesalePerformance.id)}
-                        >
-                            <CardHeader>
-                                <CardTitle className="font-headline text-xl">{wholesalePerformance.name}</CardTitle>
-                                <CardDescription>{wholesalePerformance.location}</CardDescription>
-                            </CardHeader>
-                            <CardContent className="flex-grow grid gap-4">
-                                <div className="flex items-center p-4 bg-muted/50 rounded-lg">
-                                    <DollarSign className="h-6 w-6 text-primary mr-4" />
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Chiffre d'Affaires</p>
-                                        <p className="text-xl font-bold">{wholesalePerformance.totalRevenue.toLocaleString('fr-FR')} Fcfa</p>
-                                    </div>
-                                </div>
-                                 <div className="flex items-center p-4 bg-muted/50 rounded-lg">
-                                    <ShoppingCart className="h-6 w-6 text-primary mr-4" />
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Quantités vendues (équiv. 100 Fcfa)</p>
-                                        <p className="text-xl font-bold">{Math.floor(wholesalePerformance.equivalentUnitsSold)}</p>
-                                    </div>
-                                </div>
+                            {posPerformance.map(pos => (
+                                <Card 
+                                    key={pos.id} 
+                                    className={cn(
+                                        "flex flex-col cursor-pointer transition-all duration-200 hover:shadow-lg",
+                                        activePosFilter === pos.id ? "ring-2 ring-primary shadow-lg" : "hover:ring-1 hover:ring-primary/50"
+                                    )}
+                                    onClick={() => setActivePosFilter(pos.id === activePosFilter ? null : pos.id)}
+                                >
+                                    <CardHeader>
+                                        <CardTitle className="font-headline text-xl">{pos.name}</CardTitle>
+                                        <CardDescription>{pos.location}</CardDescription>
+                                    </CardHeader>
+                                    <CardContent className="flex-grow grid gap-4">
+                                        <div className="flex items-center p-4 bg-muted/50 rounded-lg">
+                                            <DollarSign className="h-6 w-6 text-primary mr-4" />
+                                            <div>
+                                                <p className="text-sm text-muted-foreground">Chiffre d'Affaires</p>
+                                                <p className="text-xl font-bold">{pos.totalRevenue.toLocaleString('fr-FR')} Fcfa</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center p-4 bg-muted/50 rounded-lg">
+                                            <ShoppingCart className="h-6 w-6 text-primary mr-4" />
+                                            <div>
+                                                <p className="text-sm text-muted-foreground">Quantités vendues (équiv. 100 Fcfa)</p>
+                                                <p className="text-xl font-bold">{Math.floor(pos.equivalentUnitsSold)}</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center p-4 bg-muted/50 rounded-lg">
+                                            <Archive className="h-6 w-6 text-muted-foreground mr-4" />
+                                            <div>
+                                                <p className="text-sm text-muted-foreground">Produits en stock</p>
+                                                <p className="text-lg font-bold">{pos.unsoldItems} Unités</p>
+                                            </div>
+                                        </div>
+                                    </CardContent>
+                                </Card>
+                            ))}
+                        </div>
+                    ) : (
+                        <Card>
+                            <CardContent className="pt-6 text-center text-muted-foreground">
+                                Aucune donnée de performance à afficher pour la période sélectionnée.
                             </CardContent>
                         </Card>
                     )}
-                    {posPerformance.map(pos => (
-                        <Card 
-                            key={pos.id} 
-                            className={cn(
-                                "flex flex-col cursor-pointer transition-all duration-200 hover:shadow-lg",
-                                activePosFilter === pos.id ? "ring-2 ring-primary shadow-lg" : "hover:ring-1 hover:ring-primary/50"
-                            )}
-                            onClick={() => setActivePosFilter(pos.id === activePosFilter ? null : pos.id)}
-                        >
-                            <CardHeader>
-                                <CardTitle className="font-headline text-xl">{pos.name}</CardTitle>
-                                <CardDescription>{pos.location}</CardDescription>
-                            </CardHeader>
-                            <CardContent className="flex-grow grid gap-4">
-                                <div className="flex items-center p-4 bg-muted/50 rounded-lg">
-                                    <DollarSign className="h-6 w-6 text-primary mr-4" />
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Chiffre d'Affaires</p>
-                                        <p className="text-xl font-bold">{pos.totalRevenue.toLocaleString('fr-FR')} Fcfa</p>
-                                    </div>
-                                </div>
-                                 <div className="flex items-center p-4 bg-muted/50 rounded-lg">
-                                    <ShoppingCart className="h-6 w-6 text-primary mr-4" />
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Quantités vendues (équiv. 100 Fcfa)</p>
-                                        <p className="text-xl font-bold">{Math.floor(pos.equivalentUnitsSold)}</p>
-                                    </div>
-                                </div>
-                                 <div className="flex items-center p-4 bg-muted/50 rounded-lg">
-                                    <Archive className="h-6 w-6 text-muted-foreground mr-4" />
-                                    <div>
-                                        <p className="text-sm text-muted-foreground">Produits en stock</p>
-                                        <p className="text-lg font-bold">{pos.unsoldItems} Unités</p>
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
-            ) : (
-                <Card>
-                    <CardContent className="pt-6 text-center text-muted-foreground">
-                        Aucune donnée de performance à afficher pour la période sélectionnée.
-                    </CardContent>
-                </Card>
-            )}
+                </CollapsibleContent>
+            </Collapsible>
 
             <Card>
                 <CardHeader>

@@ -500,7 +500,7 @@ export default function DistributionPage() {
                         </CardHeader>
                         <CardContent className="space-y-2">
                              {logs.map((log) => {
-                                const isModifiable = isToday(parseISO(log.date)) && !isReadOnly;
+                                const isModifiable = !isReadOnly;
                                 return (
                                 <Collapsible key={log.id} className="border-t first:border-t-0 group">
                                     <div className="flex w-full justify-between items-center p-2">

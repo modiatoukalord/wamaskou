@@ -162,12 +162,6 @@ export default function PayrollPage() {
             </Button>
             <h1 className="text-3xl font-headline font-bold tracking-tight">Gestion de la Paie</h1>
         </div>
-        {!isReadOnly && (
-          <Button disabled>
-              <Landmark className="mr-2 h-4 w-4" />
-              Lancer la paie groupée
-          </Button>
-        )}
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">

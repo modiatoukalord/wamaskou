@@ -56,6 +56,7 @@ export default function StaffPage() {
     const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
     const [filterEmployeeId, setFilterEmployeeId] = useState<string | null>(null);
     const [showPassword, setShowPassword] = useState(false);
+    const [searchTerm, setSearchTerm] = useState('');
     
     // Pagination state
     const [currentPage, setCurrentPage] = useState(1);
@@ -85,15 +86,26 @@ export default function StaffPage() {
     }, [scheduleData, filterEmployeeId]);
 
 
-    // Pagination logic
+    // Filter and paginate staff data
     const { currentStaff, totalPages } = useMemo(() => {
         if (!staffData) return { currentStaff: [], totalPages: 0 };
-        const totalPages = Math.ceil(staffData.length / itemsPerPage);
+        
+        const filteredStaff = staffData.filter(staff => 
+            staff.name.toLowerCase().includes(searchTerm.toLowerCase())
+        );
+
+        const totalPages = Math.ceil(filteredStaff.length / itemsPerPage);
         const indexOfLastItem = currentPage * itemsPerPage;
         const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-        const currentStaff = staffData.slice(indexOfFirstItem, indexOfLastItem);
+        const currentStaff = filteredStaff.slice(indexOfFirstItem, indexOfLastItem);
+        
         return { currentStaff, totalPages };
-    }, [staffData, currentPage, itemsPerPage]);
+    }, [staffData, currentPage, itemsPerPage, searchTerm]);
+
+     useEffect(() => {
+        // Reset to page 1 when search term changes
+        setCurrentPage(1);
+    }, [searchTerm]);
 
     const handleNextPage = () => {
         if (currentPage < totalPages) {
@@ -342,7 +354,7 @@ export default function StaffPage() {
                        {editingStaff && (
                          <div className="grid grid-cols-4 items-center gap-4">
                             <Label htmlFor="email" className="text-right">Email</Label>
-                            <Input id="email" type="email" value={editingStaff.email} className="col-span-3" disabled />
+                            <Input id="email" type="email" value={editingStaff.email || ''} className="col-span-3" disabled />
                         </div>
                        )}
                       <div className="grid grid-cols-4 items-center gap-4">
@@ -388,7 +400,16 @@ export default function StaffPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="font-headline">Liste des employés</CardTitle>
+             <div className="flex items-center justify-between">
+                <CardTitle className="font-headline">Liste des employés</CardTitle>
+                <div className="w-full max-w-sm">
+                    <Input 
+                        placeholder="Rechercher un employé..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                </div>
+            </div>
           </CardHeader>
           <CardContent>
             <Table>
@@ -443,14 +464,16 @@ export default function StaffPage() {
                 ))}
                 {!isLoadingStaff && (!currentStaff || currentStaff.length === 0) && (
                      <TableRow>
-                        <TableCell colSpan={6} className="text-center">Aucun employé trouvé. Commencez par en ajouter un.</TableCell>
+                        <TableCell colSpan={6} className="text-center h-24">
+                           {searchTerm ? `Aucun employé trouvé pour "${searchTerm}".` : "Aucun employé trouvé. Commencez par en ajouter un."}
+                        </TableCell>
                     </TableRow>
                 )}
               </TableBody>
             </Table>
             <div className="flex items-center justify-end space-x-2 py-4">
                 <span className="text-sm text-muted-foreground">
-                    Page {currentPage} sur {totalPages}
+                    Page {totalPages > 0 ? currentPage : 0} sur {totalPages}
                 </span>
                 <Button
                     variant="outline"
@@ -529,3 +552,5 @@ export default function StaffPage() {
     </div>
   );
 }
+
+    

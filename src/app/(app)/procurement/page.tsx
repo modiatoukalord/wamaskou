@@ -37,7 +37,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import Link from "next/link";
 import { format, subDays } from "date-fns";
-import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirebase, useMemoFirebase, FirestorePermissionError } from '@/firebase';
 import { collection, query, where, writeBatch, doc } from 'firebase/firestore';
 import type { Expense, InventoryItem, InventoryMovement, AccountType } from '@/lib/types';
 import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -45,6 +45,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@/hooks/use-toast';
 import { useUserPermissions } from '@/lib/permissions';
 import { useDeleteProcurementExpense } from '@/firebase/functions';
+import { errorEmitter } from '@/firebase/error-emitter';
 
 type ProcurementItem = {
     ingredientId: string;
@@ -257,11 +258,16 @@ export default function ProcurementPage() {
                 const result = await deleteProcurementExpense({ expenseId: expense.id });
                 if (result.data.success) {
                     toast({ title: 'Succès', description: result.data.message });
-                } else {
-                    toast({ variant: 'destructive', title: 'Erreur', description: result.data.message });
                 }
             } catch (error: any) {
-                toast({ variant: 'destructive', title: 'Erreur Serveur', description: error.message });
+                // The cloud function now throws an HttpsError which contains the permission details
+                 if (error.code === 'functions/internal' && error.details) {
+                    // This is our custom permission error from the backend
+                    const permissionError = new FirestorePermissionError(error.details);
+                    errorEmitter.emit('permission-error', permissionError);
+                } else {
+                    toast({ variant: 'destructive', title: 'Erreur Serveur', description: error.message || "Une erreur est survenue lors de la suppression." });
+                }
             }
         } else {
             deleteDocumentNonBlocking(doc(firestore, 'expenses', expense.id));
@@ -516,3 +522,4 @@ export default function ProcurementPage() {
         </div>
     );
 }
+

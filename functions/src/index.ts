@@ -115,71 +115,79 @@ export const deleteUserAccount = onCall(async (request) => {
  * @throws {HttpsError} Throws errors for unauthenticated, permission-denied, or invalid arguments.
  */
 export const deleteProcurementExpense = onCall(async (request) => {
-  const {auth, data} = request;
-  const {expenseId} = data;
+    const { auth, data } = request;
+    const { expenseId } = data;
 
-  // 1. Authentication and Authorization Checks
-  if (!auth) {
-    throw new HttpsError("unauthenticated", "Vous devez être authentifié.");
-  }
+    // 1. Authentication and Authorization Checks
+    if (!auth) {
+        throw new HttpsError("unauthenticated", "Vous devez être authentifié.");
+    }
 
-  const callerDoc = await firestore.collection("employees").doc(auth.uid).get();
-  const callerRole = callerDoc.data()?.role;
-  if (callerRole !== "Manager" && callerRole !== "RAF") {
-    throw new HttpsError("permission-denied", "Vous n'avez pas les permissions nécessaires.");
-  }
+    const callerDoc = await firestore.collection("employees").doc(auth.uid).get();
+    const callerRole = callerDoc.data()?.role;
+    if (callerRole !== "Manager" && callerRole !== "RAF") {
+        // Return a structured error for permission issues
+        throw new HttpsError(
+            "permission-denied",
+            "Vous n'avez pas les permissions nécessaires.",
+            { operation: 'delete', path: `expenses/${expenseId}` } // Pass context to the client
+        );
+    }
 
-  if (!expenseId) {
-    throw new HttpsError("invalid-argument", "L'ID de la dépense est manquant.");
-  }
+    if (!expenseId) {
+        throw new HttpsError("invalid-argument", "L'ID de la dépense est manquant.");
+    }
 
-  // 2. Transaction to reverse changes
-  try {
-    await firestore.runTransaction(async (transaction) => {
-      // a. Find the inventory movement related to this expense
-      const movementsRef = firestore.collection("inventoryMovements");
-      const movementQuery = movementsRef.where("relatedDocId", "==", expenseId).limit(1);
-      const movementSnapshot = await transaction.get(movementQuery);
+    // 2. Transaction to reverse changes
+    try {
+        await firestore.runTransaction(async (transaction) => {
+            const expenseRef = firestore.collection("expenses").doc(expenseId);
+            const expenseDoc = await transaction.get(expenseRef);
 
-      if (movementSnapshot.empty) {
-        // If no movement is found, maybe it was already deleted or this is an old expense.
-        // We will just delete the expense itself.
-        logger.warn(`No inventory movement found for expenseId: ${expenseId}. Deleting expense only.`);
-        const expenseRef = firestore.collection("expenses").doc(expenseId);
-        transaction.delete(expenseRef);
-        return;
-      }
+            if (!expenseDoc.exists) {
+                throw new Error("Dépense non trouvée.");
+            }
 
-      const movementDoc = movementSnapshot.docs[0];
-      const movementData = movementDoc.data();
-      const {itemId, quantityChange} = movementData;
+            // Find related inventory movement
+            const movementsRef = firestore.collection("inventoryMovements");
+            const movementQuery = movementsRef.where("relatedDocId", "==", expenseId);
+            const movementSnapshot = await transaction.get(movementQuery);
 
-      if (!itemId || typeof quantityChange !== "number") {
-        throw new Error("Mouvement d'inventaire invalide trouvé.");
-      }
+            if (movementSnapshot.empty) {
+                logger.warn(`No inventory movement found for expenseId: ${expenseId}. Deleting expense only.`);
+                transaction.delete(expenseRef);
+                return;
+            }
 
-      // b. Get the inventory item to reverse the stock change
-      const itemRef = firestore.collection("inventoryItems").doc(itemId);
-      const itemDoc = await transaction.get(itemRef);
+            movementSnapshot.forEach(movementDoc => {
+                const movementData = movementDoc.data();
+                const { itemId, quantityChange } = movementData;
 
-      if (!itemDoc.exists) {
-        // If item does not exist, we can't update its stock. Log and proceed to delete expense/movement.
-        logger.error(`Inventory item ${itemId} not found for movement ${movementDoc.id}.`);
-      } else {
-        const currentQuantity = itemDoc.data()?.quantity || 0;
-        const newQuantity = currentQuantity - quantityChange;
-        transaction.update(itemRef, {quantity: newQuantity < 0 ? 0 : newQuantity});
-      }
+                if (!itemId || typeof quantityChange !== "number") {
+                    throw new Error(`Mouvement d'inventaire invalide (${movementDoc.id}).`);
+                }
 
-      // c. Delete the expense and the movement log
-      transaction.delete(movementDoc.ref);
-      transaction.delete(firestore.collection("expenses").doc(expenseId));
-    });
+                const itemRef = firestore.collection("inventoryItems").doc(itemId);
+                transaction.update(itemRef, {
+                    quantity: admin.firestore.FieldValue.increment(-quantityChange)
+                });
+                
+                transaction.delete(movementDoc.ref);
+            });
+            
+            transaction.delete(expenseRef);
+        });
 
-    logger.info(`Successfully deleted expense ${expenseId} and reversed inventory by user ${auth.uid}.`);
-    return {success: true, message: "L'achat a été supprimé et le stock a été mis à jour."};
-  } catch (error: any) {
-    logger.error("Error during procurement expense deletion transaction:", error);
-    throw new HttpsError("internal", error.message || "Une erreur est survenue lors de la suppression.");
-  }
+        logger.info(`Successfully deleted expense ${expenseId} and reversed inventory by user ${auth.uid}.`);
+        return { success: true, message: "L'achat a été supprimé et le stock a été mis à jour." };
+    } catch (error: any) {
+        logger.error("Error during procurement expense deletion transaction:", error);
+        
+        // Check if the error is due to a failed precondition (e.g., item not found during transaction)
+        if (error.code === 'ABORTED' || error.message.includes("not found")) {
+            throw new HttpsError("aborted", "L'opération a échoué car un article lié n'a pas pu être trouvé. Veuillez réessayer.");
+        }
+
+        throw new HttpsError("internal", error.message || "Une erreur est survenue lors de la suppression.");
+    }
 });

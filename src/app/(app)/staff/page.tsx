@@ -292,7 +292,7 @@ export default function StaffPage() {
                   <div className="grid gap-4 py-4 pr-6">
                       <div className="grid grid-cols-4 items-center gap-4">
                           <Label htmlFor="name" className="text-right">Nom</Label>
-                          <Input id="name" placeholder="ex: André Kabasele" value={currentStaffData.name} onChange={handleInputChange} className="col-span-3" />
+                          <Input id="name" placeholder="ex: Cédrick Makwala" value={currentStaffData.name} onChange={handleInputChange} className="col-span-3" />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                           <Label htmlFor="role" className="text-right">Rôle d'accès</Label>
@@ -314,7 +314,7 @@ export default function StaffPage() {
                         <>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="email" className="text-right">Email</Label>
-                                <Input id="email" type="email" placeholder="ex: andre.kabasele@example.com" value={newStaff.email} onChange={handleInputChange} className="col-span-3" />
+                                <Input id="email" type="email" placeholder="ex: cedrick.makwala@example.com" value={newStaff.email} onChange={handleInputChange} className="col-span-3" />
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="password" className="text-right">Mot de passe</Label>
@@ -432,11 +432,9 @@ export default function StaffPage() {
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent>
                                     <DropdownMenuItem onClick={() => handleEditClick(staff)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
-                                    {staff.email && (
                                     <DropdownMenuItem onClick={() => handleDeleteClick(staff.id, staff.name)} className="text-destructive">
                                         <Trash2 className="mr-2 h-4 w-4" /> Supprimer
                                     </DropdownMenuItem>
-                                    )}
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </TableCell>

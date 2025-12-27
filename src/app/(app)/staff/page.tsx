@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { PlusCircle, ArrowLeft, MoreHorizontal, Edit, Trash2, Eye, EyeOff } from "lucide-react";
+import { PlusCircle, ArrowLeft, MoreHorizontal, Edit, Trash2, Eye, EyeOff, ChevronsUpDown, Check } from "lucide-react";
 import Link from "next/link";
 import {
     Sheet,
@@ -35,6 +35,9 @@ import { createUserWithEmailAndPassword } from "firebase/auth";
 import { FirebaseError } from "firebase/app";
 import { useDeleteUserAccount } from "@/firebase/functions";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
+import { cn } from "@/lib/utils";
 
 export default function StaffPage() {
     const { auth, firestore } = useFirebase();
@@ -57,6 +60,7 @@ export default function StaffPage() {
     const [filterEmployeeId, setFilterEmployeeId] = useState<string | null>(null);
     const [showPassword, setShowPassword] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
+    const [isComboBoxOpen, setIsComboBoxOpen] = useState(false);
     
     // Pagination state
     const [currentPage, setCurrentPage] = useState(1);
@@ -502,17 +506,62 @@ export default function StaffPage() {
               <CardDescription>Horaires pour les prochains jours. <Link href="/schedule" className="text-primary underline">Voir le planning complet</Link></CardDescription>
             </div>
             <div className="flex w-full md:w-auto items-center gap-2">
-                 <Select value={filterEmployeeId || 'all'} onValueChange={(value) => setFilterEmployeeId(value === 'all' ? null : value)}>
-                    <SelectTrigger className="w-full md:w-[200px]">
-                        <SelectValue placeholder="Filtrer par employé" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="all">Tous les employés</SelectItem>
-                        {staffData?.map(staff => (
-                            <SelectItem key={staff.id} value={staff.id}>{staff.name}</SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                 <Popover open={isComboBoxOpen} onOpenChange={setIsComboBoxOpen}>
+                    <PopoverTrigger asChild>
+                        <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={isComboBoxOpen}
+                        className="w-full md:w-[200px] justify-between"
+                        >
+                        {filterEmployeeId
+                            ? staffData?.find((staff) => staff.id === filterEmployeeId)?.name
+                            : "Filtrer par employé..."}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[200px] p-0">
+                        <Command>
+                        <CommandInput placeholder="Rechercher..." />
+                        <CommandEmpty>Aucun employé trouvé.</CommandEmpty>
+                        <CommandGroup>
+                            <CommandItem
+                                value="all"
+                                onSelect={() => {
+                                    setFilterEmployeeId(null);
+                                    setIsComboBoxOpen(false);
+                                }}
+                            >
+                                <Check
+                                    className={cn(
+                                        "mr-2 h-4 w-4",
+                                        !filterEmployeeId ? "opacity-100" : "opacity-0"
+                                    )}
+                                />
+                                Tous les employés
+                            </CommandItem>
+                            {staffData?.map((staff) => (
+                            <CommandItem
+                                key={staff.id}
+                                value={staff.name}
+                                onSelect={() => {
+                                    setFilterEmployeeId(staff.id);
+                                    setIsComboBoxOpen(false);
+                                }}
+                            >
+                                <Check
+                                className={cn(
+                                    "mr-2 h-4 w-4",
+                                    filterEmployeeId === staff.id ? "opacity-100" : "opacity-0"
+                                )}
+                                />
+                                {staff.name}
+                            </CommandItem>
+                            ))}
+                        </CommandGroup>
+                        </Command>
+                    </PopoverContent>
+                </Popover>
                 <Button asChild><Link href="/schedule">Gérer le planning</Link></Button>
             </div>
           </CardHeader>
@@ -552,5 +601,7 @@ export default function StaffPage() {
     </div>
   );
 }
+
+    
 
     

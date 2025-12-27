@@ -6,6 +6,7 @@
 
 import { getFunctions, httpsCallable } from 'firebase/functions';
 import { useFirebase } from '@/firebase';
+import type { Expense } from '@/lib/types';
 
 // Type definitions for the callable function
 interface DeleteUserParams {
@@ -50,5 +51,33 @@ export function useDeleteProcurementExpense() {
     const { firebaseApp } = useFirebase();
     const functions = getFunctions(firebaseApp);
     return httpsCallable<DeleteProcurementParams, DeleteProcurementResult>(functions, 'deleteProcurementExpense');
+}
+
+
+// Types for updateProcurementExpense function
+interface UpdateProcurementParams {
+  expenseId: string;
+  updates: Partial<Omit<Expense, 'id' | 'category'>>;
+  newMovement: {
+    ingredientId: string;
+    ingredientName: string;
+    quantityChange: number;
+  };
+}
+
+interface UpdateProcurementResult {
+  success: boolean;
+  message: string;
+}
+
+
+/**
+ * Provides a hook to get a callable reference to the `updateProcurementExpense` Cloud Function.
+ * @returns A function to call the `updateProcurementExpense` Cloud Function.
+ */
+export function useUpdateProcurementExpense() {
+    const { firebaseApp } = useFirebase();
+    const functions = getFunctions(firebaseApp);
+    return httpsCallable<UpdateProcurementParams, UpdateProcurementResult>(functions, 'updateProcurementExpense');
 }
     

@@ -44,7 +44,7 @@ import { addDocumentNonBlocking, deleteDocumentNonBlocking, updateDocumentNonBlo
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { useUserPermissions } from '@/lib/permissions';
-import { useDeleteProcurementExpense } from '@/firebase/functions';
+import { useDeleteProcurementExpense, useUpdateProcurementExpense } from '@/firebase/functions';
 import { errorEmitter } from '@/firebase/error-emitter';
 
 type ProcurementItem = {
@@ -63,6 +63,8 @@ export default function ProcurementPage() {
     const { userRole } = useUserPermissions();
     const isReadOnly = !['Manager', 'RAF', 'Responsable PEC'].includes(userRole || '');
     const deleteProcurementExpense = useDeleteProcurementExpense();
+    const updateProcurementExpense = useUpdateProcurementExpense();
+
 
     const expensesQuery = useMemoFirebase(() => {
         if (!firestore) return null;
@@ -155,55 +157,87 @@ export default function ProcurementPage() {
         const currentExpense = editingExpense || newExpense;
 
         if (currentExpense.category === 'Matières premières') {
-            if(editingExpense) {
-                toast({ variant: 'destructive', title: "Modification non supportée", description: "La modification des achats de matières premières n'est pas encore implémentée." });
-                return;
-            }
-
-            const batch = writeBatch(firestore);
-
-            for (const item of procurementItems) {
-                const quantityChange = parseFloat(item.quantity);
+            if (editingExpense) {
+                // Logic for UPDATING a procurement expense
+                const item = procurementItems[0];
+                const quantity = parseFloat(item.quantity);
                 const price = parseFloat(item.price);
                 const ingredient = ingredientsData?.find(i => i.id === item.ingredientId);
-
-                if (!ingredient || isNaN(quantityChange) || quantityChange <= 0 || isNaN(price) || price <= 0) {
-                    continue; // Skip invalid items
+    
+                if (!ingredient || isNaN(quantity) || quantity <= 0 || isNaN(price) || price <= 0) {
+                    toast({ variant: 'destructive', title: 'Erreur', description: 'Données de l\'article invalides.' });
+                    return;
+                }
+    
+                try {
+                    const result = await updateProcurementExpense({
+                        expenseId: editingExpense.id,
+                        updates: {
+                            date: currentExpense.date,
+                            description: `Achat - ${ingredient.name} (${quantity} ${ingredient.unit})`,
+                            amount: price,
+                            account: procurementAccount,
+                        },
+                        newMovement: {
+                            ingredientId: ingredient.id,
+                            ingredientName: ingredient.name,
+                            quantityChange: quantity,
+                        }
+                    });
+                    if (result.data.success) {
+                        toast({ title: 'Succès', description: result.data.message });
+                    }
+                } catch (error: any) {
+                    toast({ variant: 'destructive', title: 'Erreur de mise à jour', description: error.message || "Une erreur est survenue." });
                 }
 
-                const expenseDocRef = doc(collection(firestore, 'expenses'));
-                const expenseData: Omit<Expense, 'id'> = {
-                    date: newExpense.date,
-                    description: `Achat - ${ingredient.name} (${quantityChange} ${ingredient.unit})`,
-                    category: 'Matières premières',
-                    amount: price,
-                    account: procurementAccount,
-                };
-                batch.set(expenseDocRef, expenseData);
+            } else {
+                 // Logic for CREATING a new procurement expense
+                const batch = writeBatch(firestore);
 
-                const inventoryDocRef = doc(firestore, 'inventoryItems', ingredient.id);
-                const newQuantity = (ingredient.quantity || 0) + quantityChange;
-                batch.update(inventoryDocRef, { quantity: newQuantity });
+                for (const item of procurementItems) {
+                    const quantityChange = parseFloat(item.quantity);
+                    const price = parseFloat(item.price);
+                    const ingredient = ingredientsData?.find(i => i.id === item.ingredientId);
 
-                const movementDocRef = doc(collection(firestore, 'inventoryMovements'));
-                const movementData: Omit<InventoryMovement, 'id'> = {
-                    date: newExpense.date,
-                    itemId: ingredient.id,
-                    itemName: ingredient.name,
-                    type: 'Achat',
-                    quantityChange: quantityChange,
-                    newQuantity: newQuantity,
-                    relatedDocId: expenseDocRef.id
-                };
-                batch.set(movementDocRef, movementData);
-            }
+                    if (!ingredient || isNaN(quantityChange) || quantityChange <= 0 || isNaN(price) || price <= 0) {
+                        continue; // Skip invalid items
+                    }
 
-            try {
-                await batch.commit();
-                toast({ title: 'Succès', description: 'Les achats de matières premières ont été enregistrés.' });
-            } catch (error) {
-                console.error("Failed to commit batch for procurement:", error);
-                toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible d\'enregistrer les achats.' });
+                    const expenseDocRef = doc(collection(firestore, 'expenses'));
+                    const expenseData: Omit<Expense, 'id'> = {
+                        date: newExpense.date,
+                        description: `Achat - ${ingredient.name} (${quantityChange} ${ingredient.unit})`,
+                        category: 'Matières premières',
+                        amount: price,
+                        account: procurementAccount,
+                    };
+                    batch.set(expenseDocRef, expenseData);
+
+                    const inventoryDocRef = doc(firestore, 'inventoryItems', ingredient.id);
+                    const newQuantity = (ingredient.quantity || 0) + quantityChange;
+                    batch.update(inventoryDocRef, { quantity: newQuantity });
+
+                    const movementDocRef = doc(collection(firestore, 'inventoryMovements'));
+                    const movementData: Omit<InventoryMovement, 'id'> = {
+                        date: newExpense.date,
+                        itemId: ingredient.id,
+                        itemName: ingredient.name,
+                        type: 'Achat',
+                        quantityChange: quantityChange,
+                        newQuantity: newQuantity,
+                        relatedDocId: expenseDocRef.id
+                    };
+                    batch.set(movementDocRef, movementData);
+                }
+
+                try {
+                    await batch.commit();
+                    toast({ title: 'Succès', description: 'Les achats de matières premières ont été enregistrés.' });
+                } catch (error) {
+                    console.error("Failed to commit batch for procurement:", error);
+                    toast({ variant: 'destructive', title: 'Erreur', description: 'Impossible d\'enregistrer les achats.' });
+                }
             }
         } else {
             // Handle other expense categories
@@ -237,10 +271,29 @@ export default function ProcurementPage() {
         setIsDialogOpen(false);
     };
 
-    const openDialog = (expense: Expense | null = null) => {
+    const openDialog = async (expense: Expense | null = null) => {
         if (expense) {
             setEditingExpense({ ...expense, amount: String(expense.amount) });
-            setNewExpense({ date: expense.date, description: expense.description, category: expense.category, amount: String(expense.amount), account: expense.account });
+            if (expense.category === 'Matières premières') {
+                // Find related movement to pre-fill form
+                const movementsRef = collection(firestore, 'inventoryMovements');
+                const q = query(movementsRef, where("relatedDocId", "==", expense.id));
+                const querySnapshot = await getDocs(q);
+                if (!querySnapshot.empty) {
+                    const movement = querySnapshot.docs[0].data() as InventoryMovement;
+                    setProcurementItems([{
+                        ingredientId: movement.itemId,
+                        quantity: String(movement.quantityChange),
+                        price: String(expense.amount),
+                    }]);
+                } else {
+                    // Fallback if no movement found
+                     setProcurementItems([{ ingredientId: '', quantity: '', price: String(expense.amount) }]);
+                }
+                setProcurementAccount(expense.account);
+            } else {
+                setNewExpense({ date: expense.date, description: expense.description, category: expense.category, amount: String(expense.amount), account: expense.account });
+            }
         } else {
             setEditingExpense(null);
             setNewExpense({ date: new Date().toISOString().substring(0, 10), description: '', category: '', amount: '', account: 'Caisse' });
@@ -276,7 +329,14 @@ export default function ProcurementPage() {
     };
     
     const currentData = editingExpense || newExpense;
-    const accountValue = currentData.category === 'Matières premières' ? procurementAccount : currentData.account;
+    let accountValue: AccountType = 'Caisse';
+    if(editingExpense) {
+        accountValue = editingExpense.account;
+    } else if(currentData.category === 'Matières premières') {
+        accountValue = procurementAccount;
+    } else {
+        accountValue = currentData.account;
+    }
 
 
     return (
@@ -312,11 +372,11 @@ export default function ProcurementPage() {
                             <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="date" className="text-right">Date</Label>
-                                    <Input id="date" type="date" value={(editingExpense || newExpense).date.substring(0, 10)} onChange={handleInputChange} className="col-span-3" />
+                                    <Input id="date" type="date" value={(currentData).date.substring(0, 10)} onChange={handleInputChange} className="col-span-3" />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="category" className="text-right">Catégorie</Label>
-                                    <Select value={(editingExpense || newExpense).category} onValueChange={handleCategoryChange}>
+                                    <Select value={currentData.category} onValueChange={handleCategoryChange}>
                                         <SelectTrigger className="col-span-3">
                                             <SelectValue placeholder="Sélectionnez une catégorie" />
                                         </SelectTrigger>
@@ -341,7 +401,7 @@ export default function ProcurementPage() {
                                     </Select>
                                 </div>
 
-                                {(editingExpense || newExpense).category === 'Matières premières' ? (
+                                {currentData.category === 'Matières premières' ? (
                                     <>
                                         <div className="my-4 border-t"></div>
                                         <h3 className="font-medium text-lg mb-2">Détails des Ingrédients</h3>
@@ -361,11 +421,11 @@ export default function ProcurementPage() {
                                                 </div>
                                                 <div className="col-span-3">
                                                     <Label htmlFor={`quantity-${index}`} className="text-xs">Quantité</Label>
-                                                    <Input id={`quantity-${index}`} type="number" placeholder="0" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} disabled={!!editingExpense} />
+                                                    <Input id={`quantity-${index}`} type="number" placeholder="0" value={item.quantity} onChange={e => handleItemChange(index, 'quantity', e.target.value)} />
                                                 </div>
                                                 <div className="col-span-3">
                                                     <Label htmlFor={`price-${index}`} className="text-xs">Prix Total</Label>
-                                                    <Input id={`price-${index}`} type="number" placeholder="0.00" value={item.price} onChange={e => handleItemChange(index, 'price', e.target.value)} disabled={!!editingExpense}/>
+                                                    <Input id={`price-${index}`} type="number" placeholder="0.00" value={item.price} onChange={e => handleItemChange(index, 'price', e.target.value)} />
                                                 </div>
                                                 <div className="col-span-1 flex items-end">
                                                     {procurementItems.length > 1 && (
@@ -387,11 +447,11 @@ export default function ProcurementPage() {
                                     <>
                                         <div className="grid grid-cols-4 items-center gap-4">
                                             <Label htmlFor="description" className="text-right">Description</Label>
-                                            <Input id="description" placeholder="ex: Facture électricité SNEL" value={(editingExpense || newExpense).description} onChange={handleInputChange} className="col-span-3" />
+                                            <Input id="description" placeholder="ex: Facture électricité SNEL" value={currentData.description} onChange={handleInputChange} className="col-span-3" />
                                         </div>
                                         <div className="grid grid-cols-4 items-center gap-4">
                                             <Label htmlFor="amount" className="text-right">Montant</Label>
-                                            <Input id="amount" type="number" placeholder="0.00" value={(editingExpense || newExpense).amount} onChange={handleInputChange} className="col-span-3" />
+                                            <Input id="amount" type="number" placeholder="0.00" value={currentData.amount as string} onChange={handleInputChange} className="col-span-3" />
                                         </div>
                                     </>
                                 )}
@@ -479,7 +539,7 @@ export default function ProcurementPage() {
                                                     <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent>
-                                                    <DropdownMenuItem onClick={() => openDialog(expense)} disabled={expense.category === 'Matières premières'}>
+                                                    <DropdownMenuItem onClick={() => openDialog(expense)}>
                                                         <Edit className="mr-2 h-4 w-4" /> Modifier
                                                     </DropdownMenuItem>
                                                     <AlertDialog>

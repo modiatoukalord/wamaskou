@@ -191,3 +191,82 @@ export const deleteProcurementExpense = onCall(async (request) => {
         throw new HttpsError("internal", error.message || "Une erreur est survenue lors de la suppression.");
     }
 });
+
+
+/**
+ * Updates a procurement expense and adjusts inventory accordingly.
+ */
+export const updateProcurementExpense = onCall(async (request) => {
+    const { auth, data } = request;
+    const { expenseId, updates, newMovement } = data;
+
+    if (!auth) {
+        throw new HttpsError("unauthenticated", "Vous devez être authentifié.");
+    }
+
+    const callerDoc = await firestore.collection("employees").doc(auth.uid).get();
+    const callerRole = callerDoc.data()?.role;
+    if (callerRole !== "Manager" && callerRole !== "RAF" && callerRole !== "Responsable PEC") {
+        throw new HttpsError("permission-denied", "Permissions insuffisantes pour cette action.");
+    }
+
+    if (!expenseId || !updates || !newMovement) {
+        throw new HttpsError("invalid-argument", "Les arguments de la fonction sont incomplets.");
+    }
+
+    try {
+        await firestore.runTransaction(async (transaction) => {
+            const expenseRef = firestore.collection("expenses").doc(expenseId);
+            const movementQuery = firestore.collection("inventoryMovements").where("relatedDocId", "==", expenseId);
+            
+            // 1. Get old movement to revert it
+            const oldMovementSnapshot = await transaction.get(movementQuery);
+            if (oldMovementSnapshot.empty) {
+                throw new Error("Mouvement d'inventaire original non trouvé.");
+            }
+            const oldMovementDoc = oldMovementSnapshot.docs[0];
+            const oldMovementData = oldMovementDoc.data();
+            const { itemId: oldItemId, quantityChange: oldQuantityChange } = oldMovementData;
+            
+            if (!oldItemId || typeof oldQuantityChange !== "number") {
+                throw new Error("Ancien mouvement d'inventaire invalide.");
+            }
+
+            const oldItemRef = firestore.collection("inventoryItems").doc(oldItemId);
+            
+            // 2. Revert old stock change
+            transaction.update(oldItemRef, {
+                quantity: admin.firestore.FieldValue.increment(-oldQuantityChange)
+            });
+
+            // 3. Apply new stock change
+            const newItemRef = firestore.collection("inventoryItems").doc(newMovement.ingredientId);
+            transaction.update(newItemRef, {
+                quantity: admin.firestore.FieldValue.increment(newMovement.quantityChange)
+            });
+
+            // 4. Update the expense document
+            transaction.update(expenseRef, updates);
+
+            // 5. Update the inventory movement document
+            const { newQuantity: oldDocNewQuantity, ...restOfOldMovement } = oldMovementData; // remove old newQuantity
+            const newDoc = await transaction.get(newItemRef);
+            const newItemQuantity = newDoc.data()?.quantity || 0;
+
+            transaction.update(oldMovementDoc.ref, {
+                ...restOfOldMovement,
+                itemId: newMovement.ingredientId,
+                itemName: newMovement.ingredientName,
+                quantityChange: newMovement.quantityChange,
+                date: updates.date, // Also update date on movement
+                newQuantity: newItemQuantity + newMovement.quantityChange
+            });
+        });
+
+        logger.info(`Successfully updated expense ${expenseId} and inventory by user ${auth.uid}.`);
+        return { success: true, message: "L'achat et le stock ont été mis à jour avec succès." };
+    } catch (error: any) {
+        logger.error(`Error updating procurement expense ${expenseId}:`, error);
+        throw new HttpsError("internal", error.message || "Une erreur est survenue lors de la mise à jour.");
+    }
+});

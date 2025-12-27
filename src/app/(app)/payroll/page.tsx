@@ -4,7 +4,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Landmark, Send, DollarSign, X, MoreHorizontal, Edit, Trash2, ChevronDown } from "lucide-react";
+import { ArrowLeft, Landmark, Send, DollarSign, X, MoreHorizontal, Edit, Trash2, ChevronDown, Check, ChevronsUpDown } from "lucide-react";
 import Link from "next/link";
 import {
     Dialog,
@@ -35,6 +35,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useUserPermissions } from "@/lib/permissions";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
+import { cn } from "@/lib/utils";
 
 const accountTypes: AccountType[] = ['Caisse', 'Banque', 'Espèce'];
 
@@ -63,6 +66,7 @@ export default function PayrollPage() {
   const [paymentAccount, setPaymentAccount] = useState<AccountType>('Banque');
 
   const [filterEmployeeId, setFilterEmployeeId] = useState<string | null>(null);
+  const [isComboBoxOpen, setIsComboBoxOpen] = useState(false);
 
   const totalPaidThisMonth = useMemo(() => {
     if (!payrollTransactions) return 0;
@@ -190,7 +194,7 @@ export default function PayrollPage() {
 
       <Collapsible asChild>
         <Card>
-          <CollapsibleTrigger className="w-full">
+          <CollapsibleTrigger className="w-full group">
             <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
               <div>
                 <CardTitle className="font-headline">Détails de la Paie par Employé</CardTitle>
@@ -287,17 +291,62 @@ export default function PayrollPage() {
                     <CardDescription>Liste des derniers paiements effectués.</CardDescription>
                 </div>
                 <div className="flex items-center gap-2">
-                    <Select value={filterEmployeeId || 'all'} onValueChange={(value) => setFilterEmployeeId(value === 'all' ? null : value)}>
-                        <SelectTrigger className="w-[250px]">
-                            <SelectValue placeholder="Filtrer par employé" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">Tous les employés</SelectItem>
-                            {staffData?.map(staff => (
-                                <SelectItem key={staff.id} value={staff.id}>{staff.name}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    <Popover open={isComboBoxOpen} onOpenChange={setIsComboBoxOpen}>
+                        <PopoverTrigger asChild>
+                            <Button
+                            variant="outline"
+                            role="combobox"
+                            aria-expanded={isComboBoxOpen}
+                            className="w-[250px] justify-between"
+                            >
+                            {filterEmployeeId
+                                ? staffData?.find((staff) => staff.id === filterEmployeeId)?.name
+                                : "Filtrer par employé..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[250px] p-0">
+                            <Command>
+                            <CommandInput placeholder="Rechercher un employé..." />
+                            <CommandEmpty>Aucun employé trouvé.</CommandEmpty>
+                            <CommandGroup>
+                                <CommandItem
+                                    value="all"
+                                    onSelect={() => {
+                                        setFilterEmployeeId(null);
+                                        setIsComboBoxOpen(false);
+                                    }}
+                                >
+                                    <Check
+                                        className={cn(
+                                            "mr-2 h-4 w-4",
+                                            !filterEmployeeId ? "opacity-100" : "opacity-0"
+                                        )}
+                                    />
+                                    Tous les employés
+                                </CommandItem>
+                                {staffData?.map((staff) => (
+                                <CommandItem
+                                    key={staff.id}
+                                    value={staff.name}
+                                    onSelect={() => {
+                                        setFilterEmployeeId(staff.id);
+                                        setIsComboBoxOpen(false);
+                                    }}
+                                >
+                                    <Check
+                                    className={cn(
+                                        "mr-2 h-4 w-4",
+                                        filterEmployeeId === staff.id ? "opacity-100" : "opacity-0"
+                                    )}
+                                    />
+                                    {staff.name}
+                                </CommandItem>
+                                ))}
+                            </CommandGroup>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
                      {filterEmployeeId && (
                         <Button variant="ghost" onClick={() => setFilterEmployeeId(null)}>
                             <X className="mr-2 h-4 w-4" />
@@ -419,3 +468,5 @@ export default function PayrollPage() {
     </div>
   );
 }
+
+    

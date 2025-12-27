@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -316,10 +317,10 @@ export default function ProcurementPage() {
                 }
             } catch (error: any) {
                 // The cloud function now throws an HttpsError which contains the permission details
-                 if (error.code === 'permission-denied' || (error.code === 'functions/internal' && error.details)) {
+                 if (error.code === 'permission-denied') {
                     // This is our custom permission error from the backend
                     const permissionError = new FirestorePermissionError({
-                        operation: 'write', // Simplified for client
+                        operation: 'delete', // Simplified for client
                         path: `expenses/${expense.id}`
                     });
                     errorEmitter.emit('permission-error', permissionError);
@@ -434,7 +435,7 @@ export default function ProcurementPage() {
                                                 </div>
                                                 <div className="col-span-1 flex items-end">
                                                     {procurementItems.length > 1 && (
-                                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8" disabled={!!editingExpense}>
+                                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-9 w-9" disabled={!!editingExpense}>
                                                             <X className="h-4 w-4" />
                                                         </Button>
                                                     )}
@@ -541,7 +542,7 @@ export default function ProcurementPage() {
                                         <TableCell className="text-center">
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="icon"><MoreHorizontal /></Button>
+                                                    <Button variant="ghost" size="icon" disabled={!isManager && expense.category === 'Matières premières'}><MoreHorizontal /></Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent>
                                                     <DropdownMenuItem onClick={() => openDialog(expense)}>
@@ -549,7 +550,7 @@ export default function ProcurementPage() {
                                                     </DropdownMenuItem>
                                                     <AlertDialog>
                                                         <AlertDialogTrigger asChild>
-                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive" disabled={!isManager && expense.category === 'Matières premières'}>
+                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive" disabled={!isManager}>
                                                                 <Trash2 className="mr-2 h-4 w-4" /> Supprimer
                                                             </DropdownMenuItem>
                                                         </AlertDialogTrigger>

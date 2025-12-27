@@ -4,7 +4,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ArrowLeft, Landmark, Send, DollarSign, X, MoreHorizontal, Edit, Trash2 } from "lucide-react";
+import { ArrowLeft, Landmark, Send, DollarSign, X, MoreHorizontal, Edit, Trash2, ChevronDown } from "lucide-react";
 import Link from "next/link";
 import {
     Dialog,
@@ -34,6 +34,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { useUserPermissions } from "@/lib/permissions";
 import { Badge } from "@/components/ui/badge";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 const accountTypes: AccountType[] = ['Caisse', 'Banque', 'Espèce'];
 
@@ -187,87 +188,96 @@ export default function PayrollPage() {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="font-headline">Détails de la Paie par Employé</CardTitle>
-          <CardDescription>Salaires et taux pour la période actuelle.</CardDescription>
-        </CardHeader>
-        <CardContent>
-           <Dialog open={isPayDialogOpen} onOpenChange={setIsPayDialogOpen}>
-                <Table>
-                    <TableHeader>
-                    <TableRow>
-                        <TableHead>Nom</TableHead>
-                        <TableHead>Rôle</TableHead>
-                        <TableHead className="text-right">Volume Horaire</TableHead>
-                        <TableHead className="text-right">Salaire Mensuel</TableHead>
-                        {!isReadOnly && <TableHead className="text-center">Actions</TableHead>}
-                    </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                    {isLoadingStaff ? (
-                      <TableRow><TableCell colSpan={5} className="text-center">Chargement...</TableCell></TableRow>
-                    ) : (staffData || []).map((staff) => (
-                        <TableRow key={staff.id}>
-                        <TableCell className="font-medium">{staff.name}</TableCell>
-                        <TableCell>{staff.role}</TableCell>
-                        <TableCell className="text-right">{staff.contractHours ? `${staff.contractHours}h/mois` : 'N/A'}</TableCell>
-                        <TableCell className="text-right font-medium">{staff.monthlySalary ? `${staff.monthlySalary.toLocaleString('fr-FR')} Fcfa` : 'N/A'}</TableCell>
-                        {!isReadOnly && (
-                          <TableCell className="text-center">
-                              <DialogTrigger asChild>
-                                  <Button variant="outline" size="sm" onClick={() => handlePayClick(staff)}>
-                                      <Send className="mr-2 h-3 w-3" />
-                                      Payer
-                                  </Button>
-                              </DialogTrigger>
-                          </TableCell>
-                        )}
+      <Collapsible asChild>
+        <Card>
+          <CollapsibleTrigger className="w-full">
+            <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
+              <div>
+                <CardTitle className="font-headline">Détails de la Paie par Employé</CardTitle>
+                <CardDescription>Salaires et taux pour la période actuelle.</CardDescription>
+              </div>
+              <ChevronDown className="h-4 w-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+            </CardHeader>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <CardContent>
+              <Dialog open={isPayDialogOpen} onOpenChange={setIsPayDialogOpen}>
+                    <Table>
+                        <TableHeader>
+                        <TableRow>
+                            <TableHead>Nom</TableHead>
+                            <TableHead>Rôle</TableHead>
+                            <TableHead className="text-right">Volume Horaire</TableHead>
+                            <TableHead className="text-right">Salaire Mensuel</TableHead>
+                            {!isReadOnly && <TableHead className="text-center">Actions</TableHead>}
                         </TableRow>
-                    ))}
-                    </TableBody>
-                </Table>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle className="font-headline">Payer {selectedStaff?.name}</DialogTitle>
-                        <DialogDescription>
-                            Confirmez le montant du paiement et ajoutez une note si nécessaire.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label htmlFor="amount" className="text-right">Montant</Label>
-                            <Input id="amount" type="number" value={paymentAmount} onChange={(e) => setPaymentAmount(e.target.value)} className="col-span-3" />
+                        </TableHeader>
+                        <TableBody>
+                        {isLoadingStaff ? (
+                          <TableRow><TableCell colSpan={5} className="text-center">Chargement...</TableCell></TableRow>
+                        ) : (staffData || []).map((staff) => (
+                            <TableRow key={staff.id}>
+                            <TableCell className="font-medium">{staff.name}</TableCell>
+                            <TableCell>{staff.role}</TableCell>
+                            <TableCell className="text-right">{staff.contractHours ? `${staff.contractHours}h/mois` : 'N/A'}</TableCell>
+                            <TableCell className="text-right font-medium">{staff.monthlySalary ? `${staff.monthlySalary.toLocaleString('fr-FR')} Fcfa` : 'N/A'}</TableCell>
+                            {!isReadOnly && (
+                              <TableCell className="text-center">
+                                  <DialogTrigger asChild>
+                                      <Button variant="outline" size="sm" onClick={() => handlePayClick(staff)}>
+                                          <Send className="mr-2 h-3 w-3" />
+                                          Payer
+                                      </Button>
+                                  </DialogTrigger>
+                              </TableCell>
+                            )}
+                            </TableRow>
+                        ))}
+                        </TableBody>
+                    </Table>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle className="font-headline">Payer {selectedStaff?.name}</DialogTitle>
+                            <DialogDescription>
+                                Confirmez le montant du paiement et ajoutez une note si nécessaire.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="amount" className="text-right">Montant</Label>
+                                <Input id="amount" type="number" value={paymentAmount} onChange={(e) => setPaymentAmount(e.target.value)} className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="date" className="text-right">Date</Label>
+                                <Input id="date" type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="note" className="text-right">Note</Label>
+                                <Input id="note" placeholder="ex: Avance sur salaire" value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} className="col-span-3" />
+                            </div>
+                            <div className="grid grid-cols-4 items-center gap-4">
+                                <Label htmlFor="account" className="text-right">Compte</Label>
+                                <Select value={paymentAccount} onValueChange={(value: AccountType) => setPaymentAccount(value)}>
+                                    <SelectTrigger className="col-span-3">
+                                        <SelectValue placeholder="Sélectionnez un compte" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {accountTypes.map(acc => (
+                                            <SelectItem key={acc} value={acc}>{acc}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
                         </div>
-                         <div className="grid grid-cols-4 items-center gap-4">
-                            <Label htmlFor="date" className="text-right">Date</Label>
-                            <Input id="date" type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} className="col-span-3" />
-                        </div>
-                         <div className="grid grid-cols-4 items-center gap-4">
-                            <Label htmlFor="note" className="text-right">Note</Label>
-                            <Input id="note" placeholder="ex: Avance sur salaire" value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} className="col-span-3" />
-                        </div>
-                         <div className="grid grid-cols-4 items-center gap-4">
-                            <Label htmlFor="account" className="text-right">Compte</Label>
-                             <Select value={paymentAccount} onValueChange={(value: AccountType) => setPaymentAccount(value)}>
-                                <SelectTrigger className="col-span-3">
-                                    <SelectValue placeholder="Sélectionnez un compte" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {accountTypes.map(acc => (
-                                        <SelectItem key={acc} value={acc}>{acc}</SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <Button type="submit" onClick={handleConfirmPayment}>Confirmer le paiement</Button>
-                    </DialogFooter>
-                </DialogContent>
-           </Dialog>
-        </CardContent>
-      </Card>
+                        <DialogFooter>
+                            <Button type="submit" onClick={handleConfirmPayment}>Confirmer le paiement</Button>
+                        </DialogFooter>
+                    </DialogContent>
+              </Dialog>
+            </CardContent>
+          </CollapsibleContent>
+        </Card>
+      </Collapsible>
       
       <Card>
         <CardHeader>

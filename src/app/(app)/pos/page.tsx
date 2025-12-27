@@ -444,7 +444,7 @@ export default function POSPerformancePage() {
                                     ) : (
                                         <div className="grid grid-cols-4 items-center gap-4">
                                             <Label htmlFor="customerName" className="text-right">Nom du Client</Label>
-                                            <Input id="customerName" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="col-span-3" placeholder="Saisir le nom du client"/>
+                                            <Input id="customerName" value={customerName} onChange={(e) => setCustomerName(e.target.value)} className="col-span-3" placeholder="ex: Cédrick Makwala"/>
                                         </div>
                                     )}
                                     <div className="grid grid-cols-4 items-center gap-4">

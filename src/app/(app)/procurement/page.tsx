@@ -381,7 +381,7 @@ export default function ProcurementPage() {
                                     <>
                                         <div className="grid grid-cols-4 items-center gap-4">
                                             <Label htmlFor="description" className="text-right">Description</Label>
-                                            <Input id="description" placeholder="ex: Facture d'électricité" value={(editingExpense || newExpense).description} onChange={handleInputChange} className="col-span-3" />
+                                            <Input id="description" placeholder="ex: Facture électricité SNEL" value={(editingExpense || newExpense).description} onChange={handleInputChange} className="col-span-3" />
                                         </div>
                                         <div className="grid grid-cols-4 items-center gap-4">
                                             <Label htmlFor="amount" className="text-right">Montant</Label>

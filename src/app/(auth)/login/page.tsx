@@ -86,7 +86,7 @@ export default function LoginPage() {
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="login-email">Email</Label>
-                <Input id="login-email" type="email" placeholder="email@example.com" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} />
+                <Input id="login-email" type="email" placeholder="ex: nom.prenom@wamas.cd" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="login-password">Mot de passe</Label>
@@ -123,11 +123,11 @@ export default function LoginPage() {
             <CardContent className="space-y-4">
                <div className="space-y-2">
                 <Label htmlFor="register-name">Nom complet</Label>
-                <Input id="register-name" placeholder="Jean Dupont" value={registerName} onChange={(e) => setRegisterName(e.target.value)} />
+                <Input id="register-name" placeholder="ex: Mwamba Ilunga" value={registerName} onChange={(e) => setRegisterName(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="register-email">Email</Label>
-                <Input id="register-email" type="email" placeholder="email@example.com" value={registerEmail} onChange={(e) => setRegisterEmail(e.target.value)} />
+                <Input id="register-email" type="email" placeholder="ex: nom.prenom@wamas.cd" value={registerEmail} onChange={(e) => setRegisterEmail(e.target.value)} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="register-password">Mot de passe</Label>

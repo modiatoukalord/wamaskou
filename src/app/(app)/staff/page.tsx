@@ -292,7 +292,7 @@ export default function StaffPage() {
                   <div className="grid gap-4 py-4 pr-6">
                       <div className="grid grid-cols-4 items-center gap-4">
                           <Label htmlFor="name" className="text-right">Nom</Label>
-                          <Input id="name" placeholder="ex: Jean Dupont" value={currentStaffData.name} onChange={handleInputChange} className="col-span-3" />
+                          <Input id="name" placeholder="ex: André Kabasele" value={currentStaffData.name} onChange={handleInputChange} className="col-span-3" />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                           <Label htmlFor="role" className="text-right">Rôle d'accès</Label>
@@ -314,7 +314,7 @@ export default function StaffPage() {
                         <>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="email" className="text-right">Email</Label>
-                                <Input id="email" type="email" placeholder="ex: email@example.com" value={newStaff.email} onChange={handleInputChange} className="col-span-3" />
+                                <Input id="email" type="email" placeholder="ex: andre.kabasele@example.com" value={newStaff.email} onChange={handleInputChange} className="col-span-3" />
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="password" className="text-right">Mot de passe</Label>
@@ -366,7 +366,7 @@ export default function StaffPage() {
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                           <Label htmlFor="phone" className="text-right">Téléphone</Label>
-                          <Input id="phone" type="tel" placeholder="ex: 123-456-7890" value={currentStaffData.phone || ''} onChange={handleInputChange} className="col-span-3" />
+                          <Input id="phone" type="tel" placeholder="ex: +243 81 234 5678" value={currentStaffData.phone || ''} onChange={handleInputChange} className="col-span-3" />
                       </div>
                       <div className="grid grid-cols-4 items-center gap-4">
                           <Label htmlFor="contractHours" className="text-right">Heures/mois</Label>

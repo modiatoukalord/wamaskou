@@ -266,11 +266,11 @@ export default function SettingsPage() {
                         <div className="grid gap-4 py-4">
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="name" className="text-right">Nom</Label>
-                                <Input id="name" value={newProduct.name} onChange={handleProductInputChange} className="col-span-3" />
+                                <Input id="name" value={newProduct.name} onChange={handleProductInputChange} className="col-span-3" placeholder="ex: Pain au chocolat"/>
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="category" className="text-right">Catégorie</Label>
-                                <Input id="category" value={newProduct.category} onChange={handleProductInputChange} className="col-span-3" />
+                                <Input id="category" value={newProduct.category} onChange={handleProductInputChange} className="col-span-3" placeholder="ex: Viennoiserie"/>
                             </div>
                              <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="price" className="text-right">Prix</Label>
@@ -345,7 +345,7 @@ export default function SettingsPage() {
                         <div className="grid gap-4 py-4">
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="name" className="text-right">Nom</Label>
-                                <Input id="name" value={newIngredient.name} onChange={handleIngredientInputChange} className="col-span-3" />
+                                <Input id="name" value={newIngredient.name} onChange={handleIngredientInputChange} className="col-span-3" placeholder="ex: Farine de blé"/>
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="unit" className="text-right">Unité</Label>
@@ -425,11 +425,11 @@ export default function SettingsPage() {
                         <div className="grid gap-4 py-4">
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="name" className="text-right">Nom</Label>
-                                <Input id="name" value={newPos.name} onChange={handlePosInputChange} className="col-span-3" />
+                                <Input id="name" value={newPos.name} onChange={handlePosInputChange} className="col-span-3" placeholder="ex: Boutique Limete"/>
                             </div>
                             <div className="grid grid-cols-4 items-center gap-4">
                                 <Label htmlFor="location" className="text-right">Emplacement</Label>
-                                <Input id="location" value={newPos.location} onChange={handlePosInputChange} className="col-span-3" />
+                                <Input id="location" value={newPos.location} onChange={handlePosInputChange} className="col-span-3" placeholder="ex: 123, Av. Lumumba, Limete"/>
                             </div>
                         </div>
                         <DialogFooter>
@@ -506,5 +506,3 @@ export default function SettingsPage() {
     </div>
   );
 }
-
-    

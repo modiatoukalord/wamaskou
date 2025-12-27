@@ -164,7 +164,7 @@ export default function RecipesPage() {
                             <div className="grid gap-6 py-4 max-h-[70vh] overflow-y-auto pr-4">
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="name" className="text-right">Nom</Label>
-                                    <Input id="name" value={newRecipe.name} onChange={(e) => setNewRecipe({...newRecipe, name: e.target.value})} className="col-span-3" placeholder="Ex: Croissant au beurre" />
+                                    <Input id="name" value={newRecipe.name} onChange={(e) => setNewRecipe({...newRecipe, name: e.target.value})} className="col-span-3" placeholder="ex: Pain au chocolat" />
                                 </div>
                                 <div className="grid grid-cols-4 items-center gap-4">
                                     <Label htmlFor="description" className="text-right">Description</Label>

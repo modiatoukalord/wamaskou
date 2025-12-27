@@ -251,7 +251,7 @@ export default function PayrollPage() {
                         </div>
                          <div className="grid grid-cols-4 items-center gap-4">
                             <Label htmlFor="note" className="text-right">Note</Label>
-                            <Input id="note" placeholder="ex: Prime de fin d'année" value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} className="col-span-3" />
+                            <Input id="note" placeholder="ex: Avance sur salaire" value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} className="col-span-3" />
                         </div>
                          <div className="grid grid-cols-4 items-center gap-4">
                             <Label htmlFor="account" className="text-right">Compte</Label>

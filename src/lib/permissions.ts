@@ -19,10 +19,10 @@ const allNavItems = [
   { href: '/reports', label: 'Rapports' },
   { href: '/cashflow', label: 'Flux de Trésorerie' },
   { href: '/payroll', label: 'Paie' },
-  { href: '/settings', label: 'Paramètres' },
-  { href: '/recipes', label: 'Recettes' },
   { href: '/transfers', label: 'Virements de Compte' },
   { href: '/journal', label: 'Journal' },
+  { href: '/settings', label: 'Paramètres' },
+  { href: '/recipes', label: 'Recettes' },
 ];
 
 
@@ -38,12 +38,12 @@ const defaultPermissions: Record<Role, Set<string>> = {
     ]),
     
     'Responsable PEC': new Set(allNavItems
-        .filter(item => !['/settings', '/staff', '/journal', '/transfers'].includes(item.href))
+        .filter(item => !['/settings', '/staff', '/journal', '/transfers', '/schedule'].includes(item.href))
         .map(item => item.href)),
 
     // Le RAF n'a accès à la plupart des pages en lecture seule, sauf personnel et paramètres.
     RAF: new Set(allNavItems
-        .filter(item => !['/settings', '/staff', '/journal', '/transfers'].includes(item.href))
+        .filter(item => !['/settings', '/staff'].includes(item.href))
         .map(item => item.href)),
 };
 
@@ -86,28 +86,17 @@ export function useUserPermissions() {
         
         // Si une configuration existe dans Firestore, elle est prioritaire.
         if (firestoreRoleConfig?.allowedRoutes) {
-            return new Set<string>(firestoreRoleConfig.allowedRoutes);
+            return new Set(firestoreRoleConfig.allowedRoutes);
         }
-
-        // Sinon, retourne les permissions par défaut.
+        
+        // Sinon, on utilise les permissions par défaut codées en dur.
         return defaultPermissions[userRole] || new Set<string>();
 
     }, [isLoading, userRole, rolesData]);
 
-    return { allowedRoutes, isLoading, userRole };
-}
-
-
-export function useHasPermission(route: string) {
-    const { allowedRoutes, isLoading } = useUserPermissions();
-    const pathname = usePathname();
-    const targetRoute = route || pathname;
-
-    const hasPermission = useMemo(() => {
-        if (isLoading) return false;
-        if (targetRoute === '/') return true; // Always allow homepage
-        return allowedRoutes.has(targetRoute);
-    }, [isLoading, allowedRoutes, targetRoute]);
-
-    return { hasPermission, isLoading };
+    return {
+        userRole,
+        allowedRoutes,
+        isLoading,
+    };
 }

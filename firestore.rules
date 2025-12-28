@@ -57,7 +57,7 @@ service cloud.firestore {
     }
 
     match /pointsOfSale/{pointOfSaleId} {
-      allow read, list: if isManager() || isResponsablePEC() || isRAF();
+      allow read, list: if isManager() || isResponsablePEC() || isRAF() || isPointeur();
       allow write: if isManager() || isResponsablePEC();
     }
     
@@ -67,7 +67,7 @@ service cloud.firestore {
     }
     
     match /inventoryItems/{inventoryItemId} {
-      allow read, list: if isResponsablePEC() || isRAF();
+      allow read, list: if isResponsablePEC() || isRAF() || isPointeur();
       allow write: if isResponsablePEC();
     }
     

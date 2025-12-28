@@ -44,12 +44,12 @@ service cloud.firestore {
 
     // Rules for collections
     match /employees/{employeeId} {
-      // Only a manager can create a new employee (see login page logic for the very first user)
-      allow create: if isManager() || (resource.data.role == 'Manager' && !exists(/databases/$(database)/documents/employees/$(request.auth.uid)));
       // A user can read their own document, managers can read any document
       allow get: if isOwner(employeeId) || isManager();
       // Only managers can list all employees
       allow list: if isManager();
+      // Only a manager can create a new employee (see login page logic for the very first user)
+      allow create: if isManager() || (resource.data.role == 'Manager' && !exists(/databases/$(database)/documents/employees/$(request.auth.uid)));
       // Only managers can update roles and other details
       allow update: if isManager();
       // Only managers can delete users
@@ -62,7 +62,7 @@ service cloud.firestore {
     }
 
     match /pointsOfSale/{pointOfSaleId} {
-      allow read, list: if isManager() || isResponsablePEC() || isRAF();
+      allow read, list: if isManager() || isResponsablePEC() || isRAF() || isPointeur();
       allow write: if isManager() || isResponsablePEC();
     }
     
@@ -72,7 +72,7 @@ service cloud.firestore {
     }
     
     match /inventoryItems/{inventoryItemId} {
-      allow read, list: if isResponsablePEC() || isRAF();
+      allow read, list: if isResponsablePEC() || isRAF() || isPointeur();
       allow write: if isResponsablePEC();
     }
     

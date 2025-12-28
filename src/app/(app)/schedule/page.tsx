@@ -24,10 +24,14 @@ import { useUserPermissions } from '@/lib/permissions';
 
 export default function SchedulePage() {
     const { firestore } = useFirebase();
-    const { userRole } = useUserPermissions();
+    const { userRole, isLoading: isPermissionsLoading } = useUserPermissions();
+    const isManager = userRole === 'Manager';
     const isReadOnly = userRole !== 'Manager';
 
-    const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
+    const employeesQuery = useMemoFirebase(() => {
+        if (!firestore || !isManager) return null; // Only fetch all employees if user is a Manager
+        return collection(firestore, 'employees');
+    }, [firestore, isManager]);
     const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
     
     const schedulesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'schedules') : null, [firestore]);

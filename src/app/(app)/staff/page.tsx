@@ -38,6 +38,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
+import { useUserPermissions } from "@/lib/permissions";
 
 export default function StaffPage() {
     const { auth, firestore } = useFirebase();
@@ -45,8 +46,14 @@ export default function StaffPage() {
     const { toast } = useToast();
     const [isPending, startTransition] = useTransition();
     const deleteUserFunction = useDeleteUserAccount();
+    const { userRole, isLoading: isPermissionsLoading } = useUserPermissions();
 
-    const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
+    const isManager = userRole === 'Manager';
+
+    const employeesQuery = useMemoFirebase(() => {
+        if (!firestore || !isManager) return null; // Only fetch all employees if user is a Manager
+        return collection(firestore, 'employees');
+    }, [firestore, isManager]);
     const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
     
     const schedulesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'schedules') : null, [firestore]);
@@ -66,14 +73,6 @@ export default function StaffPage() {
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 7;
 
-    const currentUserRole = useMemo(() => {
-        if (!user || !staffData) return null;
-        const currentUserData = staffData.find(staff => staff.id === user.uid);
-        return currentUserData?.role || null;
-    }, [user, staffData]);
-
-    const isManager = currentUserRole === 'Manager';
-
     const upcomingShifts = useMemo(() => {
         if (!scheduleData) return [];
         const today = new Date();
@@ -92,7 +91,7 @@ export default function StaffPage() {
 
     // Filter and paginate staff data
     const { currentStaff, totalPages } = useMemo(() => {
-        if (!staffData) return { currentStaff: [], totalPages: 0 };
+        if (!staffData || !isManager) return { currentStaff: [], totalPages: 0 };
         
         const filteredStaff = staffData.filter(staff => 
             staff.name.toLowerCase().includes(searchTerm.toLowerCase())
@@ -104,7 +103,7 @@ export default function StaffPage() {
         const currentStaff = filteredStaff.slice(indexOfFirstItem, indexOfLastItem);
         
         return { currentStaff, totalPages };
-    }, [staffData, currentPage, itemsPerPage, searchTerm]);
+    }, [staffData, isManager, currentPage, itemsPerPage, searchTerm]);
 
      useEffect(() => {
         // Reset to page 1 when search term changes
@@ -411,6 +410,7 @@ export default function StaffPage() {
                         placeholder="Rechercher un employé..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
+                        disabled={!isManager}
                     />
                 </div>
             </div>
@@ -428,12 +428,17 @@ export default function StaffPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {isLoadingStaff && (
+                {(isLoadingStaff || isPermissionsLoading) && (
                     <TableRow>
                         <TableCell colSpan={6} className="text-center">Chargement du personnel...</TableCell>
                     </TableRow>
                 )}
-                {currentStaff && currentStaff.map((staff) => (
+                {!isManager && !isPermissionsLoading && (
+                     <TableRow>
+                        <TableCell colSpan={6} className="text-center h-24 text-muted-foreground">Vous n'avez pas la permission de voir la liste des employés.</TableCell>
+                    </TableRow>
+                )}
+                {isManager && currentStaff && currentStaff.map((staff) => (
                   <TableRow key={staff.id}>
                     <TableCell className="font-medium">{staff.name}</TableCell>
                     <TableCell>
@@ -466,7 +471,7 @@ export default function StaffPage() {
                     )}
                   </TableRow>
                 ))}
-                {!isLoadingStaff && (!currentStaff || currentStaff.length === 0) && (
+                {isManager && !isLoadingStaff && (!currentStaff || currentStaff.length === 0) && (
                      <TableRow>
                         <TableCell colSpan={6} className="text-center h-24">
                            {searchTerm ? `Aucun employé trouvé pour "${searchTerm}".` : "Aucun employé trouvé. Commencez par en ajouter un."}
@@ -475,27 +480,29 @@ export default function StaffPage() {
                 )}
               </TableBody>
             </Table>
-            <div className="flex items-center justify-end space-x-2 py-4">
-                <span className="text-sm text-muted-foreground">
-                    Page {totalPages > 0 ? currentPage : 0} sur {totalPages}
-                </span>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handlePrevPage}
-                    disabled={currentPage === 1}
-                >
-                    Précédent
-                </Button>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleNextPage}
-                    disabled={currentPage === totalPages}
-                >
-                    Suivant
-                </Button>
-            </div>
+             {isManager && (
+                <div className="flex items-center justify-end space-x-2 py-4">
+                    <span className="text-sm text-muted-foreground">
+                        Page {totalPages > 0 ? currentPage : 0} sur {totalPages}
+                    </span>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handlePrevPage}
+                        disabled={currentPage === 1}
+                    >
+                        Précédent
+                    </Button>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={handleNextPage}
+                        disabled={currentPage === totalPages}
+                    >
+                        Suivant
+                    </Button>
+                </div>
+            )}
           </CardContent>
         </Card>
         
@@ -513,6 +520,7 @@ export default function StaffPage() {
                         role="combobox"
                         aria-expanded={isComboBoxOpen}
                         className="w-full md:w-[200px] justify-between"
+                        disabled={!isManager}
                         >
                         {filterEmployeeId
                             ? staffData?.find((staff) => staff.id === filterEmployeeId)?.name
@@ -601,7 +609,3 @@ export default function StaffPage() {
     </div>
   );
 }
-
-    
-
-    

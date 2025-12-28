@@ -44,10 +44,14 @@ const accountTypes: AccountType[] = ['Caisse', 'Banque', 'Espèce'];
 export default function PayrollPage() {
   const { firestore } = useFirebase();
   const { toast } = useToast();
-  const { userRole } = useUserPermissions();
+  const { userRole, isLoading: isPermissionsLoading } = useUserPermissions();
+  const isManager = userRole === 'Manager';
   const isReadOnly = !['Manager', 'Responsable PEC'].includes(userRole || '');
 
-  const employeesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'employees') : null, [firestore]);
+  const employeesQuery = useMemoFirebase(() => {
+    if (!firestore || !isManager) return null;
+    return collection(firestore, 'employees');
+  }, [firestore, isManager]);
   const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
 
   const payrollQuery = useMemoFirebase(() => firestore ? collection(firestore, 'payrollTransactions') : null, [firestore]);
@@ -217,9 +221,9 @@ export default function PayrollPage() {
                         </TableRow>
                         </TableHeader>
                         <TableBody>
-                        {isLoadingStaff ? (
+                        {isPermissionsLoading || (isManager && isLoadingStaff) ? (
                           <TableRow><TableCell colSpan={5} className="text-center">Chargement...</TableCell></TableRow>
-                        ) : (staffData || []).map((staff) => (
+                        ) : isManager && staffData ? (staffData.map((staff) => (
                             <TableRow key={staff.id}>
                             <TableCell className="font-medium">{staff.name}</TableCell>
                             <TableCell>{staff.role}</TableCell>
@@ -236,7 +240,11 @@ export default function PayrollPage() {
                               </TableCell>
                             )}
                             </TableRow>
-                        ))}
+                        ))) : (
+                            <TableRow>
+                                <TableCell colSpan={5} className="text-center text-muted-foreground h-24">Vous n'avez pas la permission de voir ces données.</TableCell>
+                            </TableRow>
+                        )}
                         </TableBody>
                     </Table>
                     <DialogContent>
@@ -298,6 +306,7 @@ export default function PayrollPage() {
                             role="combobox"
                             aria-expanded={isComboBoxOpen}
                             className="w-[250px] justify-between"
+                            disabled={!isManager}
                             >
                             {filterEmployeeId
                                 ? staffData?.find((staff) => staff.id === filterEmployeeId)?.name
@@ -468,5 +477,3 @@ export default function PayrollPage() {
     </div>
   );
 }
-
-    

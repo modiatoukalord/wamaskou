@@ -40,7 +40,7 @@ export default function POSPerformancePage() {
     const { firestore } = useFirebase();
     const { toast } = useToast();
     const { userRole } = useUserPermissions();
-    const isReadOnly = userRole === 'RAF';
+    const isReadOnly = useMemo(() => ['RAF', 'Pointeur'].includes(userRole || ''), [userRole]);
     const canAccessSales = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
 
     const salesQuery = useMemoFirebase(() => {

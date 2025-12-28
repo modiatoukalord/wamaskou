@@ -72,7 +72,7 @@ service cloud.firestore {
     }
     
     match /inventoryItems/{inventoryItemId} {
-      allow read, list: if isResponsablePEC() || isRAF() || isPointeur();
+      allow read, list: if isResponsablePEC() || isRAF();
       allow write: if isResponsablePEC();
     }
     

@@ -30,22 +30,31 @@ type Transaction = {
 export default function CashflowPage() {
     const { firestore } = useFirebase();
     const { userRole } = useUserPermissions();
-    const canAccessSales = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
+    const canAccessPage = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
 
     const salesQuery = useMemoFirebase(() => {
-        if (!firestore || !canAccessSales) return null;
+        if (!firestore || !canAccessPage) return null;
         return query(collection(firestore, 'orders'));
-    }, [firestore, canAccessSales]);
+    }, [firestore, canAccessPage]);
     const { data: salesData, isLoading: salesLoading } = useCollection<Sale>(salesQuery);
 
-    const expensesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'expenses') : null, [firestore]);
+    const expensesQuery = useMemoFirebase(() => {
+        if (!firestore || !canAccessPage) return null;
+        return collection(firestore, 'expenses');
+    }, [firestore, canAccessPage]);
     const { data: expensesData, isLoading: expensesLoading } = useCollection<Expense>(expensesQuery);
     
-    // Payroll is now excluded as we assume it's paid from 'Banque'
-    const payrollQuery = useMemoFirebase(() => firestore ? collection(firestore, 'payrollTransactions') : null, [firestore]);
+    const payrollQuery = useMemoFirebase(() => {
+        if (!firestore || !canAccessPage) return null;
+        return collection(firestore, 'payrollTransactions');
+    }, [firestore, canAccessPage]);
     const { data: payrollData, isLoading: payrollLoading } = useCollection<PayrollTransaction>(payrollQuery);
     
-    const transfersQuery = useMemoFirebase(() => firestore ? collection(firestore, 'accountTransfers') : null, [firestore]);
+    const transfersQuery = useMemoFirebase(() => {
+        // Seuls Manager et RAF peuvent voir les virements
+        if (!firestore || !['Manager', 'RAF'].includes(userRole || '')) return null;
+        return collection(firestore, 'accountTransfers');
+    }, [firestore, userRole]);
     const { data: transfersData, isLoading: transfersLoading } = useCollection<AccountTransfer>(transfersQuery);
 
     const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
@@ -56,7 +65,7 @@ export default function CashflowPage() {
         const transactions: Transaction[] = [];
 
         // Sales are assumed to go into 'Caisse'
-        if (canAccessSales) {
+        if (canAccessPage) {
             salesData?.forEach(sale => {
                 if (sale.status === 'Paid') {
                     transactions.push({
@@ -71,19 +80,35 @@ export default function CashflowPage() {
         }
 
         // Only include expenses paid from 'Caisse'
-        expensesData?.forEach(expense => {
-            if (expense.account === 'Caisse') {
-                transactions.push({
-                    date: expense.date,
-                    type: 'outflow',
-                    category: 'Dépense',
-                    description: `${expense.category} - ${expense.description}`,
-                    amount: expense.amount,
-                });
-            }
-        });
+        if (canAccessPage) {
+            expensesData?.forEach(expense => {
+                if (expense.account === 'Caisse') {
+                    transactions.push({
+                        date: expense.date,
+                        type: 'outflow',
+                        category: 'Dépense',
+                        description: `${expense.category} - ${expense.description}`,
+                        amount: expense.amount,
+                    });
+                }
+            });
+        }
+        
+        // Only include payroll paid from 'Caisse'
+        if(canAccessPage) {
+            payrollData?.forEach(payroll => {
+                if (payroll.account === 'Caisse') {
+                    transactions.push({
+                        date: payroll.date,
+                        type: 'outflow',
+                        category: 'Paie',
+                        description: `Paie - ${payroll.staffName}`,
+                        amount: payroll.amount,
+                    });
+                }
+            });
+        }
 
-        // Payroll is no longer included in the cashflow for 'Caisse'
 
         // Transfers to or from 'Caisse'
         transfersData?.forEach(transfer => {
@@ -108,10 +133,10 @@ export default function CashflowPage() {
         });
 
         return transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    }, [salesData, expensesData, transfersData, canAccessSales]);
+    }, [salesData, expensesData, payrollData, transfersData, canAccessPage]);
     
     const years = useMemo(() => {
-        if (!allTransactions) return [new Date().getFullYear()];
+        if (!allTransactions || allTransactions.length === 0) return [new Date().getFullYear()];
         return Array.from(new Set(allTransactions.map(tx => new Date(tx.date).getFullYear()))).sort((a, b) => b - a);
     }, [allTransactions]);
 

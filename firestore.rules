@@ -84,7 +84,7 @@ service cloud.firestore {
     }
     
     match /expenses/{expenseId} {
-      allow read, list: if isRAF() || isResponsablePEC();
+      allow read, list: if isManager() || isRAF() || isResponsablePEC();
       allow write: if isManager() || isRAF() || isResponsablePEC();
     }
 

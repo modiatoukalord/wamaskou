@@ -13,6 +13,10 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.role;
     }
 
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
     function isManager() {
       return getUserRole() == 'Manager';
     }
@@ -42,8 +46,10 @@ service cloud.firestore {
     match /employees/{employeeId} {
       // Only a manager can create a new employee (see login page logic for the very first user)
       allow create: if isManager() || (resource.data.role == 'Manager' && !exists(/databases/$(database)/documents/employees/$(request.auth.uid)));
-      // Any authenticated user can see the list of employees
-      allow read, list: if isAnyAuthenticatedUser();
+      // A user can read their own document, managers can read any document
+      allow get: if isOwner(employeeId) || isManager();
+      // Only managers can list all employees
+      allow list: if isManager();
       // Only managers can update roles and other details
       allow update: if isManager();
       // Only managers can delete users
@@ -56,7 +62,7 @@ service cloud.firestore {
     }
 
     match /pointsOfSale/{pointOfSaleId} {
-      allow read, list: if isResponsablePEC() || isRAF();
+      allow read, list: if isManager() || isResponsablePEC() || isRAF();
       allow write: if isManager() || isResponsablePEC();
     }
     
@@ -84,7 +90,7 @@ service cloud.firestore {
     
     match /expenses/{expenseId} {
       allow read, list: if isRAF() || isResponsablePEC();
-      allow write: if isRAF() || isResponsablePEC();
+      allow write: if isManager() || isRAF() || isResponsablePEC();
     }
 
     match /expenses/{expenseId}/procurementItems/{procurementItemId} {

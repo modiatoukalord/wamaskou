@@ -97,11 +97,6 @@ export function useCollection<T = any>(
           path,
         })
         
-        // Log the original and the contextual error for debugging
-        console.error("Firestore operation failed with error:", err);
-        console.error("Contextual permission error created:", contextualError.message);
-
-
         setError(contextualError)
         setData(null)
         setIsLoading(false)

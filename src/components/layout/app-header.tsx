@@ -18,6 +18,7 @@ import { useFirebase } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { ChangePasswordDialog } from '@/components/auth/change-password-dialog';
+import { SidebarTrigger } from '../ui/sidebar';
 
 export function AppHeader() {
   const { auth, user } = useFirebase();
@@ -31,15 +32,19 @@ export function AppHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 bg-transparent px-4 sm:px-6">
-        <Link href="/" className="flex items-center gap-2">
-            <div className="bg-primary text-primary-foreground p-1.5 rounded-lg">
-                <CupcakeIcon className="w-6 h-6" />
-            </div>
-            <h1 className="text-xl font-semibold text-foreground">
-                WAMAS BUSINESS
-            </h1>
-        </Link>
+    <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-4 border-b border-border/50 bg-transparent px-4 sm:px-6">
+        <div className="flex items-center gap-2">
+            <SidebarTrigger className="md:hidden"/>
+            <Link href="/" className="hidden items-center gap-2 md:flex">
+                <div className="bg-primary text-primary-foreground p-1.5 rounded-lg">
+                    <CupcakeIcon className="w-6 h-6" />
+                </div>
+                <h1 className="text-xl font-semibold text-foreground">
+                    WAMAS BUSINESS
+                </h1>
+            </Link>
+        </div>
+
 
       <div className="flex items-center gap-2">
         <ThemeToggle />

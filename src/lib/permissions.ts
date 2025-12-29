@@ -6,23 +6,24 @@ import { useFirebase, useUser, useDoc, useCollection, useMemoFirebase } from "@/
 import { doc, collection } from "firebase/firestore";
 import type { StaffMember, Role, RolePermissions } from "./types";
 import { usePathname } from "next/navigation";
+import { Archive, Users, LineChart, Store, Settings, BarChart3, Receipt, Truck, ClipboardList, CalendarDays, Landmark, Package, ShoppingCart, Warehouse, BookOpen, ArrowRightLeft, LucideIcon } from "lucide-react";
 
 
-const allNavItems = [
-  { href: '/pos', label: 'Points de Vente' },
-  { href: '/inventory', label: 'Inventaire' },
-  { href: '/production', label: 'Production' },
-  { href: '/distribution', label: 'Distribution' },
-  { href: '/procurement', label: 'Charges opérationnelles' },
-  { href: '/staff', label: 'Personnel' },
-  { href: '/schedule', label: 'Planning'},
-  { href: '/reports', label: 'Rapports' },
-  { href: '/cashflow', label: 'Flux de Trésorerie' },
-  { href: '/payroll', label: 'Paie' },
-  { href: '/transfers', label: 'Virements de Compte' },
-  { href: '/journal', label: 'Journal' },
-  { href: '/settings', label: 'Paramètres' },
-  { href: '/recipes', label: 'Recettes' },
+export const allNavItems: { href: string; label: string, icon: LucideIcon }[] = [
+  { href: '/pos', label: 'Points de Vente', icon: Store },
+  { href: '/inventory', label: 'Inventaire', icon: Archive },
+  { href: '/production', label: 'Production', icon: ClipboardList },
+  { href: '/distribution', label: 'Distribution', icon: Truck },
+  { href: '/procurement', label: 'Charges', icon: Receipt },
+  { href: '/staff', label: 'Personnel', icon: Users },
+  { href: '/schedule', label: 'Planning', icon: CalendarDays},
+  { href: '/reports', label: 'Rapports', icon: LineChart },
+  { href: '/cashflow', label: 'Flux de Trésorerie', icon: BarChart3 },
+  { href: '/payroll', label: 'Paie', icon: Landmark },
+  { href: '/transfers', label: 'Virements', icon: ArrowRightLeft },
+  { href: '/journal', label: 'Journal', icon: BookOpen },
+  { href: '/settings', label: 'Paramètres', icon: Settings },
+  { href: '/recipes', label: 'Recettes', icon: BookOpen },
 ];
 
 
@@ -30,7 +31,6 @@ const defaultPermissions: Record<Role, Set<string>> = {
     // Le Manager a accès à tout par défaut
     Manager: new Set(allNavItems.map(item => item.href)), 
     
-    // Le Pointeur se concentre sur la production, la distribution et la consultation des points de vente
     Pointeur: new Set([
         '/production',
         '/distribution',
@@ -39,9 +39,9 @@ const defaultPermissions: Record<Role, Set<string>> = {
     
     'Responsable PEC': new Set(allNavItems
         .filter(item => !['/settings', '/staff', '/journal', '/transfers', '/schedule'].includes(item.href))
-        .map(item => item.href)),
+        .map(item => item.href)
+    ).add('/cashflow').add('/payroll'),
 
-    // Le RAF est un auditeur de la caisse
     RAF: new Set([
         '/cashflow',
         '/reports',

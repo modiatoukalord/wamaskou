@@ -61,32 +61,6 @@ export function AppHeader() {
             </Link>
         </div>
 
-        <nav className="flex-1 flex justify-center">
-            <TooltipProvider delayDuration={0}>
-                <div className="flex items-center gap-1 sm:gap-2 p-1 bg-muted/50 rounded-full">
-                    {navItems.map((item) => {
-                        const isActive = pathname === item.href;
-                        return (
-                            <Tooltip key={item.href}>
-                                <TooltipTrigger asChild>
-                                    <Button asChild variant={isActive ? "secondary" : "ghost"} size="icon" className={cn("rounded-full", isActive && "shadow-inner bg-background")}>
-                                        <Link href={item.href}>
-                                            <item.icon className="h-5 w-5" />
-                                            <span className="sr-only">{item.label}</span>
-                                        </Link>
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent side="bottom">
-                                    <p>{item.label}</p>
-                                </TooltipContent>
-                            </Tooltip>
-                        )
-                    })}
-                </div>
-            </TooltipProvider>
-        </nav>
-
-
       <div className="flex items-center gap-1 sm:gap-2">
         <ThemeToggle />
         <TooltipProvider delayDuration={0}>

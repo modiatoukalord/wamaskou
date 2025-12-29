@@ -53,7 +53,7 @@ type ProcurementItem = {
     price: string;
 };
 
-const expenseCategories = ['Matières premières', 'Logistique', 'Maintenance', 'Impôt et taxe', 'Autres'];
+const expenseCategories = ['Matières premières', 'Logistique', 'Maintenance', 'Impôt et taxe', 'Personnel', 'Autres'];
 const accountTypes: AccountType[] = ['Caisse', 'Banque', 'Espèce'];
 
 
@@ -436,7 +436,7 @@ export default function ProcurementPage() {
                                                 </div>
                                                 <div className="col-span-1 flex items-end">
                                                     {procurementItems.length > 1 && (
-                                                        <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-9 w-9" disabled={!!editingExpense}>
+                                                        <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-9 w-9" disabled={!!editingExpense}>
                                                             <X className="h-4 w-4" />
                                                         </Button>
                                                     )}

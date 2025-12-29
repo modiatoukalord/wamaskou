@@ -38,7 +38,7 @@ const defaultPermissions: Record<Role, Set<string>> = {
     ]),
     
     'Responsable PEC': new Set(allNavItems
-        .filter(item => !['/settings', '/staff', '/journal', '/transfers'].includes(item.href))
+        .filter(item => !['/settings', '/staff', '/journal', '/transfers', '/schedule'].includes(item.href))
         .map(item => item.href)),
 
     // Le RAF est un auditeur de la caisse
@@ -51,6 +51,7 @@ const defaultPermissions: Record<Role, Set<string>> = {
         '/procurement',
         '/inventory',
         '/recipes',
+        '/payroll',
     ]),
 };
 
@@ -74,7 +75,6 @@ export function useUserPermissions() {
 
     // 2. Récupérer toutes les configurations de rôles depuis Firestore.
     const rolesQuery = useMemoFirebase(() => {
-        // CORRECTION : On s'assure que l'utilisateur est authentifié avant de lancer la requête
         if (!firestore || !user?.uid) return null;
         return collection(firestore, 'roles');
     }, [firestore, user?.uid]);

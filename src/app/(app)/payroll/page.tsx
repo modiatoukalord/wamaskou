@@ -48,7 +48,7 @@ export default function PayrollPage() {
   const isManager = userRole === 'Manager';
   const canManagePayroll = useMemo(() => ['Manager', 'Responsable PEC'].includes(userRole || ''), [userRole]);
   const canViewPayrollDetails = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
-  const isReadOnly = userRole === 'RAF';
+  const isReadOnly = !canManagePayroll && userRole === 'RAF';
 
   const employeesQuery = useMemoFirebase(() => {
     if (!firestore || !canViewPayrollDetails) return null;
@@ -485,7 +485,3 @@ export default function PayrollPage() {
     </div>
   );
 }
-
-    
-
-    

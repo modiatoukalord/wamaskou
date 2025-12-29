@@ -47,12 +47,13 @@ export default function PayrollPage() {
   const { userRole, isLoading: isPermissionsLoading } = useUserPermissions();
   const isManager = userRole === 'Manager';
   const canManagePayroll = useMemo(() => ['Manager', 'Responsable PEC'].includes(userRole || ''), [userRole]);
+  const canViewPayrollDetails = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
   const isReadOnly = userRole === 'RAF';
 
   const employeesQuery = useMemoFirebase(() => {
-    if (!firestore || !canManagePayroll) return null;
+    if (!firestore || !canViewPayrollDetails) return null;
     return collection(firestore, 'employees');
-  }, [firestore, canManagePayroll]);
+  }, [firestore, canViewPayrollDetails]);
   const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
 
   const payrollQuery = useMemoFirebase(() => firestore ? collection(firestore, 'payrollTransactions') : null, [firestore]);
@@ -226,7 +227,7 @@ export default function PayrollPage() {
                         <TableBody>
                         {isPermissionsLoading || isLoadingStaff ? (
                           <TableRow><TableCell colSpan={5} className="text-center">Chargement...</TableCell></TableRow>
-                        ) : staffData && canManagePayroll ? (staffData.map((staff) => (
+                        ) : staffData && canViewPayrollDetails ? (staffData.map((staff) => (
                             <TableRow key={staff.id}>
                             <TableCell className="font-medium">{staff.name}</TableCell>
                             <TableCell>{staff.role}</TableCell>
@@ -311,7 +312,7 @@ export default function PayrollPage() {
                             role="combobox"
                             aria-expanded={isComboBoxOpen}
                             className="w-[250px] justify-between"
-                            disabled={!canManagePayroll}
+                            disabled={!canViewPayrollDetails}
                             >
                             {filterEmployeeId
                                 ? staffData?.find((staff) => staff.id === filterEmployeeId)?.name
@@ -484,5 +485,7 @@ export default function PayrollPage() {
     </div>
   );
 }
+
+    
 
     

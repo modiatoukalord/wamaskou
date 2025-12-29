@@ -44,8 +44,8 @@ service cloud.firestore {
 
     // Rules for collections
     match /employees/{employeeId} {
-      allow get: if isOwner(employeeId) || isManager() || isResponsablePEC();
-      allow list: if isManager() || isResponsablePEC();
+      allow get: if isOwner(employeeId) || isManager() || isResponsablePEC() || isRAF();
+      allow list: if isManager() || isResponsablePEC() || isRAF();
       allow create: if isManager() || (resource.data.role == 'Manager' && !exists(/databases/$(database)/documents/employees/$(request.auth.uid)));
       allow update: if isManager();
       allow delete: if isManager();
@@ -133,3 +133,5 @@ service cloud.firestore {
     }
   }
 }
+
+    

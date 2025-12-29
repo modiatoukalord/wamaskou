@@ -113,30 +113,32 @@ export default function CashflowPage() {
 
 
         // Transfers to or from 'Caisse' - RAF is excluded from this logic via the query.
-        transfersData?.forEach(transfer => {
-            if (transfer.toAccount === 'Caisse') {
-                transactions.push({
-                    date: transfer.date,
-                    type: 'inflow',
-                    category: 'Virement',
-                    description: `Virement depuis ${transfer.fromAccount}`,
-                    amount: transfer.amount,
-                });
-            }
-            if (transfer.fromAccount === 'Caisse') {
-                 transactions.push({
-                    date: transfer.date,
-                    type: 'outflow',
-                    category: 'Virement',
-                    description: `Virement vers ${transfer.toAccount}`,
-                    amount: transfer.amount,
-                });
-            }
-        });
+        if (userRole !== 'RAF') {
+            transfersData?.forEach(transfer => {
+                if (transfer.toAccount === 'Caisse') {
+                    transactions.push({
+                        date: transfer.date,
+                        type: 'inflow',
+                        category: 'Virement',
+                        description: `Virement depuis ${transfer.fromAccount}`,
+                        amount: transfer.amount,
+                    });
+                }
+                if (transfer.fromAccount === 'Caisse') {
+                     transactions.push({
+                        date: transfer.date,
+                        type: 'outflow',
+                        category: 'Virement',
+                        description: `Virement vers ${transfer.toAccount}`,
+                        amount: transfer.amount,
+                    });
+                }
+            });
+        }
         
 
         return transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    }, [salesData, expensesData, payrollData, transfersData, canAccessPage, canAccessPayroll]);
+    }, [salesData, expensesData, payrollData, transfersData, canAccessPage, canAccessPayroll, userRole]);
     
     const years = useMemo(() => {
         if (!allTransactions || allTransactions.length === 0) return [new Date().getFullYear()];
@@ -299,7 +301,14 @@ export default function CashflowPage() {
                                 <TableRow key={index}>
                                     <TableCell>{format(new Date(tx.date), 'dd/MM/yyyy', {locale: fr})}</TableCell>
                                     <TableCell>
-                                        <Badge variant={tx.type === 'inflow' ? 'default' : 'destructive'} className="bg-opacity-20 border-opacity-40">
+                                        <Badge
+                                            variant={tx.type === 'inflow' ? 'default' : 'destructive'}
+                                            className={cn(
+                                                'bg-opacity-20 border-opacity-40',
+                                                tx.type === 'inflow' && 'bg-orange-500/20 text-orange-500 border-orange-500/40',
+                                                tx.type === 'outflow' && 'bg-red-500/20 text-red-500 border-red-500/40'
+                                            )}
+                                        >
                                             {tx.type === 'inflow' ? 'Entrée' : 'Sortie'}
                                         </Badge>
                                     </TableCell>

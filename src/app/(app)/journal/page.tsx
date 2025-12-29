@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -292,9 +291,17 @@ export default function JournalPage() {
                                 <TableRow key={index}>
                                     <TableCell>{format(new Date(tx.date), 'dd/MM/yyyy', {locale: fr})}</TableCell>
                                     <TableCell>
-                                        <Badge variant={tx.type === 'Entrée' ? 'default' : tx.type === 'Sortie' ? 'destructive' : 'secondary'} className="bg-opacity-20 border-opacity-40">
-                                            {tx.type}
-                                        </Badge>
+                                    <Badge
+                                        variant={tx.type === 'Entrée' ? 'default' : tx.type === 'Sortie' ? 'destructive' : 'secondary'}
+                                        className={cn(
+                                            'bg-opacity-20 border-opacity-40',
+                                            tx.type === 'Entrée' && 'bg-orange-500/20 text-orange-500 border-orange-500/40',
+                                            tx.type === 'Sortie' && 'bg-red-500/20 text-red-500 border-red-500/40',
+                                            tx.type === 'Virement' && 'bg-blue-500/20 text-blue-500 border-blue-500/40'
+                                        )}
+                                    >
+                                        {tx.type}
+                                    </Badge>
                                     </TableCell>
                                     <TableCell>
                                         <Badge variant="outline">{tx.category}</Badge>

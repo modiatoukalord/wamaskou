@@ -9,21 +9,21 @@ import { usePathname } from "next/navigation";
 import { Archive, Users, LineChart, Store, Settings, BarChart3, Receipt, Truck, ClipboardList, CalendarDays, Landmark, Package, ShoppingCart, Warehouse, BookOpen, ArrowRightLeft, LucideIcon } from "lucide-react";
 
 
-export const allNavItems: { href: string; label: string, icon: LucideIcon }[] = [
-  { href: '/pos', label: 'Points de Vente', icon: Store },
-  { href: '/inventory', label: 'Inventaire', icon: Archive },
-  { href: '/production', label: 'Production', icon: ClipboardList },
-  { href: '/distribution', label: 'Distribution', icon: Truck },
-  { href: '/procurement', label: 'Charges', icon: Receipt },
-  { href: '/staff', label: 'Personnel', icon: Users },
-  { href: '/schedule', label: 'Planning', icon: CalendarDays},
-  { href: '/reports', label: 'Rapports', icon: LineChart },
-  { href: '/cashflow', label: 'Flux de Trésorerie', icon: BarChart3 },
-  { href: '/payroll', label: 'Paie', icon: Landmark },
-  { href: '/transfers', label: 'Virements', icon: ArrowRightLeft },
-  { href: '/journal', label: 'Journal', icon: BookOpen },
-  { href: '/settings', label: 'Paramètres', icon: Settings },
-  { href: '/recipes', label: 'Recettes', icon: BookOpen },
+export const allNavItems: { href: string; label: string, icon: LucideIcon, description: string }[] = [
+  { href: '/pos', label: 'Points de Vente', icon: Store, description: "Gérez les ventes et la performance de chaque point de vente." },
+  { href: '/inventory', label: 'Inventaire', icon: Archive, description: "Suivez l'état de vos stocks d'ingrédients et de matières premières." },
+  { href: '/production', label: 'Production', icon: ClipboardList, description: "Enregistrez la production quotidienne, les pertes et les produits pour le personnel." },
+  { href: '/distribution', label: 'Distribution', icon: Truck, description: "Organisez et suivez la distribution des produits vers les points de vente." },
+  { href: '/procurement', label: 'Charges', icon: Receipt, description: "Suivez toutes les dépenses opérationnelles, y compris les achats de matières premières." },
+  { href: '/staff', label: 'Personnel', icon: Users, description: "Gérez les informations et les accès de vos employés." },
+  { href: '/schedule', label: 'Planning', icon: CalendarDays, description: "Organisez les horaires de travail de votre équipe." },
+  { href: '/reports', label: 'Rapports', icon: LineChart, description: "Visualisez les performances financières et opérationnelles de votre activité." },
+  { href: '/cashflow', label: 'Flux de Trésorerie', icon: BarChart3, description: "Suivez les entrées et sorties de fonds de votre caisse." },
+  { href: '/payroll', label: 'Paie', icon: Landmark, description: "Gérez les salaires et les paiements de vos employés." },
+  { href: '/transfers', label: 'Virements', icon: ArrowRightLeft, description: "Suivez les transferts de fonds entre vos différents comptes." },
+  { href: '/journal', label: 'Journal', icon: BookOpen, description: "Consultez le grand livre de toutes les transactions financières." },
+  { href: '/settings', label: 'Paramètres', icon: Settings, description: "Configurez les produits, les points de vente et les options de l'application." },
+  { href: '/recipes', label: 'Recettes', icon: BookOpen, description: "Gérez les recettes et la composition de vos produits." },
 ];
 
 
@@ -43,6 +43,7 @@ const defaultPermissions: Record<Role, Set<string>> = {
     ),
 
     RAF: new Set([
+        '/cashflow',
         '/reports',
         '/pos',
         '/production',
@@ -50,7 +51,7 @@ const defaultPermissions: Record<Role, Set<string>> = {
         '/procurement',
         '/inventory',
         '/recipes',
-        '/payroll',
+        '/payroll'
     ]),
 };
 

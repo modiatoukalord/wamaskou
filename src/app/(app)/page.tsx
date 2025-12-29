@@ -25,7 +25,7 @@ export default function DashboardPage() {
             </div>
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {[...Array(8)].map((_, i) => (
-                    <Card key={i} className="h-40 animate-pulse bg-muted/50"></Card>
+                    <Card key={i} className="h-48 animate-pulse bg-muted/50"></Card>
                 ))}
             </div>
         </div>
@@ -54,7 +54,7 @@ export default function DashboardPage() {
                             </div>
                         </CardHeader>
                          <CardContent className="flex-grow">
-                             {/* You can add a short description for each card here later */}
+                             <p className="text-sm text-muted-foreground">{item.description}</p>
                         </CardContent>
                     </Card>
                 </Link>

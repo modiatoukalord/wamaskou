@@ -40,6 +40,8 @@ export function AppHeader() {
     // Exclude settings from main nav, as it has a dedicated button
     return allNavItems.filter(item => permittedRoutes.has(item.href) && item.href !== '/settings');
   }, [allowedRoutes, isLoadingPermissions]);
+  
+  const showNav = pathname !== '/';
 
   const handleSignOut = async () => {
     if (auth) {
@@ -60,13 +62,34 @@ export function AppHeader() {
                 </h1>
             </Link>
         </div>
+        
+        {showNav && (
+            <nav className="hidden md:flex items-center gap-1">
+                <TooltipProvider delayDuration={0}>
+                {navItems.map(item => (
+                    <Tooltip key={item.href}>
+                        <TooltipTrigger asChild>
+                            <Button asChild variant="ghost" size="icon" className={cn("rounded-full text-foreground/80 hover:bg-foreground/10", pathname === item.href && "bg-primary/10 text-primary hover:bg-primary/20")}>
+                                <Link href={item.href}>
+                                <item.icon className="h-5 w-5" />
+                                </Link>
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent side="bottom">
+                            <p>{item.label}</p>
+                        </TooltipContent>
+                    </Tooltip>
+                ))}
+                 </TooltipProvider>
+            </nav>
+        )}
 
       <div className="flex items-center gap-1 sm:gap-2">
         <ThemeToggle />
         <TooltipProvider delayDuration={0}>
             <Tooltip>
                 <TooltipTrigger asChild>
-                    <Button asChild variant="ghost" size="icon" className="rounded-full text-foreground/80 hover:bg-foreground/10">
+                    <Button asChild variant="ghost" size="icon" className={cn("rounded-full text-foreground/80 hover:bg-foreground/10", pathname === '/settings' && "bg-primary/10 text-primary hover:bg-primary/20")}>
                         <Link href="/settings">
                         <Settings className="h-5 w-5" />
                         </Link>

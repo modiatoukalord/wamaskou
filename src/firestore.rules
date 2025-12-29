@@ -116,7 +116,7 @@ service cloud.firestore {
     }
 
     match /payrollTransactions/{transactionId} {
-      allow read, list: if isManager() || isRAF() || isResponsablePEC();
+      allow read, list: if isManager() || isResponsablePEC(); // RAF cannot read payroll
       allow write: if isManager() || isResponsablePEC();
     }
     
@@ -133,10 +133,8 @@ service cloud.firestore {
     }
     
      match /accountTransfers/{transferId} {
-      allow read, list: if isManager() || isRAF();
-      allow write: if isManager() || isRAF();
+      allow read, list: if isManager() || isResponsablePEC(); // RAF cannot read transfers
+      allow write: if isManager() || isResponsablePEC();
     }
   }
 }
-
-    

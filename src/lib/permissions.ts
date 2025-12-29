@@ -38,13 +38,20 @@ const defaultPermissions: Record<Role, Set<string>> = {
     ]),
     
     'Responsable PEC': new Set(allNavItems
-        .filter(item => !['/settings', '/staff', '/journal', '/transfers', '/schedule'].includes(item.href))
+        .filter(item => !['/settings', '/staff', '/journal', '/transfers'].includes(item.href))
         .map(item => item.href)),
 
-    // Le RAF n'a accès à la plupart des pages en lecture seule, sauf personnel et paramètres.
-    RAF: new Set(allNavItems
-        .filter(item => !['/settings', '/staff'].includes(item.href))
-        .map(item => item.href)),
+    // Le RAF est un auditeur de la caisse
+    RAF: new Set([
+        '/cashflow',
+        '/reports',
+        '/pos',
+        '/production',
+        '/distribution',
+        '/procurement',
+        '/inventory',
+        '/recipes',
+    ]),
 };
 
 

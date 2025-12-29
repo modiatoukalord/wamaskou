@@ -123,7 +123,8 @@ export default function DistributionPage() {
         setItems(newItems);
     };
 
-    const handleSaveDistribution = () => {
+    const handleSaveDistribution = (e?: React.FormEvent) => {
+        e?.preventDefault();
         if (!firestore || !selectedPointOfSaleId) {
             toast({ variant: 'destructive', title: "Erreur", description: "Veuillez sélectionner un point de vente." });
             return;
@@ -366,6 +367,7 @@ export default function DistributionPage() {
                             </Button>
                         </DialogTrigger>
                         <DialogContent className="sm:max-w-2xl">
+                           <form onSubmit={handleSaveDistribution}>
                             <DialogHeader>
                                 <DialogTitle className="font-headline">{editingLog ? "Modifier le" : "Créer un nouveau"} bon de distribution</DialogTitle>
                                 <DialogDescription>
@@ -436,7 +438,7 @@ export default function DistributionPage() {
                                         </div>
                                         <div className="col-span-1 flex items-end">
                                             {items.length > 1 && (
-                                                <Button variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8">
+                                                <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveItem(index)} className="text-destructive h-8 w-8">
                                                     <X className="h-4 w-4" />
                                                 </Button>
                                             )}
@@ -448,14 +450,15 @@ export default function DistributionPage() {
                                         )}
                                     </div>
                                 ))}
-                                 <Button variant="outline" onClick={handleAddItem}>
+                                 <Button type="button" variant="outline" onClick={handleAddItem}>
                                     <PlusCircle className="mr-2 h-4 w-4" />
                                     Ajouter un produit
                                 </Button>
                             </div>
                             <DialogFooter>
-                                <Button type="submit" onClick={handleSaveDistribution} disabled={isSaveDisabled}>Enregistrer</Button>
+                                <Button type="submit" disabled={isSaveDisabled}>Enregistrer</Button>
                             </DialogFooter>
+                           </form>
                         </DialogContent>
                     </Dialog>
                 )}

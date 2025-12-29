@@ -102,7 +102,8 @@ export default function PayrollPage() {
     setIsPayDialogOpen(true);
   };
   
-  const handleConfirmPayment = () => {
+  const handleConfirmPayment = (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!firestore || !selectedStaff) return;
     
     const amount = Number(paymentAmount);
@@ -131,7 +132,8 @@ export default function PayrollPage() {
     setIsEditDialogOpen(true);
   };
 
-  const handleUpdateTransaction = () => {
+  const handleUpdateTransaction = (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!firestore || !editingTransaction) return;
 
     const amount = Number(editingTransaction.amount);
@@ -249,42 +251,44 @@ export default function PayrollPage() {
                         </TableBody>
                     </Table>
                     <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle className="font-headline">Payer {selectedStaff?.name}</DialogTitle>
-                            <DialogDescription>
-                                Confirmez le montant du paiement et ajoutez une note si nécessaire.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="amount" className="text-right">Montant</Label>
-                                <Input id="amount" type="number" value={paymentAmount} onChange={(e) => setPaymentAmount(e.target.value)} className="col-span-3" />
+                        <form onSubmit={handleConfirmPayment}>
+                            <DialogHeader>
+                                <DialogTitle className="font-headline">Payer {selectedStaff?.name}</DialogTitle>
+                                <DialogDescription>
+                                    Confirmez le montant du paiement et ajoutez une note si nécessaire.
+                                </DialogDescription>
+                            </DialogHeader>
+                            <div className="grid gap-4 py-4">
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="amount" className="text-right">Montant</Label>
+                                    <Input id="amount" type="number" value={paymentAmount} onChange={(e) => setPaymentAmount(e.target.value)} className="col-span-3" />
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="date" className="text-right">Date</Label>
+                                    <Input id="date" type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} className="col-span-3" />
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="note" className="text-right">Note</Label>
+                                    <Input id="note" placeholder="ex: Avance sur salaire" value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} className="col-span-3" />
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="account" className="text-right">Compte</Label>
+                                    <Select value={paymentAccount} onValueChange={(value: AccountType) => setPaymentAccount(value)}>
+                                        <SelectTrigger className="col-span-3">
+                                            <SelectValue placeholder="Sélectionnez un compte" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {accountTypes.map(acc => (
+                                                <SelectItem key={acc} value={acc}>{acc}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                </div>
                             </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="date" className="text-right">Date</Label>
-                                <Input id="date" type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} className="col-span-3" />
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="note" className="text-right">Note</Label>
-                                <Input id="note" placeholder="ex: Avance sur salaire" value={paymentNote} onChange={(e) => setPaymentNote(e.target.value)} className="col-span-3" />
-                            </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="account" className="text-right">Compte</Label>
-                                <Select value={paymentAccount} onValueChange={(value: AccountType) => setPaymentAccount(value)}>
-                                    <SelectTrigger className="col-span-3">
-                                        <SelectValue placeholder="Sélectionnez un compte" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {accountTypes.map(acc => (
-                                            <SelectItem key={acc} value={acc}>{acc}</SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-                        <DialogFooter>
-                            <Button type="submit" onClick={handleConfirmPayment}>Confirmer le paiement</Button>
-                        </DialogFooter>
+                            <DialogFooter>
+                                <Button type="submit">Confirmer le paiement</Button>
+                            </DialogFooter>
+                        </form>
                     </DialogContent>
               </Dialog>
             </CardContent>
@@ -436,42 +440,44 @@ export default function PayrollPage() {
       {editingTransaction && !isReadOnly && (
           <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
               <DialogContent>
-                  <DialogHeader>
-                      <DialogTitle>Modifier la transaction</DialogTitle>
-                      <DialogDescription>
-                          Mettez à jour les détails du paiement pour {editingTransaction.staffName}.
-                      </DialogDescription>
-                  </DialogHeader>
-                  <div className="grid gap-4 py-4">
-                      <div className="grid grid-cols-4 items-center gap-4">
-                          <Label htmlFor="edit-date" className="text-right">Date</Label>
-                          <Input id="edit-date" type="date" value={editingTransaction.date.substring(0, 10)} onChange={(e) => setEditingTransaction(p => p ? {...p, date: e.target.value} : null)} className="col-span-3" />
-                      </div>
-                      <div className="grid grid-cols-4 items-center gap-4">
-                          <Label htmlFor="edit-amount" className="text-right">Montant</Label>
-                          <Input id="edit-amount" type="number" value={editingTransaction.amount} onChange={(e) => setEditingTransaction(p => p ? {...p, amount: Number(e.target.value)} : null)} className="col-span-3" />
-                      </div>
-                      <div className="grid grid-cols-4 items-center gap-4">
-                          <Label htmlFor="edit-note" className="text-right">Note</Label>
-                          <Input id="edit-note" value={editingTransaction.note || ''} onChange={(e) => setEditingTransaction(p => p ? {...p, note: e.target.value} : null)} className="col-span-3" />
-                      </div>
-                      <div className="grid grid-cols-4 items-center gap-4">
-                          <Label htmlFor="edit-account" className="text-right">Compte</Label>
-                          <Select value={editingTransaction.account} onValueChange={(value: AccountType) => setEditingTransaction(p => p ? {...p, account: value} : null)}>
-                              <SelectTrigger className="col-span-3">
-                                  <SelectValue placeholder="Sélectionnez un compte" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                  {accountTypes.map(acc => (
-                                      <SelectItem key={acc} value={acc}>{acc}</SelectItem>
-                                  ))}
-                              </SelectContent>
-                          </Select>
-                      </div>
-                  </div>
-                  <DialogFooter>
-                      <Button onClick={handleUpdateTransaction}>Enregistrer les modifications</Button>
-                  </DialogFooter>
+                  <form onSubmit={handleUpdateTransaction}>
+                    <DialogHeader>
+                        <DialogTitle>Modifier la transaction</DialogTitle>
+                        <DialogDescription>
+                            Mettez à jour les détails du paiement pour {editingTransaction.staffName}.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="edit-date" className="text-right">Date</Label>
+                            <Input id="edit-date" type="date" value={editingTransaction.date.substring(0, 10)} onChange={(e) => setEditingTransaction(p => p ? {...p, date: e.target.value} : null)} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="edit-amount" className="text-right">Montant</Label>
+                            <Input id="edit-amount" type="number" value={editingTransaction.amount} onChange={(e) => setEditingTransaction(p => p ? {...p, amount: Number(e.target.value)} : null)} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="edit-note" className="text-right">Note</Label>
+                            <Input id="edit-note" value={editingTransaction.note || ''} onChange={(e) => setEditingTransaction(p => p ? {...p, note: e.target.value} : null)} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="edit-account" className="text-right">Compte</Label>
+                            <Select value={editingTransaction.account} onValueChange={(value: AccountType) => setEditingTransaction(p => p ? {...p, account: value} : null)}>
+                                <SelectTrigger className="col-span-3">
+                                    <SelectValue placeholder="Sélectionnez un compte" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {accountTypes.map(acc => (
+                                        <SelectItem key={acc} value={acc}>{acc}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    </div>
+                    <DialogFooter>
+                        <Button type="submit">Enregistrer les modifications</Button>
+                    </DialogFooter>
+                  </form>
               </DialogContent>
           </Dialog>
       )}

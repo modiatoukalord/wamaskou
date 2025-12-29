@@ -123,7 +123,8 @@ export default function TransfersPage() {
 
     const isLoading = isLoadingTransfers || isLoadingSales || isLoadingExpenses || isLoadingPayroll;
 
-    const handleSaveTransfer = () => {
+    const handleSaveTransfer = (e?: React.FormEvent) => {
+        e?.preventDefault();
         if (!firestore) return;
 
         const currentTransfer = editingTransfer || newTransfer;
@@ -216,51 +217,53 @@ export default function TransfersPage() {
                             </Button>
                         </DialogTrigger>
                         <DialogContent className="sm:max-w-md">
-                            <DialogHeader>
-                                <DialogTitle className="font-headline">{editingTransfer ? 'Modifier' : 'Enregistrer'} un virement</DialogTitle>
-                                <DialogDescription>
-                                    Transférez des fonds entre vos comptes internes.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <div className="grid gap-4 py-4">
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="date" className="text-right">Date</Label>
-                                    <Input id="date" type="date" value={currentTransferData.date.substring(0,10)} onChange={handleInputChange} className="col-span-3" />
+                            <form onSubmit={handleSaveTransfer}>
+                                <DialogHeader>
+                                    <DialogTitle className="font-headline">{editingTransfer ? 'Modifier' : 'Enregistrer'} un virement</DialogTitle>
+                                    <DialogDescription>
+                                        Transférez des fonds entre vos comptes internes.
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <div className="grid gap-4 py-4">
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="date" className="text-right">Date</Label>
+                                        <Input id="date" type="date" value={currentTransferData.date.substring(0,10)} onChange={handleInputChange} className="col-span-3" />
+                                    </div>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="fromAccount" className="text-right">De</Label>
+                                        <Select value={currentTransferData.fromAccount} onValueChange={(value) => handleSelectChange('fromAccount', value as any)}>
+                                            <SelectTrigger className="col-span-3">
+                                                <SelectValue placeholder="Compte source" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {accountTypes.map(acc => <SelectItem key={acc} value={acc}>{acc}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="toAccount" className="text-right">Vers</Label>
+                                        <Select value={currentTransferData.toAccount} onValueChange={(value) => handleSelectChange('toAccount', value as any)}>
+                                            <SelectTrigger className="col-span-3">
+                                                <SelectValue placeholder="Compte destination" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {accountTypes.map(acc => <SelectItem key={acc} value={acc}>{acc}</SelectItem>)}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="amount" className="text-right">Montant</Label>
+                                        <Input id="amount" type="number" placeholder="0.00" value={currentTransferData.amount} onChange={handleInputChange} className="col-span-3" />
+                                    </div>
+                                    <div className="grid grid-cols-4 items-center gap-4">
+                                        <Label htmlFor="description" className="text-right">Description</Label>
+                                        <Input id="description" placeholder="Optionnel" value={currentTransferData.description} onChange={handleInputChange} className="col-span-3" />
+                                    </div>
                                 </div>
-                                <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="fromAccount" className="text-right">De</Label>
-                                    <Select value={currentTransferData.fromAccount} onValueChange={(value) => handleSelectChange('fromAccount', value as any)}>
-                                        <SelectTrigger className="col-span-3">
-                                            <SelectValue placeholder="Compte source" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {accountTypes.map(acc => <SelectItem key={acc} value={acc}>{acc}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                 <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="toAccount" className="text-right">Vers</Label>
-                                    <Select value={currentTransferData.toAccount} onValueChange={(value) => handleSelectChange('toAccount', value as any)}>
-                                        <SelectTrigger className="col-span-3">
-                                            <SelectValue placeholder="Compte destination" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {accountTypes.map(acc => <SelectItem key={acc} value={acc}>{acc}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                 <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="amount" className="text-right">Montant</Label>
-                                    <Input id="amount" type="number" placeholder="0.00" value={currentTransferData.amount} onChange={handleInputChange} className="col-span-3" />
-                                </div>
-                                 <div className="grid grid-cols-4 items-center gap-4">
-                                    <Label htmlFor="description" className="text-right">Description</Label>
-                                    <Input id="description" placeholder="Optionnel" value={currentTransferData.description} onChange={handleInputChange} className="col-span-3" />
-                                </div>
-                            </div>
-                            <DialogFooter>
-                                <Button onClick={handleSaveTransfer}>{editingTransfer ? 'Mettre à jour' : 'Enregistrer'}</Button>
-                            </DialogFooter>
+                                <DialogFooter>
+                                    <Button type="submit">{editingTransfer ? 'Mettre à jour' : 'Enregistrer'}</Button>
+                                </DialogFooter>
+                            </form>
                         </DialogContent>
                     </Dialog>
                 )}

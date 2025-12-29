@@ -1,5 +1,4 @@
 
-
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -153,7 +152,8 @@ export default function ProcurementPage() {
         setProcurementItems(procurementItems.filter((_, i) => i !== index));
     };
 
-    const handleAddExpense = async () => {
+    const handleAddExpense = async (e?: React.FormEvent) => {
+        e?.preventDefault();
         if (!firestore) return;
         
         const currentExpense = editingExpense || newExpense;
@@ -369,6 +369,7 @@ export default function ProcurementPage() {
                             </Button>
                         </DialogTrigger>
                         <DialogContent className="sm:max-w-2xl">
+                          <form onSubmit={handleAddExpense}>
                             <DialogHeader>
                                 <DialogTitle className="font-headline">{editingExpense ? 'Modifier la' : 'Nouvelle'} Charge Opérationnelle</DialogTitle>
                                 <DialogDescription>
@@ -443,7 +444,7 @@ export default function ProcurementPage() {
                                             </div>
                                         ))}
                                         {!editingExpense && (
-                                            <Button variant="outline" onClick={handleAddItem}>
+                                            <Button type="button" variant="outline" onClick={handleAddItem}>
                                                 <PlusCircle className="mr-2 h-4 w-4" />
                                                 Ajouter un ingrédient
                                             </Button>
@@ -463,8 +464,9 @@ export default function ProcurementPage() {
                                 )}
                             </div>
                             <DialogFooter>
-                                <Button type="submit" onClick={handleAddExpense}>{editingExpense ? 'Mettre à jour' : 'Enregistrer'}</Button>
+                                <Button type="submit">{editingExpense ? 'Mettre à jour' : 'Enregistrer'}</Button>
                             </DialogFooter>
+                          </form>
                         </DialogContent>
                     </Dialog>
                 )}

@@ -29,7 +29,8 @@ export default function LoginPage() {
   const [registerPassword, setRegisterPassword] = useState('');
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
 
-  const handleLogin = async () => {
+  const handleLogin = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!auth) return;
     try {
       await signInWithEmailAndPassword(auth, loginEmail, loginPassword);
@@ -41,7 +42,8 @@ export default function LoginPage() {
     }
   };
 
-  const handleRegister = async () => {
+  const handleRegister = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!auth || !firestore) return;
     try {
       // Check if any employees exist
@@ -79,80 +81,84 @@ export default function LoginPage() {
         </TabsList>
         <TabsContent value="login">
           <Card>
-            <CardHeader>
-              <CardTitle className="font-headline">Connexion</CardTitle>
-              <CardDescription>Accédez à votre espace de gestion.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="login-email">Email</Label>
-                <Input id="login-email" type="email" placeholder="ex: nom.prenom@wamas.cd" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="login-password">Mot de passe</Label>
-                <div className="relative">
-                  <Input 
-                    id="login-password" 
-                    type={showLoginPassword ? 'text' : 'password'} 
-                    value={loginPassword} 
-                    onChange={(e) => setLoginPassword(e.target.value)} 
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="absolute inset-y-0 right-0 h-full px-3"
-                    onClick={() => setShowLoginPassword(!showLoginPassword)}
-                  >
-                    {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </Button>
+            <form onSubmit={handleLogin}>
+              <CardHeader>
+                <CardTitle className="font-headline">Connexion</CardTitle>
+                <CardDescription>Accédez à votre espace de gestion.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="login-email">Email</Label>
+                  <Input id="login-email" type="email" placeholder="ex: nom.prenom@wamas.cd" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} />
                 </div>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button onClick={handleLogin} className="w-full">Se connecter</Button>
-            </CardFooter>
+                <div className="space-y-2">
+                  <Label htmlFor="login-password">Mot de passe</Label>
+                  <div className="relative">
+                    <Input 
+                      id="login-password" 
+                      type={showLoginPassword ? 'text' : 'password'} 
+                      value={loginPassword} 
+                      onChange={(e) => setLoginPassword(e.target.value)} 
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute inset-y-0 right-0 h-full px-3"
+                      onClick={() => setShowLoginPassword(!showLoginPassword)}
+                    >
+                      {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+              <CardFooter>
+                <Button type="submit" className="w-full">Se connecter</Button>
+              </CardFooter>
+            </form>
           </Card>
         </TabsContent>
         <TabsContent value="register">
           <Card>
-            <CardHeader>
-              <CardTitle className="font-headline">Inscription</CardTitle>
-              <CardDescription>Créez un compte. Le premier utilisateur sera automatiquement administrateur.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-               <div className="space-y-2">
-                <Label htmlFor="register-name">Nom complet</Label>
-                <Input id="register-name" placeholder="ex: Mwamba Ilunga" value={registerName} onChange={(e) => setRegisterName(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="register-email">Email</Label>
-                <Input id="register-email" type="email" placeholder="ex: nom.prenom@wamas.cd" value={registerEmail} onChange={(e) => setRegisterEmail(e.target.value)} />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="register-password">Mot de passe</Label>
-                <div className="relative">
-                  <Input 
-                    id="register-password" 
-                    type={showRegisterPassword ? 'text' : 'password'} 
-                    value={registerPassword} 
-                    onChange={(e) => setRegisterPassword(e.target.value)} 
-                  />
-                   <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="absolute inset-y-0 right-0 h-full px-3"
-                    onClick={() => setShowRegisterPassword(!showRegisterPassword)}
-                  >
-                    {showRegisterPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </Button>
+            <form onSubmit={handleRegister}>
+              <CardHeader>
+                <CardTitle className="font-headline">Inscription</CardTitle>
+                <CardDescription>Créez un compte. Le premier utilisateur sera automatiquement administrateur.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="register-name">Nom complet</Label>
+                  <Input id="register-name" placeholder="ex: Mwamba Ilunga" value={registerName} onChange={(e) => setRegisterName(e.target.value)} />
                 </div>
-              </div>
-            </CardContent>
-            <CardFooter>
-              <Button onClick={handleRegister} className="w-full">S'inscrire</Button>
-            </CardFooter>
+                <div className="space-y-2">
+                  <Label htmlFor="register-email">Email</Label>
+                  <Input id="register-email" type="email" placeholder="ex: nom.prenom@wamas.cd" value={registerEmail} onChange={(e) => setRegisterEmail(e.target.value)} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="register-password">Mot de passe</Label>
+                  <div className="relative">
+                    <Input 
+                      id="register-password" 
+                      type={showRegisterPassword ? 'text' : 'password'} 
+                      value={registerPassword} 
+                      onChange={(e) => setRegisterPassword(e.target.value)} 
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute inset-y-0 right-0 h-full px-3"
+                      onClick={() => setShowRegisterPassword(!showRegisterPassword)}
+                    >
+                      {showRegisterPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+              <CardFooter>
+                <Button type="submit" className="w-full">S'inscrire</Button>
+              </CardFooter>
+            </form>
           </Card>
         </TabsContent>
       </Tabs>

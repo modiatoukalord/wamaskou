@@ -164,7 +164,8 @@ export default function ProductionPage() {
         stateSetter(prev => ({ ...prev, date: date }));
     };
 
-    const handleSaveReport = () => {
+    const handleSaveReport = (e?: React.FormEvent) => {
+        e?.preventDefault();
         if (!firestore) return;
         
         const logDetails = editingLog || newLog;
@@ -297,72 +298,74 @@ export default function ProductionPage() {
                                 </Button>
                             </DialogTrigger>
                             <DialogContent className="sm:max-w-[425px]">
-                                <DialogHeader>
-                                    <DialogTitle className="font-headline">{editingLog ? 'Modifier le' : 'Ajouter un'} rapport de production</DialogTitle>
-                                    <DialogDescription>
-                                        Remplissez les détails ci-dessous. La quantité pour la vente sera calculée automatiquement.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <div className="grid gap-4 py-4">
-                                     <div className="grid grid-cols-4 items-center gap-4">
-                                        <Label htmlFor="date" className="text-right">Date</Label>
-                                        <Popover>
-                                            <PopoverTrigger asChild>
-                                            <Button
-                                                variant={"outline"}
-                                                className={cn(
-                                                "col-span-3 justify-start text-left font-normal",
-                                                !currentLogDetails.date && "text-muted-foreground"
-                                                )}
-                                            >
-                                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                                {currentLogDetails.date ? format(new Date(currentLogDetails.date), "PPP", { locale: fr }) : <span>Choisir une date</span>}
-                                            </Button>
-                                            </PopoverTrigger>
-                                            <PopoverContent className="w-auto p-0">
-                                            <Calendar
-                                                mode="single"
-                                                selected={new Date(currentLogDetails.date)}
-                                                onSelect={handleDateChange}
-                                                initialFocus
-                                                locale={fr}
-                                            />
-                                            </PopoverContent>
-                                        </Popover>
+                                <form onSubmit={handleSaveReport}>
+                                    <DialogHeader>
+                                        <DialogTitle className="font-headline">{editingLog ? 'Modifier le' : 'Ajouter un'} rapport de production</DialogTitle>
+                                        <DialogDescription>
+                                            Remplissez les détails ci-dessous. La quantité pour la vente sera calculée automatiquement.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <div className="grid gap-4 py-4">
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="date" className="text-right">Date</Label>
+                                            <Popover>
+                                                <PopoverTrigger asChild>
+                                                <Button
+                                                    variant={"outline"}
+                                                    className={cn(
+                                                    "col-span-3 justify-start text-left font-normal",
+                                                    !currentLogDetails.date && "text-muted-foreground"
+                                                    )}
+                                                >
+                                                    <CalendarIcon className="mr-2 h-4 w-4" />
+                                                    {currentLogDetails.date ? format(new Date(currentLogDetails.date), "PPP", { locale: fr }) : <span>Choisir une date</span>}
+                                                </Button>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-auto p-0">
+                                                <Calendar
+                                                    mode="single"
+                                                    selected={new Date(currentLogDetails.date)}
+                                                    onSelect={handleDateChange}
+                                                    initialFocus
+                                                    locale={fr}
+                                                />
+                                                </PopoverContent>
+                                            </Popover>
+                                        </div>
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="productName" className="text-right">Produit</Label>
+                                            <Select value={currentLogDetails.productName} onValueChange={handleSelectChange}>
+                                                <SelectTrigger className="col-span-3">
+                                                    <SelectValue placeholder="Sélectionnez un produit" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {isLoadingProducts ? (
+                                                        <SelectItem value="loading" disabled>Chargement...</SelectItem>
+                                                    ) : (
+                                                        productsData?.map(product => (
+                                                            <SelectItem key={product.id} value={product.name}>{product.name}</SelectItem>
+                                                        ))
+                                                    )}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="quantityProduced" className="text-right">Total Produit</Label>
+                                            <Input id="quantityProduced" type="number" placeholder="0" value={currentLogDetails.quantityProduced} onChange={handleInputChange} className="col-span-3" />
+                                        </div>
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="quantityFailed" className="text-right">Ratés</Label>
+                                            <Input id="quantityFailed" type="number" placeholder="0" value={currentLogDetails.quantityFailed} onChange={handleInputChange} className="col-span-3" />
+                                        </div>
+                                        <div className="grid grid-cols-4 items-center gap-4">
+                                            <Label htmlFor="quantityForStaff" className="text-right">Pour le Personnel</Label>
+                                            <Input id="quantityForStaff" type="number" placeholder="0" value={currentLogDetails.quantityForStaff} onChange={handleInputChange} className="col-span-3" />
+                                        </div>
                                     </div>
-                                    <div className="grid grid-cols-4 items-center gap-4">
-                                        <Label htmlFor="productName" className="text-right">Produit</Label>
-                                        <Select value={currentLogDetails.productName} onValueChange={handleSelectChange}>
-                                            <SelectTrigger className="col-span-3">
-                                                <SelectValue placeholder="Sélectionnez un produit" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {isLoadingProducts ? (
-                                                    <SelectItem value="loading" disabled>Chargement...</SelectItem>
-                                                ) : (
-                                                    productsData?.map(product => (
-                                                        <SelectItem key={product.id} value={product.name}>{product.name}</SelectItem>
-                                                    ))
-                                                )}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    <div className="grid grid-cols-4 items-center gap-4">
-                                        <Label htmlFor="quantityProduced" className="text-right">Total Produit</Label>
-                                        <Input id="quantityProduced" type="number" placeholder="0" value={currentLogDetails.quantityProduced} onChange={handleInputChange} className="col-span-3" />
-                                    </div>
-                                    <div className="grid grid-cols-4 items-center gap-4">
-                                        <Label htmlFor="quantityFailed" className="text-right">Ratés</Label>
-                                        <Input id="quantityFailed" type="number" placeholder="0" value={currentLogDetails.quantityFailed} onChange={handleInputChange} className="col-span-3" />
-                                    </div>
-                                    <div className="grid grid-cols-4 items-center gap-4">
-                                        <Label htmlFor="quantityForStaff" className="text-right">Pour le Personnel</Label>
-                                        <Input id="quantityForStaff" type="number" placeholder="0" value={currentLogDetails.quantityForStaff} onChange={handleInputChange} className="col-span-3" />
-                                    </div>
-                                </div>
-                                <DialogFooter>
-                                    <Button type="submit" onClick={handleSaveReport}>Enregistrer</Button>
-                                </DialogFooter>
+                                    <DialogFooter>
+                                        <Button type="submit">Enregistrer</Button>
+                                    </DialogFooter>
+                                </form>
                             </DialogContent>
                         </Dialog>
                     )}

@@ -55,7 +55,8 @@ export default function RecipesPage() {
         return new Map(ingredientsData.map(i => [i.id, i]));
     }, [ingredientsData]);
 
-    const handleSaveRecipe = () => {
+    const handleSaveRecipe = (e?: React.FormEvent) => {
+        e?.preventDefault();
         if (!firestore) return;
         if (!newRecipe.name) {
             alert("Le nom de la recette est requis.");
@@ -155,6 +156,7 @@ export default function RecipesPage() {
                             </Button>
                         </DialogTrigger>
                         <DialogContent className="sm:max-w-3xl">
+                           <form onSubmit={handleSaveRecipe}>
                             <DialogHeader>
                                 <DialogTitle className="font-headline">{editingRecipe ? 'Modifier la' : 'Créer une nouvelle'} recette</DialogTitle>
                                 <DialogDescription>
@@ -199,14 +201,14 @@ export default function RecipesPage() {
                                         </div>
                                         <div className="col-span-1">
                                             {ingredients.length > 1 && (
-                                                <Button variant="ghost" size="icon" onClick={() => handleRemoveIngredient(index)} className="text-destructive h-9 w-9">
+                                                <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveIngredient(index)} className="text-destructive h-9 w-9">
                                                     <X className="h-4 w-4" />
                                                 </Button>
                                             )}
                                         </div>
                                     </div>
                                 ))}
-                                <Button variant="outline" onClick={handleAddIngredient}>
+                                <Button type="button" variant="outline" onClick={handleAddIngredient}>
                                     <PlusCircle className="mr-2 h-4 w-4" />
                                     Ajouter un ingrédient
                                 </Button>
@@ -219,8 +221,9 @@ export default function RecipesPage() {
                                 </div>
                             </div>
                             <DialogFooter>
-                                <Button onClick={handleSaveRecipe}>Enregistrer la recette</Button>
+                                <Button type="submit">Enregistrer la recette</Button>
                             </DialogFooter>
+                           </form>
                         </DialogContent>
                     </Dialog>
                 )}

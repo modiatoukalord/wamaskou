@@ -79,7 +79,8 @@ export default function SettingsPage() {
         setNewProduct(prev => ({ ...prev, [id]: value }));
     };
 
-    const handleSaveProduct = () => {
+    const handleSaveProduct = (e?: React.FormEvent) => {
+        e?.preventDefault();
         if (!firestore) return;
         if (!newProduct.name || !newProduct.price) {
             alert("Le nom et le prix du produit sont requis.");
@@ -121,7 +122,8 @@ export default function SettingsPage() {
         setNewPos(prev => ({ ...prev, [id]: value }));
     };
 
-    const handleSavePos = () => {
+    const handleSavePos = (e?: React.FormEvent) => {
+        e?.preventDefault();
         if (!firestore) return;
         if (!newPos.name || !newPos.location) {
             alert("Le nom et l'emplacement sont requis.");
@@ -158,7 +160,8 @@ export default function SettingsPage() {
         setNewIngredient(prev => ({ ...prev, [id]: value }));
     };
 
-    const handleSaveIngredient = () => {
+    const handleSaveIngredient = (e?: React.FormEvent) => {
+        e?.preventDefault();
         if (!firestore) return;
         if (!newIngredient.name || !newIngredient.unit) {
             alert("Le nom et l'unité de l'ingrédient sont requis.");
@@ -260,26 +263,28 @@ export default function SettingsPage() {
                         </Button>
                     </DialogTrigger>
                     <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle className="font-headline">{editingProduct ? 'Modifier' : 'Ajouter'} un produit</DialogTitle>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="name" className="text-right">Nom</Label>
-                                <Input id="name" value={newProduct.name} onChange={handleProductInputChange} className="col-span-3" placeholder="ex: Pain au chocolat"/>
+                        <form onSubmit={handleSaveProduct}>
+                            <DialogHeader>
+                                <DialogTitle className="font-headline">{editingProduct ? 'Modifier' : 'Ajouter'} un produit</DialogTitle>
+                            </DialogHeader>
+                            <div className="grid gap-4 py-4">
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="name" className="text-right">Nom</Label>
+                                    <Input id="name" value={newProduct.name} onChange={handleProductInputChange} className="col-span-3" placeholder="ex: Pain au chocolat"/>
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="category" className="text-right">Catégorie</Label>
+                                    <Input id="category" value={newProduct.category} onChange={handleProductInputChange} className="col-span-3" placeholder="ex: Viennoiserie"/>
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="price" className="text-right">Prix</Label>
+                                    <Input id="price" type="number" value={newProduct.price} onChange={handleProductInputChange} className="col-span-3" />
+                                </div>
                             </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="category" className="text-right">Catégorie</Label>
-                                <Input id="category" value={newProduct.category} onChange={handleProductInputChange} className="col-span-3" placeholder="ex: Viennoiserie"/>
-                            </div>
-                             <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="price" className="text-right">Prix</Label>
-                                <Input id="price" type="number" value={newProduct.price} onChange={handleProductInputChange} className="col-span-3" />
-                            </div>
-                        </div>
-                        <DialogFooter>
-                            <Button onClick={handleSaveProduct}>Enregistrer</Button>
-                        </DialogFooter>
+                            <DialogFooter>
+                                <Button type="submit">Enregistrer</Button>
+                            </DialogFooter>
+                        </form>
                     </DialogContent>
                 </Dialog>
             </CardHeader>
@@ -339,26 +344,28 @@ export default function SettingsPage() {
                         </Button>
                     </DialogTrigger>
                     <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle className="font-headline">{editingIngredient ? 'Modifier' : 'Ajouter'} un ingrédient</DialogTitle>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="name" className="text-right">Nom</Label>
-                                <Input id="name" value={newIngredient.name} onChange={handleIngredientInputChange} className="col-span-3" placeholder="ex: Farine de blé"/>
+                        <form onSubmit={handleSaveIngredient}>
+                            <DialogHeader>
+                                <DialogTitle className="font-headline">{editingIngredient ? 'Modifier' : 'Ajouter'} un ingrédient</DialogTitle>
+                            </DialogHeader>
+                            <div className="grid gap-4 py-4">
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="name" className="text-right">Nom</Label>
+                                    <Input id="name" value={newIngredient.name} onChange={handleIngredientInputChange} className="col-span-3" placeholder="ex: Farine de blé"/>
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="unit" className="text-right">Unité</Label>
+                                    <Input id="unit" value={newIngredient.unit} placeholder="ex: kg, litre, pièce" onChange={handleIngredientInputChange} className="col-span-3" />
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="criticalThreshold" className="text-right">Seuil Critique</Label>
+                                    <Input id="criticalThreshold" type="number" placeholder="ex: 10" value={newIngredient.criticalThreshold} onChange={handleIngredientInputChange} className="col-span-3" />
+                                </div>
                             </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="unit" className="text-right">Unité</Label>
-                                <Input id="unit" value={newIngredient.unit} placeholder="ex: kg, litre, pièce" onChange={handleIngredientInputChange} className="col-span-3" />
-                            </div>
-                             <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="criticalThreshold" className="text-right">Seuil Critique</Label>
-                                <Input id="criticalThreshold" type="number" placeholder="ex: 10" value={newIngredient.criticalThreshold} onChange={handleIngredientInputChange} className="col-span-3" />
-                            </div>
-                        </div>
-                        <DialogFooter>
-                            <Button onClick={handleSaveIngredient}>Enregistrer</Button>
-                        </DialogFooter>
+                            <DialogFooter>
+                                <Button type="submit">Enregistrer</Button>
+                            </DialogFooter>
+                        </form>
                     </DialogContent>
                 </Dialog>
             </CardHeader>
@@ -419,22 +426,24 @@ export default function SettingsPage() {
                         </Button>
                     </DialogTrigger>
                     <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle className="font-headline">{editingPos ? 'Modifier' : 'Ajouter'} un Point de Vente</DialogTitle>
-                        </DialogHeader>
-                        <div className="grid gap-4 py-4">
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="name" className="text-right">Nom</Label>
-                                <Input id="name" value={newPos.name} onChange={handlePosInputChange} className="col-span-3" placeholder="ex: Boutique Limete"/>
+                        <form onSubmit={handleSavePos}>
+                            <DialogHeader>
+                                <DialogTitle className="font-headline">{editingPos ? 'Modifier' : 'Ajouter'} un Point de Vente</DialogTitle>
+                            </DialogHeader>
+                            <div className="grid gap-4 py-4">
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="name" className="text-right">Nom</Label>
+                                    <Input id="name" value={newPos.name} onChange={handlePosInputChange} className="col-span-3" placeholder="ex: Boutique Limete"/>
+                                </div>
+                                <div className="grid grid-cols-4 items-center gap-4">
+                                    <Label htmlFor="location" className="text-right">Emplacement</Label>
+                                    <Input id="location" value={newPos.location} onChange={handlePosInputChange} className="col-span-3" placeholder="ex: 123, Av. Lumumba, Limete"/>
+                                </div>
                             </div>
-                            <div className="grid grid-cols-4 items-center gap-4">
-                                <Label htmlFor="location" className="text-right">Emplacement</Label>
-                                <Input id="location" value={newPos.location} onChange={handlePosInputChange} className="col-span-3" placeholder="ex: 123, Av. Lumumba, Limete"/>
-                            </div>
-                        </div>
-                        <DialogFooter>
-                            <Button onClick={handleSavePos}>Enregistrer</Button>
-                        </DialogFooter>
+                            <DialogFooter>
+                                <Button type="submit">Enregistrer</Button>
+                            </DialogFooter>
+                        </form>
                     </DialogContent>
                 </Dialog>
             </CardHeader>

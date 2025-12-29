@@ -17,6 +17,17 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog";
 import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
@@ -107,9 +118,7 @@ export default function RecipesPage() {
 
     const handleDeleteRecipe = (recipeId: string) => {
         if (!firestore) return;
-        if (confirm("Êtes-vous sûr de vouloir supprimer cette recette ?")) {
-            deleteDocumentNonBlocking(doc(firestore, 'recipes', recipeId));
-        }
+        deleteDocumentNonBlocking(doc(firestore, 'recipes', recipeId));
     };
     
     const handleIngredientChange = (index: number, field: string, value: string) => {
@@ -268,7 +277,25 @@ export default function RecipesPage() {
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent>
                                                     <DropdownMenuItem onClick={() => handleEditRecipe(recipe)}><Edit className="mr-2 h-4 w-4" /> Modifier</DropdownMenuItem>
-                                                    <DropdownMenuItem onClick={() => handleDeleteRecipe(recipe.id)} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" /> Supprimer</DropdownMenuItem>
+                                                    <AlertDialog>
+                                                        <AlertDialogTrigger asChild>
+                                                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
+                                                                <Trash2 className="mr-2 h-4 w-4" /> Supprimer
+                                                            </DropdownMenuItem>
+                                                        </AlertDialogTrigger>
+                                                        <AlertDialogContent>
+                                                            <AlertDialogHeader>
+                                                                <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
+                                                                <AlertDialogDescription>
+                                                                    Cette action est irréversible et supprimera définitivement cette recette.
+                                                                </AlertDialogDescription>
+                                                            </AlertDialogHeader>
+                                                            <AlertDialogFooter>
+                                                                <AlertDialogCancel>Annuler</AlertDialogCancel>
+                                                                <AlertDialogAction onClick={() => handleDeleteRecipe(recipe.id)}>Supprimer</AlertDialogAction>
+                                                            </AlertDialogFooter>
+                                                        </AlertDialogContent>
+                                                    </AlertDialog>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>
                                         )}

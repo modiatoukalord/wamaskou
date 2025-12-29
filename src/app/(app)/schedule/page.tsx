@@ -25,13 +25,12 @@ import { useUserPermissions } from '@/lib/permissions';
 export default function SchedulePage() {
     const { firestore } = useFirebase();
     const { userRole, isLoading: isPermissionsLoading } = useUserPermissions();
-    const isManager = userRole === 'Manager';
-    const isReadOnly = userRole !== 'Manager';
+    const canManageSchedule = useMemo(() => ['Manager', 'Responsable PEC'].includes(userRole || ''), [userRole]);
 
     const employeesQuery = useMemoFirebase(() => {
-        if (!firestore || !isManager) return null; // Only fetch all employees if user is a Manager
+        if (!firestore || !canManageSchedule) return null;
         return collection(firestore, 'employees');
-    }, [firestore, isManager]);
+    }, [firestore, canManageSchedule]);
     const { data: staffData, isLoading: isLoadingStaff } = useCollection<StaffMember>(employeesQuery);
     
     const schedulesQuery = useMemoFirebase(() => firestore ? collection(firestore, 'schedules') : null, [firestore]);
@@ -102,7 +101,8 @@ export default function SchedulePage() {
         });
     };
 
-    const handleSaveShift = () => {
+    const handleSaveShift = (e?: React.FormEvent) => {
+        e?.preventDefault();
         if (!firestore) return;
         if (!newShift.employeeId || !newShift.date) {
             alert("Veuillez sélectionner un employé et une date.");
@@ -138,12 +138,13 @@ export default function SchedulePage() {
     };
 
     const handleEditClick = (shift: Shift) => {
-        if (isReadOnly) return;
+        if (!canManageSchedule) return;
         setEditingShift(shift);
         setIsEditDialogOpen(true);
     };
 
-    const handleUpdateShift = () => {
+    const handleUpdateShift = (e?: React.FormEvent) => {
+        e?.preventDefault();
         if (!firestore || !editingShift) return;
 
         const employee = staffData?.find(s => s.id === editingShift.employeeId);
@@ -192,7 +193,7 @@ export default function SchedulePage() {
                     </Button>
                     <h1 className="text-3xl font-headline font-bold tracking-tight">Planning</h1>
                 </div>
-                {!isReadOnly && (
+                {canManageSchedule && (
                     <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
                         <DialogTrigger asChild>
                             <Button>
@@ -201,6 +202,7 @@ export default function SchedulePage() {
                             </Button>
                         </DialogTrigger>
                         <DialogContent className="sm:max-w-[425px]">
+                            <form onSubmit={handleSaveShift}>
                             <DialogHeader>
                                 <DialogTitle className="font-headline">Nouvel Horaire</DialogTitle>
                                 <DialogDescription>Planifiez un nouveau service pour un employé.</DialogDescription>
@@ -251,8 +253,9 @@ export default function SchedulePage() {
                                 </div>
                             </div>
                             <DialogFooter>
-                                <Button onClick={handleSaveShift}>Enregistrer</Button>
+                                <Button type="submit">Enregistrer</Button>
                             </DialogFooter>
+                            </form>
                         </DialogContent>
                     </Dialog>
                 )}
@@ -299,7 +302,7 @@ export default function SchedulePage() {
                                         </time>
                                         <div className="flex-grow overflow-y-auto mt-1 space-y-1">
                                             {dayShifts.map(shift => (
-                                                <div key={shift.id} onClick={() => handleEditClick(shift)} className={cn("bg-primary/10 border-l-2 border-primary text-primary-foreground p-1 rounded text-xs", !isReadOnly && "cursor-pointer hover:bg-primary/20 transition-colors")}>
+                                                <div key={shift.id} onClick={() => handleEditClick(shift)} className={cn("bg-primary/10 border-l-2 border-primary text-primary-foreground p-1 rounded text-xs", canManageSchedule && "cursor-pointer hover:bg-primary/20 transition-colors")}>
                                                     <p className="font-semibold text-primary">{shift.staffName}</p>
                                                     <p className="text-primary/80">{shift.startTime} - {shift.endTime}</p>
                                                 </div>
@@ -313,9 +316,10 @@ export default function SchedulePage() {
                 </CardContent>
             </Card>
 
-            {editingShift && !isReadOnly && (
+            {editingShift && canManageSchedule && (
                 <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-                    <DialogContent className="sm:max-w-[425px]">
+                     <DialogContent className="sm:max-w-[425px]">
+                        <form onSubmit={handleUpdateShift}>
                         <DialogHeader>
                             <DialogTitle className="font-headline">Modifier l'Horaire</DialogTitle>
                             <DialogDescription>Ajustez les détails du service et enregistrez les modifications.</DialogDescription>
@@ -369,12 +373,13 @@ export default function SchedulePage() {
                             </div>
                         </div>
                         <DialogFooter className="justify-between">
-                            <Button variant="destructive" onClick={handleDeleteShift}>
+                            <Button type="button" variant="destructive" onClick={handleDeleteShift}>
                                 <Trash2 className="mr-2 h-4 w-4" />
                                 Supprimer
                             </Button>
-                            <Button onClick={handleUpdateShift}>Mettre à jour</Button>
+                            <Button type="submit">Mettre à jour</Button>
                         </DialogFooter>
+                        </form>
                     </DialogContent>
                 </Dialog>
             )}

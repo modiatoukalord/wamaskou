@@ -95,7 +95,7 @@ service cloud.firestore {
 
     match /schedules/{scheduleId} {
       allow read, list: if isAnyAuthenticatedUser();
-      allow write: if isManager();
+      allow write: if isResponsablePEC();
     }
 
     match /productionLogs/{logId} {

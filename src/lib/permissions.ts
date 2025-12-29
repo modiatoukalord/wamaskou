@@ -38,12 +38,11 @@ const defaultPermissions: Record<Role, Set<string>> = {
     ]),
     
     'Responsable PEC': new Set(allNavItems
-        .filter(item => !['/settings', '/staff', '/journal', '/transfers', '/schedule'].includes(item.href))
+        .filter(item => !['/settings', '/staff', '/journal', '/transfers'].includes(item.href))
         .map(item => item.href)
-    ).add('/cashflow').add('/payroll'),
+    ),
 
     RAF: new Set([
-        '/cashflow',
         '/reports',
         '/pos',
         '/production',

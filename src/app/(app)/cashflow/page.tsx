@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -32,6 +31,8 @@ export default function CashflowPage() {
     const { userRole } = useUserPermissions();
     const canAccessPage = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
     const isRAF = userRole === 'RAF';
+    const canAccessPayroll = useMemo(() => ['Manager', 'Responsable PEC', 'RAF'].includes(userRole || ''), [userRole]);
+
 
     const salesQuery = useMemoFirebase(() => {
         if (!firestore || !canAccessPage) return null;
@@ -46,13 +47,13 @@ export default function CashflowPage() {
     const { data: expensesData, isLoading: expensesLoading } = useCollection<Expense>(expensesQuery);
     
     const payrollQuery = useMemoFirebase(() => {
-        if (!firestore || !canAccessPage) return null;
+        if (!firestore || !canAccessPayroll) return null;
         return collection(firestore, 'payrollTransactions');
-    }, [firestore, canAccessPage]);
+    }, [firestore, canAccessPayroll]);
     const { data: payrollData, isLoading: payrollLoading } = useCollection<PayrollTransaction>(payrollQuery);
     
     const transfersQuery = useMemoFirebase(() => {
-        // Seuls Manager et RAF peuvent voir les virements, mais RAF ne doit pas les voir ici
+        // RAF should not see transfers at all
         if (!firestore || !['Manager', 'Responsable PEC'].includes(userRole || '') || isRAF) return null;
         return collection(firestore, 'accountTransfers');
     }, [firestore, userRole, isRAF]);
@@ -96,7 +97,7 @@ export default function CashflowPage() {
         }
         
         // Only include payroll paid from 'Caisse'
-        if(canAccessPage && !isRAF) { // RAF cannot see payroll here
+        if(canAccessPayroll) {
             payrollData?.forEach(payroll => {
                 if (payroll.account === 'Caisse') {
                     transactions.push({
@@ -111,32 +112,31 @@ export default function CashflowPage() {
         }
 
 
-        // Transfers to or from 'Caisse'
-        if (!isRAF) { // RAF cannot see transfers
-            transfersData?.forEach(transfer => {
-                if (transfer.toAccount === 'Caisse') {
-                    transactions.push({
-                        date: transfer.date,
-                        type: 'inflow',
-                        category: 'Virement',
-                        description: `Virement depuis ${transfer.fromAccount}`,
-                        amount: transfer.amount,
-                    });
-                }
-                if (transfer.fromAccount === 'Caisse') {
-                     transactions.push({
-                        date: transfer.date,
-                        type: 'outflow',
-                        category: 'Virement',
-                        description: `Virement vers ${transfer.toAccount}`,
-                        amount: transfer.amount,
-                    });
-                }
-            });
-        }
+        // Transfers to or from 'Caisse' - RAF is excluded from this logic via the query.
+        transfersData?.forEach(transfer => {
+            if (transfer.toAccount === 'Caisse') {
+                transactions.push({
+                    date: transfer.date,
+                    type: 'inflow',
+                    category: 'Virement',
+                    description: `Virement depuis ${transfer.fromAccount}`,
+                    amount: transfer.amount,
+                });
+            }
+            if (transfer.fromAccount === 'Caisse') {
+                 transactions.push({
+                    date: transfer.date,
+                    type: 'outflow',
+                    category: 'Virement',
+                    description: `Virement vers ${transfer.toAccount}`,
+                    amount: transfer.amount,
+                });
+            }
+        });
+        
 
         return transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-    }, [salesData, expensesData, payrollData, transfersData, canAccessPage, isRAF]);
+    }, [salesData, expensesData, payrollData, transfersData, canAccessPage, canAccessPayroll]);
     
     const years = useMemo(() => {
         if (!allTransactions || allTransactions.length === 0) return [new Date().getFullYear()];

@@ -44,7 +44,7 @@ service cloud.firestore {
 
     // Rules for collections
     match /employees/{employeeId} {
-      allow get: if isOwner(employeeId) || isManager();
+      allow get: if isOwner(employeeId) || isManager() || isResponsablePEC();
       allow list: if isManager() || isResponsablePEC();
       allow create: if isManager() || (resource.data.role == 'Manager' && !exists(/databases/$(database)/documents/employees/$(request.auth.uid)));
       allow update: if isManager();
@@ -111,7 +111,7 @@ service cloud.firestore {
     }
 
     match /payrollTransactions/{transactionId} {
-      allow read, list: if isManager() || isResponsablePEC(); // RAF cannot read payroll
+      allow read, list: if isManager() || isResponsablePEC() || isRAF();
       allow write: if isManager() || isResponsablePEC();
     }
     
@@ -128,7 +128,7 @@ service cloud.firestore {
     }
     
      match /accountTransfers/{transferId} {
-      allow read, list: if isManager() || isResponsablePEC(); // RAF cannot read transfers
+      allow read, list: if isManager() || isResponsablePEC();
       allow write: if isManager() || isResponsablePEC();
     }
   }
